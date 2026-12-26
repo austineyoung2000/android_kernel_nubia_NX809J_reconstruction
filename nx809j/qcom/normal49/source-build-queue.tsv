@@ -1,0 +1,95 @@
+module	priority	stock_dependency_order	prior_recipe	direct_stock_dependencies
+debugcc_alor	recovery	113	bulk/clock	clk_dummy;clk_qcom
+qcom_lpm	recovery	114	idle	sched_walt
+qcom_rng	recovery	115	bulk/peripheral	
+governor_gpubw_mon	recovery	116	display	
+governor_msm_adreno_tz	recovery	117	display	qcom_scm
+governor_msm_adreno_ro	recovery	118	display	
+bam_dma	recovery	119	bulk/geni	qcom_ipc_logging
+drm_display_helper	recovery	122	display	
+hwmon	recovery	123	telemetry	
+qti_btl	recovery	124	telemetry	hwmon
+i3c_master_msm_geni	recovery	141	bulk/geni	msm_gpi;pinctrl_msm;qcom_ipc_logging
+qcom_vadc_common	recovery	142	pmic-io	
+qcom_spmi_adc5_gen3	recovery	143	pmic-io	qcom_ipc_logging;qcom_vadc_common
+msm_show_resume_irq	recovery	145	idle	
+leds_qcom_lpg	recovery	146	bulk/peripheral	
+leds_qpnp_vibrator_ldo	recovery	148	bulk/peripheral	
+qcom_i2c_pmic	recovery	149	pmic	qti_regmap_debugfs
+nvmem_qfprom	recovery	150	bulk/peripheral	
+phy_qcom_eusb2_repeater	recovery	151	bulk/phy	
+phy_qcom_m31_eusb2	recovery	152	bulk/phy	
+phy_qcom_qmp_combo	recovery	153	bulk/phy	
+pinctrl_spmi_gpio	recovery	154	pmic-io	
+pinctrl_spmi_mpp	recovery	155	pmic-io	
+reboot_mode	recovery	156	pmic	
+qcom_pon	recovery	157	pmic	reboot_mode
+qptf	recovery	158	pmic-io	
+qti_power_telemetry	recovery	159	telemetry	qcom_ipc_logging;qptf
+qti_ptd_share	recovery	160	telemetry	qcom_ipc_logging;qptf;smem
+qcom_amoled_regulator	recovery	161	bulk/regulator	debug_regulator
+qti_ocp_notifier	recovery	163	pmic-io	qcom_ipc_logging
+qcom_pil_info	recovery	164	sysmon	
+bwmon	recovery	172	idle	qcom_dcvs;sched_walt
+memlat	recovery	173	idle	qcom_dcvs;qcom_pmu_lib;qcom_scmi_client
+mpam	recovery	176	mpam	qcom_scmi_client
+cpu_mpam	recovery	177	mpam	mpam
+platform_mpam	recovery	178	mpam	mpam
+mpam_msc	recovery	179	mpam	
+mpam_msc_slc	recovery	180	mpam	mpam_msc;qcom_scmi_client
+slc_mpam	recovery	181	mpam	mpam_msc;platform_mpam
+boot_stats	recovery	182	sleep	
+cpucp_log	recovery	184	cpucp	qcom_scmi_client
+cpuss_telemetry	recovery	185	sleep	
+qcom_fdcvs	recovery	188	telemetry	qcom_aoss
+msm_show_epoch	recovery	195	idle	
+msm_performance	recovery	197	perf	qcom_pmu_lib;sched_walt
+qti_amoled_ecm	recovery	199	telemetry	hwmon;panel_event_notifier
+qcom_cache_allocation	recovery	205	mpam	mpam;mpam_msc
+qcom_cpuss_sleep_stats_v4	recovery	206	sleep	cpuss_telemetry
+qcom_ramdump	recovery	208	sysmon	
+microdump_collector	recovery	209	sysmon	qcom_ramdump;rproc_qcom_common;smem
+qcom_va_minidump	recovery	211	display	minidump
+qcom_voltage_adj	recovery	212	telemetry	
+qcom_lpm_monitor	recovery	226	idle	qmi_helpers
+altmode_glink	recovery	230	transport	qcom_ipc_logging;qti_pmic_glink
+slc_perfmon	recovery	234	idle	qcom_scmi_client
+smp2p	recovery	235	sleep	qcom_ipc_logging;smem
+smp2p_sleepstate	recovery	236	sleep	smem
+sysmon_subsystem_stats	recovery	237	sysmon	smem
+qcom_pmic_ecid	recovery	240	pmic	
+spi_msm_geni	recovery	241	bulk/geni	qcom_ipc_logging
+spmi_pmic_arb_debug	recovery	242	pmic-io	
+bcl_pmic5	recovery	243	thermal	qcom_ipc_logging
+bcl_soc	recovery	244	thermal	
+cpu_hotplug	recovery	245	thermal-control	
+ddr_cdev	recovery	246	cooling	
+qcom_spmi_temp_alarm	recovery	247	thermal-control	
+qti_cpufreq_cdev	recovery	248	cooling	
+qti_devfreq_cdev	recovery	249	cooling	
+qti_qmi_cdev	recovery	250	qmi-thermal	qmi_helpers
+qti_qmi_sensor_v2	recovery	251	qmi-thermal	qmi_helpers
+qti_userspace_cdev	recovery	252	qmi-thermal	
+thermal_config	recovery	253	thermal-control	
+thermal_pause	recovery	254	cpucp	sched_walt
+qti_thermal_vendor_hooks	recovery	255	thermal-control	
+qti_dynamic_hw_trip	recovery	256	cpucp	qcom_ipc_logging;qcom_scmi_client
+lmh_stats	recovery	257	sleep,thermal-control	
+msm_geni_serial	recovery	259	bulk/geni	qcom_ipc_logging
+phy_generic	recovery	264	bulk/phy	
+phy_msm_ssusb_qmp	recovery	265	bulk/phy	
+phy_qcom_emu	recovery	266	bulk/phy	
+phy_msm_m31_eusb2	recovery	270	bulk/phy	qcom_scm;repeater
+qcom_q6v5_pas	recovery	288	sysmon	mdt_loader;qcom_pil_info;qcom_q6v5;qcom_ramdump;qcom_scm;qcom_sysmon;rproc_qcom_common;smem
+adsp_sleepmon	recovery	289	sleep	qcom_q6v5_pas;rproc_qcom_common;smem
+soc_fan	recovery	291	fan	
+msm_sysstats	recovery	309	display	qcom_dma_heaps
+msm_ext_display	recovery	316	display	
+sync_fence	recovery	317	display	
+msm_hw_fence	recovery	318	base	gh_dbl;gh_rm_drv;qcom_scm;rproc_qcom_common
+msm_hfi_core	recovery	319	display	
+msm_mmrm	recovery	320	base	clk_qcom
+ipclite	recovery	322	base	
+synx_driver	recovery	323	base	ipclite;msm_hw_fence;rproc_qcom_common
+hdcp_qseecom_dlkm	recovery	324	transport	qcom_scm;qseecom_proxy;smcinvoke_dlkm
+msm_drm	recovery	330	drm	altmode_glink;clk_qcom;crm_v2;drm_display_helper;dwc3_msm;gh_irq_lend;gh_mem_notifier;gh_msgq;gh_rm_drv;hdcp_qseecom_dlkm;llcc_qcom;mem_buf_dev;msm_dma_iommu_mapping;msm_ext_display;msm_hfi_core;msm_hw_fence;panel_event_notifier;pinctrl_msm;qcom_iommu_util;qcom_ipc_logging;qcom_scm;qcom_va_minidump;socinfo;spmi_pmic_arb;sync_fence;synx_driver;wcd_usbss_i2c

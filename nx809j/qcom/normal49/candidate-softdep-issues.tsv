@@ -1,0 +1,5 @@
+module	relation	target
+dwc3_msm	pre	phy_msm_snps_hs
+dwc3_msm	pre	phy_msm_ssusb_qmp
+dwc3_msm	pre	phy_generic
+zte_tpd	pre	msm_drm

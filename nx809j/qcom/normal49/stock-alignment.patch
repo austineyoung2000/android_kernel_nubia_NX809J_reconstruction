@@ -1,0 +1,160 @@
+--- a/nx-canoe-options.h
++++ b/nx-canoe-options.h
+@@ -343,3 +343,4 @@
+ #define CONFIG_USB_REPEATER_MODULE 1
+ #define CONFIG_QRTR_NODE_ID 1
+ #define CONFIG_QRTR_WAKEUP_MS 0
++#define CONFIG_QCOM_RPMH_TIMEOUT 5000 /* pinned Kconfig default */
+--- a/drivers/clk/qcom/clk-rpmh.c
++++ b/drivers/clk/qcom/clk-rpmh.c
+@@ -11,7 +11,7 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <soc/qcom/cmd-db.h>
+-#include <soc/qcom/rpmh.h>
++#include "../../../include/soc/qcom/rpmh.h"
+ #include <soc/qcom/tcs.h>
+ 
+ #include <dt-bindings/clock/qcom,rpmh.h>
+--- a/drivers/soc/qcom/dcvs/dcvs_fp.c
++++ b/drivers/soc/qcom/dcvs/dcvs_fp.c
+@@ -19,7 +19,7 @@
+ #include <linux/of_device.h>
+ #include <linux/platform_device.h>
+ #include <soc/qcom/cmd-db.h>
+-#include <soc/qcom/rpmh.h>
++#include "../../../../include/soc/qcom/rpmh.h"
+ #include <soc/qcom/tcs.h>
+ #include <soc/qcom/dcvs.h>
+ #include "dcvs_private.h"
+--- a/drivers/soc/qcom/rpmh.c
++++ b/drivers/soc/qcom/rpmh.c
+@@ -19,7 +19,7 @@
+ #include <linux/types.h>
+ #include <linux/wait.h>
+ 
+-#include <soc/qcom/rpmh.h>
++#include "../../../include/soc/qcom/rpmh.h"
+ 
+ #include "rpmh-internal.h"
+ 
+--- a/drivers/interconnect/qcom/bcm-voter.c
++++ b/drivers/interconnect/qcom/bcm-voter.c
+@@ -11,7 +11,7 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ 
+-#include <soc/qcom/rpmh.h>
++#include "../../../include/soc/qcom/rpmh.h"
+ #include <soc/qcom/tcs.h>
+ 
+ #include "bcm-voter.h"
+--- a/drivers/regulator/rpmh-regulator.c
++++ b/drivers/regulator/rpmh-regulator.c
+@@ -20,7 +20,7 @@
+ #include <linux/regulator/proxy-consumer.h>
+ 
+ #include <soc/qcom/cmd-db.h>
+-#include <soc/qcom/rpmh.h>
++#include "../../include/soc/qcom/rpmh.h"
+ 
+ #include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
+ 
+--- a/drivers/soc/qcom/rpmh-rsc.c
++++ b/drivers/soc/qcom/rpmh-rsc.c
+@@ -28,10 +28,10 @@
+ #include <linux/wait.h>
+ 
+ #include <clocksource/arm_arch_timer.h>
+-#include <soc/qcom/cmd-db.h>
++#include "../../../include/soc/qcom/cmd-db.h"
+ #include <soc/qcom/tcs.h>
+ #include <soc/qcom/crm.h>
+-#include <dt-bindings/soc/qcom,rpmh-rsc.h>
++#include "../../../include/dt-bindings/soc/qcom,rpmh-rsc.h"
+ 
+ #include "rpmh-internal.h"
+ 
+--- a/drivers/i2c/busses/i2c-msm-geni.c
++++ b/drivers/i2c/busses/i2c-msm-geni.c
+@@ -2699,7 +2699,7 @@
+  * Return: None
+  */
+ void geni_i2c_fifo_dma_rw(struct geni_i2c_dev *gi2c, struct i2c_msg msgs[], u32 msg_idx,
+-			  enum geni_se_xfer_mode *mode, dma_addr_t rx_dma, dma_addr_t tx_dma,
++			  enum geni_se_xfer_mode *mode, dma_addr_t *rx_dma, dma_addr_t *tx_dma,
+ 			  u8 *dma_buf, u32 m_param)
+ {
+ 	int ret;
+@@ -2713,7 +2713,7 @@
+ 		geni_se_setup_m_cmd(&gi2c->i2c_rsc, m_cmd, m_param);
+ 		if (*mode == GENI_SE_DMA) {
+ 			ret = geni_se_rx_dma_prep(&gi2c->i2c_rsc, dma_buf, msgs[msg_idx].len,
+-						  &rx_dma);
++						  rx_dma);
+ 			if (ret) {
+ 				i2c_put_dma_safe_msg_buf(dma_buf, &msgs[msg_idx], false);
+ 				*mode = GENI_SE_FIFO;
+@@ -2721,7 +2721,7 @@
+ 				geni_i2c_stop_on_bus(gi2c);
+ 			} else if (gi2c->dbg_buf_ptr) {
+ 				gi2c->dbg_buf_ptr[msg_idx].virt_buf = (void *)dma_buf;
+-				gi2c->dbg_buf_ptr[msg_idx].map_buf = (void *)&rx_dma;
++				gi2c->dbg_buf_ptr[msg_idx].map_buf = (void *)rx_dma;
+ 			}
+ 		}
+ 	} else {
+@@ -2732,7 +2732,7 @@
+ 		geni_se_setup_m_cmd(&gi2c->i2c_rsc, m_cmd, m_param);
+ 		if (*mode == GENI_SE_DMA) {
+ 			ret = geni_se_tx_dma_prep(&gi2c->i2c_rsc, dma_buf, msgs[msg_idx].len,
+-						  &tx_dma);
++						  tx_dma);
+ 			if (ret) {
+ 				i2c_put_dma_safe_msg_buf(dma_buf, &msgs[msg_idx], false);
+ 				*mode = GENI_SE_FIFO;
+@@ -2740,7 +2740,7 @@
+ 				geni_i2c_stop_on_bus(gi2c);
+ 			} else if (gi2c->dbg_buf_ptr) {
+ 				gi2c->dbg_buf_ptr[msg_idx].virt_buf = (void *)dma_buf;
+-				gi2c->dbg_buf_ptr[msg_idx].map_buf = (void *)&tx_dma;
++				gi2c->dbg_buf_ptr[msg_idx].map_buf = (void *)tx_dma;
+ 			}
+ 		}
+ 		if (*mode == GENI_SE_FIFO) /* Get FIFO IRQ */
+@@ -2813,7 +2813,7 @@
+ 			    "%s: stretch:%d, m_param:0x%x\n",
+ 			    __func__, stretch, m_param);
+ 
+-		geni_i2c_fifo_dma_rw(gi2c, msgs, i, &mode, rx_dma, tx_dma, dma_buf, m_param);
++		geni_i2c_fifo_dma_rw(gi2c, msgs, i, &mode, &rx_dma, &tx_dma, dma_buf, m_param);
+ 		timeout = wait_for_completion_timeout(&gi2c->xfer, gi2c->xfer_timeout);
+ 		if (!timeout) {
+ 			u32 geni_ios = 0;
+--- a/drivers/pinctrl/qcom/pinctrl-canoe.c
++++ b/drivers/pinctrl/qcom/pinctrl-canoe.c
+@@ -8,6 +8,7 @@
+ #include <linux/of_device.h>
+ #include <linux/platform_device.h>
+ #include <linux/pinctrl/pinctrl.h>
++#include <linux/pinctrl/qcom-pinctrl.h>
+ 
+ #include "pinctrl-msm.h"
+ 
+@@ -2720,12 +2721,15 @@
+ {
+ 	const struct msm_pinctrl_soc_data *pinctrl_data;
+ 	struct device *dev = &pdev->dev;
++	int ret;
+ 
+ 	pinctrl_data = of_device_get_match_data(dev);
+ 	if (!pinctrl_data)
+ 		return -EINVAL;
+ 
+-	return msm_pinctrl_probe(pdev, pinctrl_data);
++	ret = msm_pinctrl_probe(pdev, pinctrl_data);
++	msm_gpio_mpm_wake_set(35, true);
++	return ret;
+ }
+ 
+ static struct platform_driver canoe_tlmm_driver = {
