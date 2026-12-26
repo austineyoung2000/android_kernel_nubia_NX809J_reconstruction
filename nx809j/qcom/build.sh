@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Compile four candidate objects in a fresh directory. No boot integration.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+out=$(realpath "${NX_OUT:-$root/out-nx809j}")
+test -s "$out/include/config/auto.conf" || { echo 'Run nx809j/build.sh first' >&2; exit 1; }
+for opt in MODULE_SIG MODULE_SIG_PROTECT MODVERSIONS CFI_CLANG CFI_ICALL_NORMALIZE_INTEGERS TRIM_UNUSED_KSYMS; do
+    grep -Fxq "CONFIG_$opt=y" "$out/include/config/auto.conf" || exit 1
+done
+mods=f2ecb6a09ea56bd8ec9a0bfd2e97f45e200ab322
+platform=557159b6a0d06f1c6f07ec4c1f22bc9309a113e4
+synx=ffb4a77170e0e688f1c898513badd0e573789233
+fixes=(4ae88ddf096a9c2a96cf03a2a067dec2dacd057e 684f813c7771f4a3e4c31b4ad345ec91be9a41ea)
+cache="$out/qcom-cache"
+mkdir -p "$cache"
+fetch() {
+    local repo=$1 project=$2 rev=$3 depth=$4
+    if ! git -C "$repo" cat-file -e "$rev^{commit}" 2>/dev/null; then
+        git init -q --bare "$repo"
+        git -C "$repo" fetch --no-tags --depth="$depth" "https://github.com/LineageOS/$project.git" "$rev"
+    fi
+}
+m=${NX_MODULES_REPO:-$cache/modules.git}
+p=${NX_PLATFORM_REPO:-$cache/platform.git}
+if [[ -z ${NX_MODULES_REPO:-} ]]; then fetch "$m" android_kernel_qcom_sm8850-modules "$mods" 101; fi
+if [[ -z ${NX_PLATFORM_REPO:-} ]]; then fetch "$p" android_kernel_qcom_sm8850 "$platform" 1; fi
+tmp=$(mktemp -d "$out/qcom.XXXXXXXX")
+echo "Objects: $tmp"
+mkdir -p "$tmp"/{synx,mmrm,fence}
+git -C "$m" archive "$mods:qcom/opensource/mmrm-driver" driver/src | tar -x -C "$tmp/mmrm"
+git -C "$m" archive "$synx" msm/synx include | tar -x -C "$tmp/synx"
+for rev in "${fixes[@]}"; do
+    git -C "$m" diff --no-ext-diff --no-textconv "$rev^" "$rev" -- msm/synx | git -C "$tmp/synx" apply --no-index
+done
+git -C "$p" archive "$platform" include/linux/{clk/qcom.h,soc/qcom/msm_mmrm.h,gh_cpusys_vm_mem_access.h} \
+    include/linux/gunyah/{gh_common.h,gh_dbl.h,gh_rm_drv.h} include/soc/qcom/{crm.h,secure_buffer.h} \
+    'include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h' | tar -x -C "$tmp"
+cp -R "$root/vendor/qcom/opensource/mm-drivers/hw_fence/"{include,src} "$tmp/fence/"
+cp "$here/Kbuild" "$tmp/"
+make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 M="$tmp" \
+    -j"${JOBS:-8}" msm-mmrm.o ipclite.o synx-driver.o msm_hw_fence.o
+if [[ -n ${NX_REFERENCES:-} ]]; then
+    python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
+fi
