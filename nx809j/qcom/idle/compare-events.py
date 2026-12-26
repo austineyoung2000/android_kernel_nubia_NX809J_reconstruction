@@ -68,7 +68,10 @@ class Module:
             for target in table.get_symbol_by_name(label) or []:
                 lo = target["st_value"]
                 ranges.append((lo, lo + target["st_size"]))
-        for rel in elf.get_section_by_name(".rela.text").iter_relocations():
+        relocations = elf.get_section_by_name(".rela.text")
+        if relocations is None:
+            return
+        for rel in relocations.iter_relocations():
             s = table.get_symbol(rel["r_info_sym"])
             off, kind = rel["r_offset"], rel["r_info_type"]
             if ranges and not any(lo <= off < hi for lo, hi in ranges):

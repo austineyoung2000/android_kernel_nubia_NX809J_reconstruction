@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+boot=${1:?Pass the flat stock module directory}
+cool=${2:?Cooling stage}/drivers/thermal/qcom
+bcl=${3:?Battery limits stage}/drivers/thermal/qcom
+ctl=${4:?Thermal control stage}/drivers/thermal/qcom
+qmi=${5:?QMI thermal stage}/drivers/thermal/qcom
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+{
+cat <<'C'
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <errno.h>
+#include <limits.h>
+#include <string.h>
+#define pr_debug(...)
+#define pr_err(...)
+#define dev_dbg(...)
+#define dev_err(...)
+#define READ_ONCE(x) (x)
+#define THERMAL_NAME_LENGTH 32
+struct thermal_cooling_device { void *devdata; };
+struct freq_qos_request { bool active; };
+struct dev_pm_qos_request { int dummy; };
+struct list_head { void *node; };
+struct work_struct { int dummy; };
+struct cpu_hot_cdev { int cpu_id; bool cpu_hot_state; };
+struct userspace_cdev { unsigned cur_level, max_level; };
+struct qmi_cooling_device {
+    unsigned mtgn_state, max_level;
+    bool connection_active;
+    char qmi_name[32];
+    struct qmi_tmd_instance *tmd;
+};
+struct bcl_peripheral_data { int last_val; };
+struct thermal_zone_device { int temperature; void *devdata; };
+struct thermal_trip { int temperature, hysteresis; };
+struct power_supply { int capacity; };
+union power_supply_propval { int intval; };
+static struct power_supply battery;
+static int error, locked, calls;
+static unsigned vote;
+#define power_supply_get_by_name(name) (&battery)
+#define power_supply_get_property(p,k,v) ((v)->intval=(p)->capacity,error)
+#define mutex_lock(m) assert(++locked==1)
+#define mutex_unlock(m) assert(--locked==0)
+#define queue_work(q,w) do { assert(!locked); calls++; } while(0)
+#define freq_qos_request_active(r) ((r)->active)
+#define freq_qos_update_request(r,f) (calls++,vote=(f),error)
+#define dev_pm_qos_update_request(r,f) freq_qos_update_request(r,f)
+#define icc_set_bw(p,a,f) freq_qos_update_request(p,f)
+struct tmd_set_mitigation_level_req_msg_v01 {
+    struct { char mitigation_dev_id[33]; } mitigation_dev_id;
+    uint8_t mitigation_level;
+};
+struct tmd_set_mitigation_level_resp_msg_v01 { struct { uint16_t result; } resp; };
+struct qmi_txn { struct tmd_set_mitigation_level_resp_msg_v01 *reply; };
+#define QMI_RESULT_SUCCESS_V01 0
+#define QMI_TMD_MITIGATION_DEV_ID_LENGTH_MAX_V01 32
+#define strscpy strncpy
+#define qmi_txn_init(h,t,e,r) (calls|=1, (t)->reply=(r), error==1 ? -ENOMEM : 0)
+#define qmi_send_request(h,d,t,id,l,e,r) (assert(locked && !strcmp((r)->mitigation_dev_id.mitigation_dev_id,"modem")), calls|=2, vote=(r)->mitigation_level, error==2 ? -EIO : 0)
+#define qmi_txn_cancel(t) (calls|=4)
+#define qmi_txn_wait(t,to) (calls|=8, (t)->reply->resp.result=(error==4), error==3 ? -ETIMEDOUT : 0)
+#include <stdlib.h>
+C
+sed -n '/^enum thermal_trend {/p' "$here/test.sh"
+sed -n '/^struct cpufreq_cdev_device {/,/^};/p; /^static unsigned int state_to_cpufreq(/,/^}/p; /^static int cpufreq_cdev_set_state(/,/^}/p' "$cool/qti_cpufreq_cdev.c"
+sed -n '/^struct devfreq_cdev_device {/,/^};/p; /^static int devfreq_cdev_set_state(/,/^}/p' "$cool/qti_devfreq_cdev.c"
+sed -n '/^struct ddr_cdev {/,/^};/p; /^static int ddr_set_cur_state(/,/^}/p' "$cool/ddr_cdev.c"
+sed -n '/^static int bcl_soc_get_trend(/,/^}/p; /^static int bcl_read_soc(/,/^}/p' "$bcl/bcl_soc.c"
+sed -n '/^static int bcl_get_trend(/,/^}/p' "$bcl/bcl_pmic5.c"
+sed -n '/^#define CPU_HOTPLUG_LEVEL/p; /^static int cpu_hot_set_cur_state(/,/^}/p' "$ctl/cpu_hotplug.c"
+sed -n '/^static void qti_thermal_pm_notify(/,/^}/p' "$ctl/qti_thermal_vendor_hooks.c"
+sed -n '/^int buffer_overflow_check(/,/^}/p' "$ctl/thermal_config.c"
+sed -n '/^static int userspace_set_cur_state(/,/^}/p' "$qmi/qti_userspace_cdev.c"
+cat <<'C'
+struct qmi_handle { void *sock; };
+struct qmi_tmd_instance { struct qmi_handle handle; };
+struct qmi_ts_instance { struct qmi_handle handle; };
+struct qmi_service { unsigned node, port; };
+struct sockaddr_qrtr { unsigned short family; unsigned node, port; };
+#define AF_QIPCRTR 42
+#define container_of(p,t,m) ((t *)(p))
+static struct sockaddr_qrtr address;
+static int connect_mock(const void *addr, int len)
+{
+    assert(locked && len==12);
+    memcpy(&address,addr,len);
+    return error;
+}
+#define kernel_connect(s,a,l,f) connect_mock(a,l)
+C
+sed -n '/^static int qmi_tmd_send_state_request(/,/^}/p; /^static int qmi_set_cur_state(/,/^}/p' "$qmi/qmi_cooling.c"
+for file in qmi_cooling qmi_sensors_v2; do
+    sed -n '/^static int thermal_qmi_new_server(/,/^}/p' "$qmi/$file.c" | sed "s/thermal_qmi_new_server/${file}_server/"
+done
+cat <<'C'
+void evaluate(int id, int a, int b, int c, int err, unsigned *out)
+{
+    struct thermal_cooling_device dev;
+    unsigned int levels[]={2400000,1800000,1100000,500000};
+    unsigned long wide[]={2400000,1800000,1100000,500000};
+    struct cpufreq_cdev_device cpu={.freq_table=levels,.max_state=3,.cur_state=a};
+    struct devfreq_cdev_device gpu={.freq_table=wide,.max_state=3,.cur_state=a};
+    struct ddr_cdev ddr={.freq_table=levels,.max_state=3,.cur_state=a};
+    struct userspace_cdev user={a,3};
+    struct qmi_tmd_instance instance={0};
+    struct qmi_cooling_device modem={a,7,c,"modem",&instance};
+    struct cpu_hot_cdev hot={c,a};
+    struct bcl_peripheral_data pmic={a};
+    struct thermal_zone_device tz={a,&pmic};
+    struct thermal_trip trip={b,c};
+    enum thermal_trend trend=THERMAL_TREND_STABLE;
+    struct qmi_service svc={a,b};
+    struct qmi_handle h={0};
+    char buf[128]={0};
+    int ret=0, val=0;
+    calls=vote=0;
+    error=err;
+    switch(id) {
+    case 0: cpu.qos_max_freq_req.active=c; dev.devdata=&cpu;
+        ret=cpufreq_cdev_set_state(&dev,b); val=cpu.cur_state; break;
+    case 1: dev.devdata=&gpu; ret=devfreq_cdev_set_state(&dev,b); val=gpu.cur_state; break;
+    case 2: dev.devdata=&ddr; ret=ddr_set_cur_state(&dev,b); val=ddr.cur_state; break;
+    case 3: dev.devdata=&hot; ret=cpu_hot_set_cur_state(&dev,b); val=hot.cpu_hot_state; break;
+    case 4: dev.devdata=&user; ret=userspace_set_cur_state(&dev,b); val=user.cur_level; break;
+    case 5: dev.devdata=&modem; ret=qmi_set_cur_state(&dev,b); val=modem.mtgn_state; break;
+    case 6: ret=bcl_soc_get_trend(&tz,&trip,&trend); val=trend; break;
+    case 7: ret=bcl_get_trend(&tz,&trip,&trend); val=trend; break;
+    case 8: battery.capacity=a; ret=bcl_read_soc(&tz,&val); break;
+    case 9: val=a; qti_thermal_pm_notify(NULL,&tz,&val); break;
+    case 10: memset(buf,'x',a); ret=buffer_overflow_check(buf,b,c); break;
+    case 11: case 12:
+        ret=id==11?qmi_cooling_server(&h,&svc):qmi_sensors_v2_server(&h,&svc);
+        val=address.family; vote=address.node; out[4]=address.port; break;
+    default: abort();
+    }
+    assert(!locked);
+    out[0]=ret; out[1]=val; out[2]=calls; out[3]=vote;
+}
+C
+} >"$tmp/callbacks.c"
+gcc -shared -fPIC -Werror=implicit-function-declaration -fsanitize=undefined -fno-sanitize-recover=all "$tmp/callbacks.c" -o "$tmp/thermal.so"
+python3 "$here/compare.py" "$boot" "$tmp/thermal.so"

@@ -37,3 +37,17 @@ python3 nx809j/check-thermal.py "$BOOT_MODULES" "$THERMAL" "$NX_OUT/Module.symve
 Two clean builds produced identical reports. The host test extracts actual functions from the staged sources and uses GCC with undefined behavior sanitization and mock services. It does not exercise kernel concurrency or physical devices.
 
 The [CPU, GPU and DDR cooling builds](COOLING.md) cover the frequency and bandwidth controls separately.
+
+## Stock callback comparison
+
+The [comparison](qcom/thermal/compare.py) checks 13 callbacks in 11 stock modules against extracted C compiled on the host with GCC and UBSan. The [report](thermal-callbacks.txt) records 5,224 matching cases. The ARM64 emulator checks module hashes against vendor.tsv and runs stock instructions with simulated kernel services. The tests compare return values, state changes and selected calls under synthetic inputs. They do not establish full module equivalence, concurrent behavior or physical mitigation.
+
+The battery trend mock now follows the ZTE header order of stable (0), raising (1) and dropping (2). Symbolic checks previously missed the wrong numeric values. Restoring the old order causes the first bcl_soc_get_trend comparison to fail.
+
+Across 800 QMI cooling cases, stock rejects levels above the configured maximum and caches valid changes even when offline or when transaction setup, send, wait or the remote response fails. A repeated request for the cached state skips transmission. Readback alone cannot establish that firmware applied a vote. Both tested QMI server callbacks queue work even after a simulated connection error.
+
+Use the flat stock module directory and the four staged source roots, each containing drivers/thermal/qcom. The same root can supply all four if it contains all the pinned sources. Tested with Python packages unicorn 2.1.4 and pyelftools 0.33.
+
+```bash
+bash nx809j/qcom/thermal/compare.sh "$BOOT_MODULES" "$COOLING" "$THERMAL" "$THERMAL_CONTROL" "$QMI_THERMAL"
+```

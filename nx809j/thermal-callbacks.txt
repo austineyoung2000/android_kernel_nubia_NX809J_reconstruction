@@ -1,0 +1,14 @@
+qti_cpufreq_cdev cpufreq_cdev_set_state 144
+qti_devfreq_cdev devfreq_cdev_set_state 72
+ddr_cdev ddr_set_cur_state 72
+cpu_hotplug cpu_hot_set_cur_state 24
+qti_userspace_cdev userspace_set_cur_state 40
+qti_qmi_cdev qmi_set_cur_state 800
+bcl_soc bcl_soc_get_trend 3535
+bcl_pmic5 bcl_get_trend 5
+bcl_soc bcl_read_soc 202
+qti_thermal_vendor_hooks qti_thermal_pm_notify 5
+thermal_config buffer_overflow_check 175
+qti_qmi_cdev thermal_qmi_new_server 75
+qti_qmi_sensor_v2 thermal_qmi_new_server 75
+Matching stock and extracted-source cases 5224

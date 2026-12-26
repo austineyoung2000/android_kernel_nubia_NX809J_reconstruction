@@ -18,7 +18,7 @@ cat <<'C'
 #define pr_err(...)
 #define pr_debug(...)
 #define dev_dbg(...)
-enum thermal_trend { THERMAL_TREND_RAISING, THERMAL_TREND_DROPPING, THERMAL_TREND_STABLE };
+enum thermal_trend { THERMAL_TREND_STABLE, THERMAL_TREND_RAISING, THERMAL_TREND_DROPPING };
 struct thermal_zone_device { int temperature; };
 struct thermal_trip { int temperature, hysteresis; };
 struct power_supply { int capacity; };
