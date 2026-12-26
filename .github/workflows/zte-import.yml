@@ -1,0 +1,37 @@
+name: Import verified NX809J release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zte-import.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'austineyoung2000/android_kernel_nubia_NX809J_reconstruction'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Verify official archive and build the stock Git tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fSL --retry 2 --max-time 800 'https://download.ztedevices.com/device/global/support/opensource/2/20251225_02/NX809J_Android16_kernel(6.12.23).tar.gz' -o zte.tar.gz
+          echo '10737aff687ce83aed242d7e07b966cd2e16d022ca8d9743c05ab3a57882b62b  zte.tar.gz' | sha256sum -c -
+          mkdir source
+          tar -xzf zte.tar.gz --no-same-owner -C source
+          cd source
+          git init -q -b zte-stock
+          echo '* -text -filter -ident -working-tree-encoding' > .git/info/attributes
+          git -c core.autocrlf=false -c core.compression=1 add -f --all
+          tree=$(git write-tree)
+          echo "$tree"
+          test "$tree" = "0a989e2aeb3baa618d02b8787b70e398f41ccd9b"
+          git -c user.name='NX809J source import' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Import ZTE NX809J Android 16 kernel 6.12.23' -m 'Archive SHA-256 10737aff687ce83aed242d7e07b966cd2e16d022ca8d9743c05ab3a57882b62b'
+      - name: Create isolated branches without replacing existing refs
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git -c pack.threads=2 -c pack.window=2 -c pack.compression=3 push --atomic "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/zte-stock HEAD:refs/heads/reconstruction HEAD:refs/heads/experimental
