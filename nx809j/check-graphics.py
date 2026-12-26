@@ -3,7 +3,20 @@ import argparse
 import csv
 from pathlib import Path
 from module_versions import inspect
-from module_versions import module_metadata as gpu_metadata
+from module_versions import module_metadata
+from elftools.elf.elffile import ELFFile
+
+
+def safg_defaults(path):
+    values = {}
+    with path.open("rb") as f:
+        elf = ELFFile(f)
+        for symbol in elf.get_section_by_name(".symtab").iter_symbols():
+            if symbol.name.startswith("safg_") and symbol["st_info"]["type"] == "STT_OBJECT" and symbol["st_size"] == 4:
+                section = elf.get_section(symbol["st_shndx"])
+                offset = symbol["st_value"]
+                values[symbol.name] = int.from_bytes(section.data()[offset:offset+4], "little", signed=True)
+    return values
 
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -46,13 +59,20 @@ for path, reference, digest in files:
             print(label,"missing",sorted(b.keys()-a.keys()),"added",sorted(a.keys()-b.keys()),
                   "different CRC",sorted(k for k in a.keys() & b.keys() if a[k]!=b[k]))
             failed = True
-    if path.name == "msm_kgsl.ko":
-        stock = gpu_metadata(reference)
-        built = gpu_metadata(path)
+    if path.name == "sched-walt.ko":
+        defaults = safg_defaults(reference)
+        if len(defaults) != 4 or safg_defaults(path) != defaults:
+            print("SAFG defaults differ", defaults, safg_defaults(path))
+            failed = True
+        else:
+            print("SAFG defaults match", dict(sorted(defaults.items())))
+    if path.name in ("msm_kgsl.ko", "sched-walt.ko"):
+        stock = module_metadata(reference)
+        built = module_metadata(path)
         for key, values in stock.items():
             if values != built[key]:
                 print(key, "stock", values, "candidate", built[key])
                 failed = True
         if stock == built:
-            print("GPU metadata matches", {k:len(v) for k,v in stock.items()})
+            print("GPU metadata matches" if path.name == "msm_kgsl.ko" else "WALT metadata matches", {k:len(v) for k,v in stock.items()})
 raise SystemExit(int(failed))
