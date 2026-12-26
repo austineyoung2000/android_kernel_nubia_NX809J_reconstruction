@@ -1,0 +1,11 @@
+bcl_pmic5 bcl_read_vbat_tz 66048
+bcl_pmic5 bcl_set_adc_value 7344
+bcl_pmic5 bcl_config_vph_cb 7344
+bcl_pmic5 bcl_write_vbat_tz 14688
+bcl_pmic5 bcl_set_lbat 24
+bcl_pmic5 bcl_read_lbat 2560
+bcl_pmic5 bcl_handle_irq 3072
+cpu_hotplug cpu_hot_execute_cdev 96
+cpu_hotplug cpu_hot_hp_online 192
+qti_cpufreq_cdev cpufreq_cdev_hp_online 24
+Matching stock and extracted-source cases 101392

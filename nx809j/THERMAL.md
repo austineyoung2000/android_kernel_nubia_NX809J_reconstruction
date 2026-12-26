@@ -85,3 +85,19 @@ The three PMIC trip setters execute their underlying helpers in both the compile
 - The QMI tests check trip notification, current versus threshold requests, sentinel handling, transaction setup, cancellation on send error, timeout and remote failure. The message uses a fixed synthetic sensor name.
 
 Register access, battery services, zone notifications and QMI transport are simulated. These checks do not verify physical temperatures, firmware responses, workqueue timing or an assembled kernel.
+
+### Battery voltage, low-battery interrupts and CPU cooling
+
+The [limits report](thermal-limits.txt) adds 101,392 matching cases across ten functions. All three comparisons now cover 59 entry points in 125,672 cases. Run this suite with the same Python dependencies, Python 3.10 or later, and the staged source roots.
+
+```bash
+bash nx809j/qcom/thermal/compare-limits.sh "$BOOT_MODULES" "$THERMAL" "$THERMAL_CONTROL" "$COOLING"
+```
+
+The test compares the source descriptors pmih010x_data and pmh0101_data with their named counterparts in the stock module. It checks the three voltage registers, conversion steps, minimum threshold enforcement, write failures and notifier dispatch. It exercises every 8-bit status value with optional current and voltage telemetry zones absent. The CPU cases check removal and addition outside the mutex, failure handling, online vetoes and registration work. With two synthetic entries for the same CPU, the hotplug callback stops at the first match and the frequency callback queues every unregistered match.
+
+#### Voltage conversion needs hardware confirmation
+
+For simulated digital revisions 4 and 5, the tests cover every 8-bit and 15-bit reading respectively, with successful and failed register reads. The no-reading codes 127 and 32767 reuse the cached value on their respective paths. In the revision 5 path, the product of the raw code and 194637 wraps at 32 bits before division by 1000000. Code 22066 returns 4294 mV and 22067 returns 0 mV. Widening the multiplication in a scratch copy first diverged at 22067, returning 4295 mV.
+
+The production conversion is unchanged. Establish the active PMIC revision and correlate raw readings with reported voltage before drawing conclusions about the device. The simulator cannot establish whether this code is reachable on NX809J hardware. No physical CPU, voltage threshold or IRQ state was changed.
