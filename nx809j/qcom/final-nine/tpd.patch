@@ -1,0 +1,466 @@
+--- a/Makefile
++++ b/Makefile
+@@ -420,23 +420,14 @@
+ 
+ CFLAGS_globals.o := -DGLOBALS_C
+ # Stock syna_pal_mem_free@001284c0 has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_free.o := -fno-sanitize=kcfi
+ # Stock syna_pal_mem_free@0012a4ec has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_free_0.o := -fno-sanitize=kcfi
+ # Stock syna_pal_mem_cpy@0011da1c has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_cpy_0.o := -fno-sanitize=kcfi
+ # Stock syna_pal_mem_cpy@0012a478 has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_cpy_1.o := -fno-sanitize=kcfi
+ # Stock syna_pal_mem_cpy@0011d67c has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_cpy.o := -fno-sanitize=kcfi
+ # Stock syna_pal_mem_alloc@00127e18 has no valid KCFI entry preamble.
+-CFLAGS_syna_pal_mem_alloc.o := -fno-sanitize=kcfi
+ # Stock tpd_touch_report@0010eb70 has no valid KCFI entry preamble.
+-CFLAGS_tpd_touch_report.o := -fno-sanitize=kcfi
+ # Stock _inline_copy_from_user@0010a5c8 has no valid KCFI entry preamble.
+-CFLAGS__inline_copy_from_user.o := -fno-sanitize=kcfi
+ # Stock point_report_reset@0010ea98 has no valid KCFI entry preamble.
+-CFLAGS_point_report_reset.o := -fno-sanitize=kcfi
+ 
+ # Exact offline reconstruction: point_report_reset
+ src-files := $(filter-out $(src)/point_report_reset.c, $(src-files))
+@@ -445,9 +436,7 @@
+ zte_tpd-objs += point_report_reset_exact.o
+ AFLAGS_point_report_reset_exact.o := -g0 -I$(src)
+ # Stock ghost_check_area@0010f2ac has no valid KCFI entry preamble.
+-CFLAGS_ghost_check_area.o := -fno-sanitize=kcfi
+ # Stock syna_dev_enter_normal_sensing@00114294 has no valid KCFI entry preamble.
+-CFLAGS_syna_dev_enter_normal_sensing.o := -fno-sanitize=kcfi
+ 
+ # Exact offline reconstruction: syna_dev_enter_normal_sensing
+ src-files := $(filter-out $(src)/syna_dev_enter_normal_sensing.c, $(src-files))
+@@ -477,13 +466,9 @@
+ zte_tpd-objs += tpd_report_uevent_exact.o
+ AFLAGS_tpd_report_uevent_exact.o := -g0 -I$(src)
+ # Stock syna_tcm_buf_lock@0011ede8 has no valid KCFI entry preamble.
+-CFLAGS_syna_tcm_buf_lock.o := -fno-sanitize=kcfi
+ # Stock syna_tcm_buf_unlock@0011ee40 has no valid KCFI entry preamble.
+-CFLAGS_syna_tcm_buf_unlock.o := -fno-sanitize=kcfi
+ # Stock syna_tcm_buf_unlock@00122140 has no valid KCFI entry preamble.
+-CFLAGS_syna_tcm_buf_unlock_0.o := -fno-sanitize=kcfi
+ # Stock syna_ts_register_for_panel_events@00113504 has no valid KCFI entry preamble.
+-CFLAGS_syna_ts_register_for_panel_events.o := -fno-sanitize=kcfi
+ 
+ # Exact offline reconstruction: suspend_tp_need_awake
+ AFLAGS_syna_tcm_testing_config_id_exact.o := -g0 -I$(src)
+@@ -860,18 +845,9 @@
+ AFLAGS_syna_tcm_testing_build_id_exact.o := -g0 -I$(src)
+ 
+ # The build entrypoints pass the same map through KCFLAGS for generated *.mod.c.
+-ccflags-y := -ffile-prefix-map=$(src)=/zte_tpd \
+-	-I$(src) -include $(src)/defs.h -Wno-self-assign \
+-	-Wno-int-conversion -Wno-incompatible-pointer-types \
+-	-Wno-void-pointer-to-int-cast -Wno-int-to-void-pointer-cast \
+-	-Wno-strict-prototypes -Wno-uninitialized \
+-	-Wno-pointer-to-int-cast -Wno-incompatible-pointer-types-discards-qualifiers \
+-	-Wno-bitwise-op-parentheses -Wno-logical-op-parentheses \
+-	-Wno-compare-distinct-pointer-types -Wno-implicit-function-declaration \
+-	-Wno-incompatible-library-redeclaration -Wno-return-type \
+-	-Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-label \
+-	-Wframe-larger-than=8192
+-CFLAGS_syna_dev_set_up_input_device.o := -fno-sanitize=kcfi
++ccflags-y := -ffile-prefix-map=$(src)=/zte_tpd -I$(src) -include $(src)/defs.h
++ccflags-y += -I$(src)/../../restored-panel/include -DCONFIG_QCOM_PANEL_EVENT_NOTIFIER_MODULE=1
++ccflags-y += -I$(ZLOG_INCLUDE) -DCONFIG_VENDOR_ZTE_DEV_MONITOR_SYSTEM=1
+ 
+ # Exact offline reconstruction: tp_module_info_read
+ src-files := $(filter-out $(src)/tp_module_info_read.c, $(src-files))
+--- a/syna_cdev_remove.c
++++ b/syna_cdev_remove.c
+@@ -59,9 +59,9 @@
+   *(_DWORD *)(a1 + 900) = 0;
+   if ( v11 )
+   {
+-    device_destroy(*(_QWORD *)(a1 + 904), *(unsigned int *)(a1 + 896));
+-    class_destroy(*(_QWORD *)(a1 + 904));
+-    cdev_del(a1 + 760);
++    device_destroy(*(struct class **)(a1 + 904), *(unsigned int *)(a1 + 896));
++    class_destroy(*(struct class **)(a1 + 904));
++    cdev_del((struct cdev *)(a1 + 760));
+     v10 = unregister_chrdev_region(*(unsigned int *)(a1 + 896), 1);
+   }
+   if ( (_BYTE)qword_31698 )
+@@ -69,7 +69,7 @@
+                  "syna_tcm_buf_release", (unsigned __int8)qword_31698);
+   (void)v10;
+   v12 = qword_31658;
+-  result = syna_request_managed_device();
++  result = (unsigned long)syna_request_managed_device();
+   if ( result )
+   {
+     if ( v12 )
+--- a/syna_dev_get_frame_data.c
++++ b/syna_dev_get_frame_data.c
+@@ -15,6 +15,6 @@
+     v6 = 6;
+   else
+     v6 = 0;
+-  v7 = syna_tcm_set_dynamic_config(*a1, 243, v6, a3);
++  v7 = syna_tcm_set_dynamic_config(*(struct tcm_dev **)a1, 243, v6, a3);
+   return v7 & (unsigned int)(v7 >> 31);
+ }
+--- a/syna_dev_remove.c
++++ b/syna_dev_remove.c
+@@ -45,7 +45,7 @@
+   v5 = *(_QWORD *)(v3 + 1448);
+   if ( v5 )
+   {
+-    v6 = syna_request_managed_device();
++    v6 = (unsigned long)syna_request_managed_device();
+     if ( !v6 )
+     {
+       printk("\0013[error] %s: Invalid managed device\n", "syna_pal_mem_free");
+@@ -64,7 +64,7 @@
+          "syna_tcm_buf_release", refs);
+ LABEL_10:
+   v9 = *(_QWORD *)(v3 + 680);
+-  v10 = syna_request_managed_device();
++  v10 = (unsigned long)syna_request_managed_device();
+   if ( v10 )
+   {
+     if ( v9 )
+@@ -78,5 +78,5 @@
+   *(_QWORD *)(v3 + 688) = 0;
+   *(_BYTE *)(v3 + 744) = 0;
+   kfree(v12);
+-  syna_tcm_remove_device(*(_QWORD *)v3);
++  syna_tcm_remove_device(*(struct tcm_dev **)v3);
+ }
+--- a/syna_dev_set_charger_mode.c
++++ b/syna_dev_set_charger_mode.c
+@@ -10,6 +10,6 @@
+          "syna_dev_set_charger_mode", a2);
+   if ( !a1 )
+     return -22;
+-  v6 = syna_tcm_set_dynamic_config(*a1, 7, a2, a3);
++  v6 = syna_tcm_set_dynamic_config(*(struct tcm_dev **)a1, 7, a2, a3);
+   return v6 & (unsigned int)(v6 >> 31);
+ }
+--- a/syna_dev_set_play_game.c
++++ b/syna_dev_set_play_game.c
+@@ -10,6 +10,6 @@
+          "syna_dev_set_play_game", a2);
+   if ( !a1 )
+     return -22;
+-  v6 = syna_tcm_set_dynamic_config(*a1, 213, a2 | (2 * a2), a3);
++  v6 = syna_tcm_set_dynamic_config(*(struct tcm_dev **)a1, 213, a2 | (2 * a2), a3);
+   return v6 & (unsigned int)(v6 >> 31);
+ }
+--- a/syna_dev_set_up_input_device.c
++++ b/syna_dev_set_up_input_device.c
+@@ -35,24 +35,11 @@
+ #endif
+   __int64 v6; // x0
+   unsigned int *v7; // x21
+-  __int64 v8; // x2
+-  __int64 device; // x0
+-  __int64 v10; // x2
+-  __int64 v11; // x20
+-  __int64 v12; // x8
++  struct input_dev *device; // x0
++  struct input_dev *v11; // x20
+   unsigned int v13; // w0
+-  __int64 v14; // x2
+   unsigned int *v15; // x0
+-  __int64 v16; // x2
+-  __int64 v18; // x2
+   unsigned int v19; // w21
+-  unsigned __int64 v26; // x9
+-  unsigned __int64 v29; // x9
+-  unsigned __int64 v32; // x9
+-  unsigned __int64 v35; // x9
+-  unsigned __int64 v38; // x9
+-  unsigned __int64 v41; // x9
+-  unsigned __int64 v44; // x9
+ 
+   v1 = *(unsigned __int8 *)(*(_QWORD *)a1 + 9LL);
+ #ifndef ZTE_TPD_HOST_TEST
+@@ -147,7 +134,7 @@
+       if ( (v13 & 0x80000000) == 0 )
+       {
+         v15 = *(unsigned int **)a1;
+-        *(_QWORD *)(a1 + 944) = v11;
++        *(struct input_dev **)(a1 + 944) = v11;
+         if ( (syna_tcm_set_report_dispatcher(
+                   (struct tcm_dev *)v15, 17,
+                   syna_dev_process_touch_report, (void *)a1) & 0x80000000) != 0 )
+--- a/syna_input_agent.c
++++ b/syna_input_agent.c
+@@ -1,3 +1,6 @@
++extern int syna_open(struct inode *, struct file *);
++extern int syna_release(struct inode *, struct file *);
++extern int syna_mmap(struct file *, struct vm_area_struct *);
+ #include "defs.h"
+ #include <linux/miscdevice.h>
+ #include <linux/refcount.h>
+--- a/syna_spi_get_gpio.c
++++ b/syna_spi_get_gpio.c
+@@ -6,7 +6,7 @@
+ #else
+ 	const char *message;
+ #endif
+-	__int64 descriptor;
++	struct gpio_desc *descriptor;
+ 	int result;
+ 
+ 	result = scnprintf(label, 16, "tcm_gpio_%d\n", gpio);
+--- a/syna_sysfs_debug_store.c
++++ b/syna_sysfs_debug_store.c
+@@ -7,8 +7,8 @@
+   __int64 a4 = (__int64)count;
+   __int64 v5; // x9
+   __int64 v6; // x20
+-  __int64 v8; // x0
+-  __int64 v11; // x0
++  struct kobject *v8; // x0
++  struct kobject *v11; // x0
+   unsigned int v12; // [xsp+4h] [xbp-Ch] BYREF
+ 
+   (void)attr;
+@@ -28,15 +28,15 @@
+       a4 = -22;
+       goto LABEL_3;
+     }
+-    v8 = kobject_create_and_add("utility", *(_QWORD *)(v6 + 920));
+-    *(_QWORD *)(v6 + 928) = v8;
++    v8 = kobject_create_and_add("utility", *(struct kobject **)(v6 + 920));
++    *(struct kobject **)(v6 + 928) = v8;
+     if ( v8 )
+     {
+       if ( (sysfs_create_group(v8, &attr_debug_group) & 0x80000000) != 0 )
+       {
+         printk("\0013[error] %s: Fail to create sysfs debug group\n",
+                "syna_sysfs_debug_store");
+-        kobject_put(*(_QWORD *)(v6 + 928));
++        kobject_put(*(struct kobject **)(v6 + 928));
+         a4 = -20;
+       }
+     }
+@@ -49,11 +49,11 @@
+   }
+   else
+   {
+-    v11 = *(_QWORD *)(v6 + 928);
++    v11 = *(struct kobject **)(v6 + 928);
+     if ( v11 )
+     {
+       sysfs_remove_group(v11, &attr_debug_group);
+-      kobject_put(*(_QWORD *)(v6 + 928));
++      kobject_put(*(struct kobject **)(v6 + 928));
+       *(_QWORD *)(v6 + 928) = 0;
+     }
+   }
+--- a/syna_tcm_get_event_data.c
++++ b/syna_tcm_get_event_data.c
+@@ -1,4 +1,5 @@
+ #define SYNA_TCM_GET_EVENT_DATA_EXTERNAL_BUF_COPY
++extern int syna_tcm_buf_copy(struct tcm_buffer *, struct tcm_buffer *);
+ #define syna_tcm_buf_copy_2 syna_tcm_buf_copy
+ 
+ #ifndef SYNA_TCM_GET_EVENT_DATA_EXTERNAL_BUF_COPY
+--- a/syna_tcm_v1_terminate.c
++++ b/syna_tcm_v1_terminate.c
+@@ -14,6 +14,6 @@
+   printk(unk_3B33C, "syna_tcm_v1_terminate",
+          *(unsigned __int8 *)(raw + 508));
+   *(_DWORD *)(raw + 504) = 2;
+-  if ( !completion_done(raw + 544) )
+-    complete(raw + 544);
++  if ( !completion_done((struct completion *)(raw + 544)) )
++    complete((struct completion *)(raw + 544));
+ }
+--- a/tp_ghost_check_work.c
++++ b/tp_ghost_check_work.c
+@@ -1,3 +1,4 @@
++extern void ghost_check_reset(void);
+ /* Stock KCFI tag 0x73fc0d79: int (struct ztp_device *). */
+ typedef int (*tpd_ghost_reset_callback_t)(struct ztp_device *cdev);
+ 
+--- a/tp_pen_only_read.c
++++ b/tp_pen_only_read.c
+@@ -17,9 +17,13 @@
+   (void)file;
+   __int64 result; // x0
+   __int64 v5; // x8
++ #if !defined(__aarch64__)
+   __int64 v8; // x22
++ #endif
+   void (__fastcall *v10)(_QWORD); // x8
++#if !defined(__aarch64__)
+   __int64 v11; // x0
++#endif
+   int v12; // w0
+   char s[10]; // [xsp+8h] [xbp-18h] BYREF
+ 
+--- a/tpd_probe_work_init.c
++++ b/tpd_probe_work_init.c
+@@ -4,9 +4,5 @@
+ 
+   v3 = (_QWORD *)tpd_cdev;
+   printk("\0015tpd: %s enter", "tpd_probe_work_init");
+-  v3[282] = 0xFFFFFFFE00000LL;
+-  v3[283] = v3 + 283;
+-  v3[284] = v3 + 283;
+-  v3[285] = ztp_probe_work;
+-  init_timer_key(v3 + 286, &delayed_work_timer_fn, 0x200000, 0, 0);
++  INIT_DELAYED_WORK((struct delayed_work *)(v3 + 282), ztp_probe_work);
+ }
+--- a/tpd_workqueue_init.c
++++ b/tpd_workqueue_init.c
+@@ -1,7 +1,7 @@
+ int tpd_workqueue_init(void)
+ {
+   volatile _QWORD *v3; // x21
+-  __int64 v4; // x0
++  struct workqueue_struct *v4; // x0
+   volatile _QWORD *v7; // x23
+   struct workqueue_struct *failed_workqueue;
+ 
+@@ -9,7 +9,7 @@
+   tpd_workqueue_lifecycle_close();
+   printk("\0015tpd: enter");
+   v4 = alloc_workqueue("%s", 393226, 1, "tpd_wq");
+-  v3[150] = v4;
++  v3[150] = (unsigned long)v4;
+   if ( !v4 )
+     goto LABEL_2;
+   if ( (unsigned int)tpd_report_work_init() )
+@@ -28,24 +28,12 @@
+   }
+   v7 = (volatile _QWORD *)tpd_cdev;
+   printk("\0015tpd: %s enter", "tpd_probe_work_init");
+-  v7[282] = 0xFFFFFFFE00000LL;
+-  v7[283] = v7 + 283;
+-  v7[284] = v7 + 283;
+-  v7[285] = ztp_probe_work;
+-  init_timer_key((void *)(v7 + 286), &delayed_work_timer_fn, 0x200000, 0, 0);
++  INIT_DELAYED_WORK((struct delayed_work *)(v7 + 282), ztp_probe_work);
+   tpd_resume_work_init();
+   v7 = (volatile _QWORD *)tpd_cdev;
+   printk("\0015tpd: %s enter", "zlog_register_work_init");
+-  v7[330] = 0xFFFFFFFE00000LL;
+-  v7[331] = v7 + 331;
+-  v7[332] = v7 + 331;
+-  v7[333] = zlog_register_work;
+-  init_timer_key((void *)(v7 + 334), &delayed_work_timer_fn, 0x200000, 0, 0);
+-  v3[295] = 0xFFFFFFFE00000LL;
+-  v3[296] = v3 + 296;
+-  v3[297] = v3 + 296;
+-  v3[298] = tp_ghost_check_work;
+-  init_timer_key((void *)(v3 + 299), &delayed_work_timer_fn, 0x200000, 0, 0);
++  INIT_DELAYED_WORK((struct delayed_work *)(v7 + 330), zlog_register_work);
++  INIT_DELAYED_WORK((struct delayed_work *)(v3 + 295), tp_ghost_check_work);
+   tpd_workqueue_lifecycle_open();
+   return 0;
+ }
+--- a/tpd_zlog_register.c
++++ b/tpd_zlog_register.c
+@@ -18,11 +18,11 @@
+ 			       "tpd_zlog_register");
+ 		} else {
+ 			cdev->ztp_zlog_buffer = vmalloc(ZTE_TPD_ZLOG_BUFFER_SIZE);
+-			if (!cdev->ztp_zlog_buffer) {
+-				printk("\0015tpd_zlog: ztp_zlog_buffer");
++			if (!cdev->ztp_zlog_buffer)
++				printk("\0015tpd_zlog: ztp_zlog_buffer allocation failed");
++			else
+ 				memset(cdev->ztp_zlog_buffer, 0,
+ 				       ZTE_TPD_ZLOG_BUFFER_SIZE);
+-			}
+ 
+ 			if ((u8)cdev->probe_fail_chip_id != 0xff) {
+ 				if (tpd_zlog_device()->ztp_zlog_buffer) {
+--- a/ufp_mac_init.c
++++ b/ufp_mac_init.c
+@@ -49,7 +49,7 @@
+ 	lock_name = NULL;
+ #endif
+ 	WRITE_ONCE(layout->work_func, work_fn);
+-	init_timer_key(timer, timer_fn, timer_flags, lock_key, lock_name);
++	init_timer_key(timer, timer_fn, timer_flags, lock_name, lock_key);
+ 	*(int *)ops_base = 0;
+ 	wakeup_source_add(&tp_wakeup);
+ 	init_completion(&ufp_tp_ops.gesture_complete);
+--- a/zte_touch_pdev_register.c
++++ b/zte_touch_pdev_register.c
+@@ -10,7 +10,7 @@
+ 	if (!pdev) {
+ 		printk("\0015tpd: %s failed to allocate platform device",
+ 		       "zte_touch_pdev_register");
+-		*(void (**)(u8))(cdev + 0xea0) = NULL;
++		*(void (**)(char))(cdev + 0xea0) = NULL;
+ 		return -ENOMEM;
+ 	}
+ 
+@@ -19,11 +19,11 @@
+ 		printk("\0015tpd: %s failed to add platform device ret=%d",
+ 		       "zte_touch_pdev_register", ret);
+ 		*(struct platform_device **)(cdev + 0xdd0) = NULL;
+-		*(void (**)(u8))(cdev + 0xea0) = NULL;
++		*(void (**)(char))(cdev + 0xea0) = NULL;
+ 		platform_device_put(pdev);
+ 		return ret;
+ 	}
+ 
+-	*(void (**)(u8))(cdev + 0xea0) = tpd_report_uevent;
++	*(void (**)(char))(cdev + 0xea0) = tpd_report_uevent;
+ 	return 0;
+ }
+--- a/zte_tpd_zlog.h
++++ b/zte_tpd_zlog.h
+@@ -26,36 +26,10 @@
+ 	TP_ZLOG_ERROR_MAX,
+ } zlog_error_no;
+ 
+-enum zte_tpd_zlog_notify_code {
+-	ZLOG_TP_I2C_R_ERROR_NO = 1,
+-	ZLOG_TP_I2C_W_ERROR_NO = 2,
+-	ZLOG_TP_CRC_ERROR_NO = 3,
+-	ZLOG_TP_FW_UPGRADE_ERROR_NO = 4,
+-	ZLOG_TP_ESD_CHECK_ERROR_NO = 5,
+-	ZLOG_TP_SPI_R_ERROR_NO = 6,
+-	ZLOG_TP_SPI_W_ERROR_NO = 7,
+-	ZLOG_TP_SUSPEND_GESTURE_OPEN_NO = 9,
+-	ZLOG_TP_GHOST_ERROR_NO = 0x10,
+-	ZLOG_TP_HAL_SERVICE_CRASH_NO = 0x11,
+-	ZLOG_TP_SAVE_BUFFER_FULL_NO = 0x12,
+-	ZLOG_TP_I2C_R_WARN_NO = 0x40000b,
+-	ZLOG_TP_I2C_W_WARN_NO = 0x40000c,
+-	ZLOG_TP_SPI_R_WARN_NO = 0x40000d,
+-	ZLOG_TP_SPI_W_WARN_NO = 0x40000e,
+-	ZLOG_TP_ESD_CHECK_WARN_NO = 0x40000f,
+-};
+-
+-struct zlog_client;
+-
+-struct zlog_mod_info {
+-	u32 module_no;
+-	u32 reserved_04;
+-	const char *name;
+-	const char *module_name;
+-	const char *ic_name;
+-	const char *device_name;
+-	const struct file_operations *fops;
+-};
++/* Use the genuine source-built ZLOG provider's declarations and field order. */
++#include <vendor/comdef/zlog_common_base.h>
++#define ZLOG_TP_HAL_SERVICE_CRASH_NO 0x11
++#define ZLOG_TP_SAVE_BUFFER_FULL_NO 0x12
+ 
+ struct zlog_error_item {
+ 	unsigned long count[TP_ZLOG_ERROR_MAX];
+@@ -93,9 +67,6 @@
+ static_assert(offsetof(struct ztp_device, syna_tcm) == 0xdb8);
+ 
+ extern struct zlog_mod_info zlog_tp_dev;
+-extern struct zlog_client *zlog_register_client(struct zlog_mod_info *module);
+-extern void zlog_client_record(struct zlog_client *client, const char *format, ...);
+-extern void zlog_client_notify(struct zlog_client *client, u32 event);
+ 
+ static inline struct ztp_device *tpd_zlog_device(void)
+ {

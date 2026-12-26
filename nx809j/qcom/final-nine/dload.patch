@@ -1,0 +1,26 @@
+--- a/drivers/power/reset/qcom-dload-mode.c
++++ b/drivers/power/reset/qcom-dload-mode.c
+@@ -310,6 +310,8 @@
+ 	return addr;
+ }
+ 
++extern bool is_kernel_log_driver_enabled(void);
++
+ static int qcom_dload_probe(struct platform_device *pdev)
+ {
+ 	struct qcom_dload *poweroff;
+@@ -335,6 +337,14 @@
+ 		pr_err("%s: Error in creation sysfs_create_group\n", __func__);
+ 		kobject_del(&poweroff->kobj);
+ 		return ret;
++	}
++
++	/* Honor the stock boot debug-policy gate without adding crash test modes. */
++	if (is_kernel_log_driver_enabled())
++		pr_info("%s: enable dump, dump_mode is %d\n", __func__, dump_mode);
++	else {
++		pr_info("%s: disable dump and config hard reset\n", __func__);
++		enable_dump = 0;
+ 	}
+ 
+ 	poweroff->dload_dest_addr = map_prop_mem("qcom,msm-imem-dload-type");

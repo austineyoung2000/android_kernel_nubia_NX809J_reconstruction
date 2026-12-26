@@ -1,0 +1,239 @@
+--- a/drivers/vendor/soc/qcom/pmlog/pm_debugging.c
++++ b/drivers/vendor/soc/qcom/pmlog/pm_debugging.c
+@@ -101,7 +101,7 @@
+ static int glastPort = 0;
+ static int glastDataDirect = 0;
+ static long glastTime = 0;
+-static int gpacketCount = 0;
++static atomic_t gpacketCount = ATOMIC_INIT(0);
+ #define PACKET_PRINT_TIME_THRESHOLD 2
+ #define PACKET_PRINT_COUNT_THRESHOLD 4
+ //zsw ghl added end
+@@ -360,6 +360,7 @@
+ static void record_sleep_awake_time_vendor(bool enter_sleep)
+ {
+ 	struct timespec64 ts;
++	struct rtc_time tm;
+ 	unsigned time_updated_when_sleep_awake_s;
+ #ifdef RECORED_TOTAL_TIME
+ 	static bool record_firsttime = true;
+@@ -393,6 +394,9 @@
+ 
+ 	//ts = current_kernel_time();
+ 	ktime_get_coarse_real_ts64(&ts);
++	rtc_time64_to_tm(ts.tv_sec - (time64_t)READ_ONCE(sys_tz.tz_minuteswest) * 60, &tm);
++	pr_info("[PM_V] Current time: [%02d:%02d:%02d.%03lu]\n",
++		tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / NSEC_PER_MSEC);
+ 
+ 	time_updated_when_sleep_awake_ms_temp =	(unsigned) ((ts.tv_sec - time_updated_when_sleep_awake.tv_sec) *
+ 		MSEC_PER_SEC + ((ts.tv_nsec / NSEC_PER_MSEC) -
+@@ -647,37 +651,53 @@
+ 				}
+ 				glastPort = port;
+ 				glastDataDirect = data_direct;
+-				++ gpacketCount;
+-				if (gpacketCount > PACKET_PRINT_COUNT_THRESHOLD - 1) {
++				if (atomic_inc_return(&gpacketCount) >= PACKET_PRINT_COUNT_THRESHOLD) {
+ 					return false;
+ 				}
+ 			} else {
+ 				glastPort = 0;
+ 				glastDataDirect = 0;
+ 				glastTime = curTime;
+-				gpacketCount = 0;
++				atomic_set(&gpacketCount, 0);
+ 			}
+ 		} else {
+ 			glastUid = uid;
+ 			glastPort = 0;
+ 			glastDataDirect = 0;
+ 			glastTime = curTime;
+-			gpacketCount = 0;
++			atomic_set(&gpacketCount, 0);
+ 		}
+ 	}
+ 	return true;
+ }
+ 
++
++/* Stock obtains a full socket UID under RCU, including on non-linear skb. */
++static int get_uid_from_state(const struct nf_hook_state *state)
++{
++	struct sock *sk;
++	int uid = 0;
++
++	if (!state)
++		return 0;
++	rcu_read_lock();
++	sk = READ_ONCE(state->sk);
++	if (sk && sk_fullsock(sk))
++		uid = __kuid_val(sock_i_uid(sk));
++	rcu_read_unlock();
++	return uid;
++}
+ 
+ static unsigned int packet_v4_filter(void *priv, struct sk_buff *skb, const struct nf_hook_state *state, int data_direct)
+ {
+ 	if (!skb) {
+ 		return NF_ACCEPT;
+ 	} else {
+-		struct iphdr *iph;
+-		struct tcphdr *tcph;
+-		struct udphdr *udph;
+-		struct icmphdr *icmph;
++		struct iphdr ip_buf, *iph;
++		struct tcphdr tcp_buf, *tcph;
++		struct udphdr udp_buf, *udph;
++		struct icmphdr icmp_buf, *icmph;
++		int network_offset, transport_offset;
+ 		__be32 *local_addr;
+ 		__be32 *remote_addr;
+ 		int local_port = 0;
+@@ -692,10 +712,16 @@
+ 			return NF_ACCEPT;
+ 		}
+ 
+-		iph = ip_hdr(skb);
++		network_offset = skb_network_offset(skb);
++		if (network_offset < 0)
++			return NF_ACCEPT;
++		iph = skb_header_pointer(skb, network_offset, sizeof(ip_buf), &ip_buf);
+ 		if (iph == NULL) {
+ 			return NF_ACCEPT;
+ 		}
++		if (iph->version != 4 || iph->ihl < 5 || (ntohs(iph->frag_off) & IP_OFFSET))
++			return NF_ACCEPT;
++		transport_offset = network_offset + iph->ihl * 4;
+ 		if (data_direct == DATA_DIRECT_SEND) {
+ 			local_addr = &iph->saddr;
+ 			remote_addr = &iph->daddr;
+@@ -711,13 +737,11 @@
+ 		}
+ 
+ 		if (iph->protocol == IPPROTO_TCP) {
+-			tcph = tcp_hdr(skb);
++			tcph = skb_header_pointer(skb, transport_offset, sizeof(tcp_buf), &tcp_buf);
+ 			if (tcph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			if (data_direct == DATA_DIRECT_SEND) {
+ 				local_port = tcph->source;
+ 				remote_port = tcph->dest;
+@@ -735,13 +759,11 @@
+ 				DATA_DIRECT_ARROW[data_direct],
+ 				remote_addr, ntohs(remote_port));
+ 		} else if (iph->protocol == IPPROTO_UDP) {
+-			udph = udp_hdr(skb);
++			udph = skb_header_pointer(skb, transport_offset, sizeof(udp_buf), &udp_buf);
+ 			if (udph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			if (data_direct == DATA_DIRECT_SEND) {
+ 				local_port = udph->source;
+ 				remote_port = udph->dest;
+@@ -759,13 +781,11 @@
+ 				DATA_DIRECT_ARROW[data_direct],
+ 				remote_addr, ntohs(remote_port));
+ 		} else if (iph->protocol == IPPROTO_ICMP) {
+-			icmph = icmp_hdr(skb);
++			icmph = skb_header_pointer(skb, transport_offset, sizeof(icmp_buf), &icmp_buf);
+ 			if (icmph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			pr_info("[IP] %s %s uid = %d, len=%d, (%pI4 %s %pI4), T: %u, C: %u\n",
+ 				TRANS_TYPE_STR[TRANS_TYPE_ICMP], DATA_DIRECT_STR[data_direct],
+ 				uid, ntohs(iph->tot_len),
+@@ -787,10 +807,11 @@
+ 	if (!skb) {
+ 		return NF_ACCEPT;
+ 	} else {
+-		struct ipv6hdr *iph;
+-		struct tcphdr *tcph;
+-		struct udphdr *udph;
+-		struct icmp6hdr *icmph;
++		struct ipv6hdr ip_buf, *iph;
++		struct tcphdr tcp_buf, *tcph;
++		struct udphdr udp_buf, *udph;
++		struct icmp6hdr icmp_buf, *icmph;
++		int network_offset, transport_offset;
+ 		struct in6_addr *local_addr;
+ 		struct in6_addr *remote_addr;
+ 		int local_port = 0;
+@@ -805,10 +826,16 @@
+ 			return NF_ACCEPT;
+ 		}
+ 
+-		iph = ipv6_hdr(skb);
++		network_offset = skb_network_offset(skb);
++		if (network_offset < 0)
++			return NF_ACCEPT;
++		iph = skb_header_pointer(skb, network_offset, sizeof(ip_buf), &ip_buf);
+ 		if (iph == NULL) {
+ 			return NF_ACCEPT;
+ 		}
++		if (iph->version != 6)
++			return NF_ACCEPT;
++		transport_offset = network_offset + sizeof(ip_buf);
+ 		if (data_direct == DATA_DIRECT_SEND) {
+ 			local_addr = &iph->saddr;
+ 			remote_addr = &iph->daddr;
+@@ -827,13 +854,11 @@
+ 		}
+ 
+ 		if (iph->nexthdr == IPPROTO_TCP) {
+-			tcph = tcp_hdr(skb);
++			tcph = skb_header_pointer(skb, transport_offset, sizeof(tcp_buf), &tcp_buf);
+ 			if (tcph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			if (data_direct == DATA_DIRECT_SEND) {
+ 				local_port = tcph->source;
+ 				remote_port = tcph->dest;
+@@ -851,13 +876,11 @@
+ 				DATA_DIRECT_ARROW[data_direct],
+ 				remote_addr, ntohs(remote_port));
+ 		} else if (iph->nexthdr == IPPROTO_UDP) {
+-			udph = udp_hdr(skb);
++			udph = skb_header_pointer(skb, transport_offset, sizeof(udp_buf), &udp_buf);
+ 			if (udph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			if (data_direct == DATA_DIRECT_SEND) {
+ 				local_port = udph->source;
+ 				remote_port = udph->dest;
+@@ -875,13 +898,11 @@
+ 				DATA_DIRECT_ARROW[data_direct],
+ 				remote_addr, ntohs(remote_port));
+ 		} else if (iph->nexthdr == IPPROTO_ICMPV6) {
+-			icmph = icmp6_hdr(skb);
++			icmph = skb_header_pointer(skb, transport_offset, sizeof(icmp_buf), &icmp_buf);
+ 			if (icmph == NULL) {
+ 				return NF_ACCEPT;
+ 			}
+-			if (state != NULL && state->sk != NULL) {
+-				uid = state->sk->sk_uid.val;
+-			}
++			uid = get_uid_from_state(state);
+ 			pr_info("[IPV6] %s %s uid = %d, len=%d, (%pI6 %s %pI6), T: %u, C: %u\n",
+ 				TRANS_TYPE_STR[TRANS_TYPE_ICMP], DATA_DIRECT_STR[data_direct],
+ 				uid, ntohs(iph->payload_len),
