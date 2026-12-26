@@ -1,0 +1,237 @@
+--- a/include/linux/sched/walt.h
++++ b/include/linux/sched/walt.h
+@@ -168,9 +168,10 @@
+ 	u64				yield_ts;
+ 	u64				yield_total_sleep_usec;
+ 	s64				lst_tgt_ns;
+-	int				lst_state_counter;
++	u32				lst_state_counter;
++	unsigned int			continuous_active;
+ 	bool				lst;
+-	int				pipeline_activity_cnt;
++	u32				pipeline_activity_cnt;
+ 	atomic_t			event_windows;
+ 	u8				lib_app_state;
+ 
+--- a/kernel/sched/walt/walt.h
++++ b/kernel/sched/walt/walt.h
+@@ -1724,8 +1724,6 @@
+ extern unsigned int sysctl_pipeline_pin_thres_low_pct;
+ extern unsigned int sysctl_pipeline_pin_thres_high_pct;
+ extern unsigned int sysctl_pipeline_rearrange_delay_ms[2];
+-extern unsigned int demand_scaling_factor;
+-extern unsigned int min_demand_for_activity_cnt;
+ DECLARE_PER_CPU(unsigned int, walt_yield_to_sleep);
+ extern unsigned int walt_sched_yield_counter;
+ extern unsigned int sysctl_force_frequent_yielder;
+--- a/kernel/sched/walt/walt_config.c
++++ b/kernel/sched/walt/walt_config.c
+@@ -20,8 +20,7 @@
+ unsigned int gold_cluster_id, prime_cluster_id;
+ unsigned int soc_cluster_freq_table_size[MAX_CLUSTERS];
+ unsigned int soc_cluster_freq_table[MAX_CLUSTERS][MAX_FREQ_TABLE_ENTRIES];
+-unsigned int demand_scaling_factor;
+-unsigned int min_demand_for_activity_cnt;
++
+ void walt_config(void)
+ {
+ 	int i, j, cpu;
+@@ -54,13 +53,8 @@
+ 	sysctl_max_freq_partial_halt = FREQ_QOS_MAX_DEFAULT_VALUE;
+ 	sysctl_topapp_weight_pct = 100;
+ 	asym_cap_sibling_cpus = CPU_MASK_NONE;
++	pipeline_sync_cpus = CPU_MASK_NONE;
+ 	storage_boost_cpus = CPU_MASK_NONE;
+-
+-	/* pipeline defaults */
+-	pipeline_sync_cpus = CPU_MASK_NONE;
+-	demand_scaling_factor = 100;
+-	min_demand_for_activity_cnt = 50;
+-
+ 	for_each_possible_cpu(cpu) {
+ 		for (i = 0; i < LEGACY_SMART_FREQ; i++) {
+ 			if (i)
+@@ -183,8 +177,6 @@
+ 				1;
+ 		}
+ 		soc_feat_unset(SOC_ENABLE_THERMAL_HALT_LOW_FREQ_BIT);
+-		if (strcmp(name, "ALOR_INTERPOSER") && strcmp(name, "ALOR"))
+-			demand_scaling_factor = 70;
+ 
+ 		/*
+ 		 * By default this SOC flag will be disabled. Enable this only
+--- a/kernel/sched/walt/walt.c
++++ b/kernel/sched/walt/walt.c
+@@ -2374,10 +2374,23 @@
+ 		/* target time after which task will come out of LST state */
+ 		wts->lst_tgt_ns = wallclock +
+ 			(LST_ACTIVATION_TIMEOUT * MSEC_TO_NSEC * lst_delay_factor);
+-	} else if (wts->lst_tgt_ns && (wts->lst_tgt_ns < wallclock)) {
+-		wts->lst = false;
+-		wts->lst_tgt_ns = 0;
+-		wts->lst_state_counter = 0;
++		wts->continuous_active = 0;
++	} else {
++		if (wts->lst_tgt_ns && (wts->lst_tgt_ns < wallclock)) {
++			wts->lst = false;
++			wts->lst_tgt_ns = 0;
++		}
++
++		wts->continuous_active++;
++
++		/*
++		 * reduce lst_state_counter for active task if task is active, this in-turn
++		 * influences calculation for LST delay.
++		 */
++		if (wts->continuous_active > 10) {
++			wts->lst_state_counter = max_t(s64, (s64)wts->lst_state_counter - 10, 0);
++			wts->continuous_active = 0;
++		}
+ 	}
+ 
+ 	/* tracking the number of windows where a task has encountered an event. */
+@@ -2983,6 +2996,7 @@
+ 	wts->lst		= false;
+ 	wts->lst_tgt_ns		= 0;
+ 	wts->lst_state_counter	= 0;
++	wts->continuous_active	= 0;
+ 	wts->pipeline_activity_cnt = 0;
+ 	atomic_set(&wts->event_windows, 0);
+ 	/* valid lib count is from 0 to 126, initialize 'lib_app_state' to 127 */
+--- a/kernel/sched/walt/trace.h
++++ b/kernel/sched/walt/trace.h
+@@ -1241,11 +1241,6 @@
+ 		__field(bool,		sync_state)
+ 		__field(int,		pipeline_cpu)
+ 		__field(int,		yield_cnt)
+-		__field(int,		event_win)
+-		__field(u32,		activity_cnt)
+-		__field(bool,		lst)
+-		__field(u64,		gold_demand)
+-		__field(u64,		prime_demand)
+ 	),
+ 
+ 	TP_fast_assign(
+@@ -1277,19 +1272,9 @@
+ 		__entry->pipeline_cpu		=
+ 			((struct walt_task_struct *)android_task_vendor_data(p))->pipeline_cpu;
+ 		__entry->yield_cnt		= yield_cnt;
+-		__entry->event_win		=
+-			atomic_read(&((struct walt_task_struct *)
+-					android_task_vendor_data(p))->event_windows);
+-		__entry->activity_cnt		=
+-			((struct walt_task_struct *)
+-					android_task_vendor_data(p))->pipeline_activity_cnt;
+-		__entry->lst		=
+-			((struct walt_task_struct *)android_task_vendor_data(p))->lst;
+-		pipeline_demand(((struct walt_task_struct *)android_task_vendor_data(p)),
+-				&__entry->gold_demand, &__entry->prime_demand);
+-	),
+-
+-	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d candidates=%#lx best_energy_cpu=%d sync=%d need_idle=%d fastpath=%d placement_boost=%d latency=%llu stune_boosted=%d is_rtg=%d rtg_skip_min=%d start_cpu=%d unfilter=%u affinity=%lx task_boost=%d low_latency=%d iowaited=%d load_boost=%d sync_state=%d pipeline_cpu=%d yield_cnt=%d event_cnt=%d activity_cnt=%u lst=%d pipeline_gold_demand=%llu pipeline_prime_demand=%llu",
++	),
++
++	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d candidates=%#lx best_energy_cpu=%d sync=%d need_idle=%d fastpath=%d placement_boost=%d latency=%llu stune_boosted=%d is_rtg=%d rtg_skip_min=%d start_cpu=%d unfilter=%u affinity=%lx task_boost=%d low_latency=%d iowaited=%d load_boost=%d sync_state=%d pipeline_cpu=%d yield_cnt=%d",
+ 		__entry->pid, __entry->comm, __entry->util, __entry->prev_cpu,
+ 		__entry->candidates, __entry->best_energy_cpu, __entry->sync,
+ 		__entry->need_idle, __entry->fastpath, __entry->placement_boost,
+@@ -1297,9 +1282,7 @@
+ 		__entry->is_rtg, __entry->rtg_skip_min, __entry->start_cpu,
+ 		__entry->unfilter, __entry->cpus_allowed, __entry->task_boost,
+ 		__entry->low_latency, __entry->iowaited, __entry->load_boost,
+-		__entry->sync_state, __entry->pipeline_cpu, __entry->yield_cnt,
+-		__entry->event_win, __entry->activity_cnt, __entry->lst, __entry->gold_demand,
+-		__entry->prime_demand)
++		__entry->sync_state, __entry->pipeline_cpu, __entry->yield_cnt)
+ );
+ 
+ /*
+--- a/kernel/sched/walt/walt_lb.c
++++ b/kernel/sched/walt/walt_lb.c
+@@ -1247,17 +1247,19 @@
+ 		int *ilb)
+ {
+ 	int cpu, i;
+-	bool cluster_loaded = false, paused = false;
+-	unsigned long total_util, total_capacity;
+ 
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+ 	/*
+-	 * if WALT doesn't find any target cpu return -1 this ensures
+-	 * scheduler core skips in further cpu selections.
++	 * if WALT doesn't find any target cpu return nr_cpu_ids this let's
++	 * scheduler core to find a cpu if WALT fails to find any target
++	 * cpu from lower clusters(non-prime).
++	 * This may result in scheduler core selecting a prime core.
+ 	 */
+-	*ilb = -1;
++	*ilb = nr_cpu_ids;
++
++	/* only scan nohz_idle cpus in non-prime clusters in first pass */
+ 	for (i = 0; i < num_sched_clusters - 1; i++) {
+ 		for_each_cpu_and(cpu, nohz_idle_cpus_mask, &cpu_array[0][i]) {
+ 			if (cpu == smp_processor_id())
+@@ -1269,43 +1271,9 @@
+ 		}
+ 	}
+ 
+-	/*
+-	 * scan all idle cpus in non-prime clusters in second pass
+-	 * misfit task will move to prime as part of either active
+-	 * load balance or through wakeup path.
+-	 */
++	/* scan all idle cpus in non-prime clusters in second pass */
+ 	for (i = 0; i < num_sched_clusters - 1; i++) {
+-		total_util = 0;
+-		total_capacity = 0;
+-		paused = false;
+ 		for_each_cpu(cpu, &cpu_array[0][i]) {
+-			if (!paused) {
+-				paused = cpu_halted(cpu) || cpu_partial_halted(cpu);
+-				total_util += walt_lb_cpu_util(cpu);
+-				total_capacity += capacity_orig_of(cpu);
+-			}
+-
+-			if (cpu == smp_processor_id())
+-				continue;
+-			if (available_idle_cpu(cpu) && cpu_online(cpu)) {
+-				*ilb = cpu;
+-				return;
+-			}
+-
+-		}
+-
+-		/*
+-		 * if none of the cpus are paused and cluster is loaded beyond 80% then
+-		 * continue with prime cluster.
+-		 */
+-		if (!paused && ((total_capacity * 80) < (total_util * 100)))
+-			cluster_loaded = true;
+-	}
+-
+-
+-	/* Find max cap cpus as lower clusters are busy */
+-	if (cluster_loaded) {
+-		for_each_cpu_and(cpu, nohz_idle_cpus_mask, &cpu_array[0][num_sched_clusters - 1]) {
+ 			if (cpu == smp_processor_id())
+ 				continue;
+ 			if (available_idle_cpu(cpu) && cpu_online(cpu)) {
+@@ -1313,16 +1281,6 @@
+ 				return;
+ 			}
+ 		}
+-
+-		for_each_cpu_andnot(cpu, &cpu_array[0][num_sched_clusters - 1],
+-									nohz_idle_cpus_mask) {
+-			if (cpu == smp_processor_id())
+-				continue;
+-			if (available_idle_cpu(cpu) && cpu_online(cpu)) {
+-				*ilb = cpu;
+-				return;
+-			}
+-		}
+ 	}
+ }
+ 

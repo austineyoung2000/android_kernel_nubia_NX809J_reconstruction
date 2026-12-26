@@ -39,6 +39,14 @@ The reconstruction samples core and memory stall cycles on the scheduler tick af
 
 Only the two counters used in the calculation are sampled. Vendor trace events and the additional diagnostic counters are omitted. The candidate guards against unavailable AMU hardware, uninitialized samples, invalid scale inputs and percentages outside 0 through 100. These safeguards can differ from stock for abnormal inputs. No on-device test has validated the enabled path. Leave the default unchanged.
 
+## CPU placement
+
+The performance build takes pipeline.c from LineageOS/android_kernel_qcom_sm8850 at d0285f465f51504f74cdda503ceb405bbb389b95. The staged patch selectively rolls back changes from 749afb349b3b, 5ec875e25145, 8bdf1b9aa04f, 2548c2d6d702 and 744c65a69a58 in that tree. It removes the newer sorting dependency, restores fixed demand scaling and searches non-prime idle CPUs for balancing, preferring tickless idle CPUs. Giant-task accounting and scheduler extensions remain enabled.
+
+The restored activity tracker includes continuous_active. Verify private task layout across consumers before loading. The counter decrement uses signed arithmetic before clamping to zero to avoid unsigned wrap. This safeguard has not been verified against stock execution.
+
+Run `python3 nx809j/check-placement.py "$NX_REFERENCES" "$PERF"` with the stock vendor_boot sched-walt.ko in the reference directory. The checker verifies its recorded digest, compares shared symbol versions and checks both functions before loading. pipeline_demand matches 184 bytes and 10 relocations. walt_find_new_ilb matches 408 bytes and 18 relocations. The previous build fails both comparisons. These checks depend on the toolchain and cover neither the entire module ABI nor runtime behavior.
+
 ## Checks
 
 Run the [graphics build](GRAPHICS.md) and then run the host tests from the repository root.
@@ -49,4 +57,4 @@ bash nx809j/qcom/perf/test.sh
 
 The frequency test checks 1,051,650 policy 4 combinations plus policy and counter boundary cases. The prediction test covers 32,800 cases plus boundary checks. The control harness exercises the actual callbacks with simulated cluster masks, locks and kernel registration. It checks startup values, timer conversion, debug flags, partial initialization cleanup and rejection of invalid writes. It also checks simulated CPU masks, ID reuse, authorization failures, rule eviction, child priority restoration and class matching. It cannot validate concurrency or real scheduler behavior.
 
-The clean ARM64 build matches all 24 stock export versions and 305 of 308 stock imports. Three imports are missing and seven are extra. All eleven NBIA descriptors and their permission bits match. The checker also rejects the earlier four-attribute build. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.
+The clean ARM64 build matches all 24 stock export versions and 305 of 308 stock imports. Three imports are missing and six are extra. All eleven NBIA descriptors and their permission bits match. The checker also rejects the earlier four-attribute build. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.

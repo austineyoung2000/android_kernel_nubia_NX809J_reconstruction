@@ -30,7 +30,7 @@ PDR timeout panic is enabled with a 9000 ms setting. Treat timing and other vend
 
 The supplied vendor_boot contains 332 modules. 323 match the pinned Coding-BR inventory by SHA-256, including sched-walt and mdt_loader. Nine files differ, including DRM. The three zlog modules from the inventory were absent in this image.
 
-The performance stage uses LineageOS/android_kernel_qcom_sm8850 at 425660c4af5603a8f96844836b6355dc1aef1bc1 for giant-task accounting. WALT's stats array now matches the observed 160 bytes and all 24 exports match, including sched_get_nr_running_avg. The rebuilt scheduler has 312 required versions versus 308 stock. Three are missing and seven are extra. See the exact list below. Stock has Nubia NBIA affinity and demand logic. The candidate includes [prediction and frequency adjustment](SCHEDULER.md). All eleven NBIA descriptors match. See [task rules](TASK-RULES.md) for affinity, child priorities and the inactive class-persistence worker. Preserve scheduler class support and require evidence for policy changes. The other five performance modules match.
+The performance stage uses LineageOS/android_kernel_qcom_sm8850 at 425660c4af5603a8f96844836b6355dc1aef1bc1 for giant-task accounting. WALT's stats array now matches the observed 160 bytes and all 24 exports match, including sched_get_nr_running_avg. The rebuilt scheduler has 311 required versions versus 308 stock. Three are missing and six are extra. See the exact list below. Stock has Nubia NBIA affinity and demand logic. The candidate includes [prediction and frequency adjustment](SCHEDULER.md). All eleven NBIA descriptors match. See [task rules](TASK-RULES.md) for affinity, child priorities and the inactive class-persistence worker. Preserve scheduler class support and require evidence for policy changes. The other five performance modules match.
 
 All six power modules match. The MDT loader matches 20 required and five exported versions. In qcom_mdt_pas_init the device module checks for the substring adsp after PAS initialization fails. It retries the same secure call once before releasing metadata. **A second failure triggers a kernel panic.** Other names retain the error return. This reconstruction is scoped to the staged loader. The host test exercises 12 mocked paths including both DMA modes, successful recovery and repeated failure. It cannot establish secure firmware behavior on hardware.
 
@@ -45,6 +45,7 @@ bash nx809j/qcom/display.sh "$OBJECTS"
 bash nx809j/qcom/transport.sh "$OBJECTS"
 bash nx809j/qcom/gpu.sh "$OBJECTS" "$DISPLAY"
 python3 nx809j/qcom/power/test-mdt.py "$POWER"
+python3 nx809j/check-placement.py "$NX_REFERENCES" "$PERF"
 bash nx809j/qcom/drm.sh "$OBJECTS" "$DISPLAY" "$TRANSPORT" "$PERF" "$POWER"
 python3 nx809j/check-display.py "$DEVICE_DIR/msm_drm.ko" "$BOOT_MODULES/msm_drm.ko" "$DRM" \
     "$NX_OUT/Module.symvers" "$OBJECTS"/{,providers/,rproc/,usb/}Module.symvers \
