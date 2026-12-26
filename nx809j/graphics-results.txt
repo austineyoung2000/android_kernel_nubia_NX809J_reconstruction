@@ -1,0 +1,22 @@
+msm_hfi_core.ko 94 required, 10 exported
+msm_ext_display.ko 20 required, 4 exported
+sync_fence.ko 55 required, 1 exported
+qcom_va_minidump.ko 48 required, 4 exported
+panel_event_notifier.ko 4 required, 3 exported
+drm_display_helper.ko 89 required, 160 exported
+msm_sysstats.ko 48 required, 2 exported
+coresight.ko 113 required, 56 exported
+ifas_inner.ko 1 required, 6 exported
+governor_gpubw_mon.ko 15 required, 0 exported
+governor_msm_adreno_ro.ko 4 required, 0 exported
+governor_msm_adreno_tz.ko 34 required, 1 exported
+llcc-qcom.ko 27 required, 8 exported
+qcom_iommu_util.ko 123 required, 23 exported
+qcom-pmu-lib.ko 56 required, 9 exported
+qcom_llcc_pmu.ko 28 required, 1 exported
+qcom_scmi_client.ko 6 required, 2 exported
+socinfo.ko 31 required, 13 exported
+msm_performance.ko 53 required, 1 exported
+sched-walt.ko 308 required, 24 exported
+required missing ['__tracepoint_android_vh_sched_setaffinity_early', 'kobject_create_and_add', 'param_ops_int', 'sched_set_normal', 'set_cpus_allowed_ptr', 'strchr', 'strim', 'strncpy', 'sysfs_create_group'] added ['__scx_ops_enabled', 'ext_sched_class'] different CRC []
+exported missing [] added [] different CRC ['sched_get_nr_running_avg']

@@ -6,16 +6,17 @@ import subprocess
 from pathlib import Path
 from module_versions import add, inspect
 
-if len(sys.argv) != 5:
-    sys.exit("check-device.py DEVICE_DIR REFERENCE_DIR Module.symvers OBJECTS")
-device, refs, symvers, obj = map(Path,sys.argv[1:])
+if len(sys.argv) < 5:
+    sys.exit("check-device.py DEVICE_DIR REFERENCE_DIR Module.symvers OBJECTS [EXTRA_SYMVERS ...]")
+device, refs, symvers, obj = map(Path,sys.argv[1:5])
 here = Path(__file__).parent
 with (here/"vendor.tsv").open() as f:
     stock = {r["file"]:r["sha256"] for r in csv.DictReader(f,delimiter="\t")}
 versions = {}
-for line in symvers.read_text().splitlines():
-    crc,name,*_ = line.split()
-    add(versions,name,int(crc,16))
+for table in [symvers, *map(Path,sys.argv[5:])]:
+    for line in table.read_text().splitlines():
+        crc,name,*_ = line.split()
+        add(versions,name,int(crc,16))
 for cmd in obj.rglob("*.cmd"):
     for name,value in re.findall(r"^#SYMVER (\w+) (0x\w+)",cmd.read_text(),re.M):
         add(versions,name,int(value,16))

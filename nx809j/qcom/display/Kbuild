@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += sync_fence.o msm_ext_display.o msm_hfi_core.o panel_event_notifier.o qcom_va_minidump.o
+obj-m += drm_display_helper.o coresight.o msm_sysstats.o
+ccflags-y += -I$(src)/include -I$(src)/include/uapi -I$(srctree) -I$(src)/sync_fence/include -I$(src)/msm_ext_display/include -I$(src)/hfi_core/inc
+ccflags-y += -DCONFIG_QCOM_SPEC_SYNC=1 -DCONFIG_MSM_EXT_DISPLAY=1 -DCONFIG_QTI_HFI_CORE=1 -DCONFIG_QCOM_PANEL_EVENT_NOTIFIER_MODULE=1
+ccflags-y += -DCONFIG_QCOM_VA_MINIDUMP_MODULE=1 -DCONFIG_QCOM_MINIDUMP_MODULE=1 -DCONFIG_DRM_DISPLAY_HELPER_MODULE=1 -DCONFIG_DRM_DISPLAY_DP_HELPER=1
+ccflags-y += -DCONFIG_CORESIGHT_MODULE=1 -DCONFIG_MSM_SYSSTATS_MODULE=1 -DCONFIG_QCOM_DMABUF_HEAPS_MODULE=1
+sync_fence-y := sync_fence/src/qcom_sync_file.o
+msm_ext_display-y := msm_ext_display/src/msm_ext_display.o
+msm_hfi_core-y := $(addprefix hfi_core/src/,hfi_transport/hfi_queue.o hfi_transport/hfi_ipc.o hfi_transport/hfi_smmu.o hfi_transport/hfi_swi.o hfi_transport/hfi_queue_controller.o hfi_transport/hfi_if_abstraction.o hfi_base/hfi_core.o hfi_dbg_packet.o hfi_core_debug.o hfi_core_probe.o)
+panel_event_notifier-y := drivers/soc/qcom/panel_event_notifier.o
+qcom_va_minidump-y := drivers/soc/qcom/qcom_va_minidump.o
+msm_sysstats-y := kernel/msm_sysstats.o
+drm_display_helper-y := $(addprefix drivers/gpu/drm/display/,drm_display_helper_mod.o drm_dp_dual_mode_helper.o drm_dp_helper.o drm_dp_mst_topology.o drm_dsc_helper.o)
+coresight-y := $(addprefix drivers/hwtracing/coresight/coresight-,cfg-afdo.o cfg-preload.o config.o core.o etm-perf.o platform.o syscfg-configfs.o syscfg.o sysfs.o trace-id.o)
+CFLAGS_hfi_core/src/hfi_transport/hfi_smmu.o += -include $(src)/include/linux/remoteproc/qcom_rproc.h
+CFLAGS_kernel/msm_sysstats.o += -DCONFIG_MSM_SYSSTATS_STUB_NONEXPORTED_SYMBOLS=1
+$(foreach file,$(coresight-y),$(eval CFLAGS_$(file) += -include $(src)/include/linux/coresight.h))
+obj-m += governor_msm_adreno_tz.o governor_msm_adreno_ro.o governor_gpubw_mon.o llcc-qcom.o qcom_iommu_util.o
+governor_msm_adreno_tz-y := drivers/devfreq/governor_msm_adreno_tz.o
+governor_msm_adreno_ro-y := drivers/devfreq/governor_msm_adreno_ro.o
+governor_gpubw_mon-y := drivers/devfreq/governor_gpubw_mon.o
+llcc-qcom-y := drivers/soc/qcom/llcc-qcom.o
+qcom_iommu_util-y := $(addprefix drivers/iommu/,qcom-iommu-util.o qcom-dma-iommu-generic.o io-pgtable-fast.o dma-mapping-fast.o qcom-io-pgtable-arm.o qcom-io-pgtable-alloc.o)
+CFLAGS_drivers/devfreq/governor_msm_adreno_tz.o += -include $(src)/include/linux/firmware/qcom/qcom_scm.h
+CFLAGS_drivers/soc/qcom/llcc-qcom.o += -DCONFIG_QCOM_LLCC_MODULE=1 -include $(src)/include/linux/soc/qcom/llcc-qcom.h
+iommu_flags := -DCONFIG_QCOM_IOMMU_UTIL_MODULE=1 -DCONFIG_IOMMU_IO_PGTABLE_FAST=1 -DCONFIG_ARM_SMMU_MODULE=1 -DCONFIG_ARM_SMMU_QCOM_MODULE=1 -DCONFIG_ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT=1
+$(foreach file,$(qcom_iommu_util-y),$(eval CFLAGS_$(file) += $(iommu_flags)))
+obj-m += ifas_inner.o
+CFLAGS_drivers/devfreq/governor_msm_adreno_tz.o += -DCONFIG_DEVFREQ_GOV_QCOM_ADRENO_TZ_MODULE=1
+CFLAGS_drivers/devfreq/governor_gpubw_mon.o += -DCONFIG_DEVFREQ_GOV_QCOM_GPUBW_MON_MODULE=1

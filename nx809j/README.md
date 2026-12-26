@@ -1,5 +1,7 @@
 # NX809J kernel reconstruction
 
+[Latest display and Adreno results, including WALT mismatch](GRAPHICS.md)
+
 [Current Qualcomm build and checks](QUALCOMM.md)
 
 [July device modules, Synx verification and USB build](DEVICE-MODULES.md)
