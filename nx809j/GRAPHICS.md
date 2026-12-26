@@ -1,30 +1,59 @@
-# Display support and Adreno build
+# NX809J display, scheduling and firmware
 
-The clean build produced 14 display and GPU dependencies, six performance modules, six power and firmware dependencies and msm_kgsl.ko. Together with the earlier 36 external builds, this gives 63 distinct external candidates. This is a build count. Several modules are experimental and the count does not measure hardware coverage.
+The source build now links ZTE's msm_drm.ko and msm_kgsl.ko. The 36 earlier external candidates, 14 display helpers, six performance modules, six power modules, 16 transport and secure service modules and two graphics drivers total 80. This counts builds only. **Do not load or flash these outputs.** No hardware, signing trust, runtime security or boot test has passed yet.
 
-## Checks and outstanding differences
+## Display
 
-- All 14 display support modules matched the pinned reference required and exported symbol versions. These include display helpers, panel notification, HFI, sync fence, CoreSight, LLCC, IOMMU utilities, three GPU governors and IFAS callback storage. ZTE's kgsl.c supplies the six IFAS callback signatures and assignments. The reconstructed GPL-only exports match the pinned ifas_inner.ko. The live file was not available by path. Do not unload KGSL with callbacks in use.
-- Five of six performance modules matched. The WALT scheduler is experimental. Compared with the pinned reference, the candidate lacks nine imports, adds two scheduler class references and differs in the version of sched_get_nr_running_avg. The check returns failure. No version override was used. A matching source revision or vendor changes are needed before integration.
-- ZTE's graphics-kernel sources link against these outputs using the canoe performance options. The build uses platform CoreSight and Adreno SMMU headers for the corresponding external drivers. The governors build separately. The July device KGSL file matched its earlier inventory digest. The first candidate lacked 19 imports, including the SCM authentication and reset call. Enabling the Canoe module settings for command DB, SoC identification, MDT, DCVS and AOSS restored all 19. The clean rebuild matches all 536 required version records and five exports, all 18 dependency names, both aliases and four parameter names and types. The old build fails this comparison. This verifies interfaces only. The live file has a different vermagic suffix and no module was loaded. Review runtime power policy, teardown and memory protections before deployment.
-- Five of six power and firmware dependencies match the pinned tables. The reference MDT loader also imports panic and strstr. Its ADSP initialization path retries and panics on repeated failure. The unmodified platform implementation returns the error. The phone capture lacks the loader file, so the device policy remains unconfirmed. Keep this difference blocking release. GPU firmware loading still calls the secure monitor for authentication and returns failures.
-- The phone's msm_drm.ko resolves 741/766 required versions after these builds, with zero conflicts among resolved entries. This compares the live module to the generated symbols. The primary display driver is still unbuilt. Remaining requirements include HDCP, DisplayPort alternate mode, USB switching, GPIO and SPMI. Preserve the original checks and board routing.
-- The 6.12.23 kernel Image and configuration still have the hashes recorded in RESULTS.md. No device testing, signing trust or load compatibility is implied.
+Both device copies of msm_drm.ko have different executable bytes but agree on all 766 required and 35 exported versions. The clean driver matches both tables, 27 dependencies, 18 aliases and seven parameter names and types. Removing the transport symbol table makes the check fail on exactly the original 25 requirements. Adding it back resolves every entry without CRC conflicts.
+
+| Provider | Newly resolved |
+| --- | ---: |
+| hdcp_qseecom_dlkm | 14 |
+| altmode-glink | 5 |
+| wcd_usbss_i2c | 3 |
+| dwc3-msm | 1 |
+| pinctrl-msm | 1 |
+| spmi-pmic-arb | 1 |
+
+The standalone Kbuild follows ZTE's display_modules.bzl, BUILD.bazel and targets/canoe.bzl with the seven ZTE sources and two display flags shared by zteqwbarley and zteqwjujube. Neither SKU is assumed. The separate rotator block requires CONFIG_MSM_SDE_ROTATOR, absent on Canoe. Nubia DP, CRM v2, lazy DMA mapping, IPC logging, memory permission queries and secure display calls are enabled. The staged copy selects platform LLCC and SCM declarations and expands the 64-bit DMA mask to its constant value. HDCP uses ZTE's securemsm sources. No forced CRCs or authentication shortcuts are used.
+
+11 of 16 transport modules match both pinned version tables. Keep the following five blocked.
+
+- qti_pmic_glink and altmode-glink agree internally but differ from stock on pmic_glink_register_client. Avoid mixing binaries.
+- pinctrl-msm lacks ZTE GPIO and suspend diagnostics and differs on four exported versions.
+- dwc3-msm lacks six device, class, event and parsing imports.
+- qti-regmap-debugfs lacks stock write support. No additional register write interface was introduced.
+
+PDR timeout panic is enabled with a 9000 ms setting. Treat timing and other vendor build options as provisional.
+
+## Scheduler and firmware
+
+The supplied vendor_boot contains 332 modules. 323 match the pinned Coding-BR inventory by SHA-256, including sched-walt and mdt_loader. Nine files differ, including DRM. The three zlog modules from the inventory were absent in this image.
+
+The performance stage uses LineageOS/android_kernel_qcom_sm8850 at 425660c4af5603a8f96844836b6355dc1aef1bc1 for giant-task accounting. WALT's stats array now matches the observed 160 bytes and all 24 exports match, including sched_get_nr_running_avg. The rebuilt scheduler has 302 required versions versus 308 stock. Nine are missing and three are extra. See the exact list below. Stock has Nubia NBIA affinity and demand logic. The candidate does not implement it. Preserve scheduler class support and require evidence for policy changes. The other five performance modules match.
+
+All six power modules match. The MDT loader matches 20 required and five exported versions. In qcom_mdt_pas_init the device module checks for the substring adsp after PAS initialization fails. It retries the same secure call once before releasing metadata. **A second failure triggers a kernel panic.** Other names retain the error return. This reconstruction is scoped to the staged loader. The host test exercises 12 mocked paths including both DMA modes, successful recovery and repeated failure. It cannot establish secure firmware behavior on hardware.
+
+All 14 display helpers match the reference versions. KGSL still matches the captured 536 requirements, five exports, 18 dependencies, two aliases and four parameter types. IFAS callback storage remains reconstructed and the sysstats compatibility path can report zero for unavailable telemetry. Kernel Image and configuration hashes remain as recorded in RESULTS.md.
 
 ## Reproduce
 
-Use the [Qualcomm build](QUALCOMM.md) with NX_PROVIDERS=1 and NX_USB=1. Keep NX_OUT and any NX_PROVIDER_REPO override set. Set OBJECTS, DISPLAY, POWER, PERF and GPU to the corresponding paths printed by each build. The driver sources and headers are staged outside the tracked tree. Use the same kernel output for every step.
+Follow [the Qualcomm build](QUALCOMM.md) with NX_PROVIDERS=1 and NX_USB=1. Set OBJECTS, DISPLAY, POWER, PERF, GPU, TRANSPORT and DRM to their respective printed build directories as each step finishes. Keep NX_OUT and any NX_PROVIDER_REPO override set. NX_WALT_REPO optionally points to a local Git mirror containing the performance revision. DEVICE_DIR holds the July vendor modules, BOOT_MODULES the extracted vendor boot modules and NX_REFERENCES the pinned reference files. Keep all binaries outside Git.
 
 ```bash
 bash nx809j/qcom/display.sh "$OBJECTS"
-python3 nx809j/check-graphics.py "$NX_REFERENCES" "$DISPLAY"
+bash nx809j/qcom/transport.sh "$OBJECTS"
 bash nx809j/qcom/gpu.sh "$OBJECTS" "$DISPLAY"
-python3 nx809j/check-device.py "$DEVICE_DIR" "$NX_OUT/Module.symvers" "$OBJECTS" \
-    "$DISPLAY/Module.symvers" "$POWER/Module.symvers" "$PERF/Module.symvers" "$GPU/Module.symvers"
-# This check currently fails on sched-walt.ko and mdt_loader.ko.
-python3 nx809j/check-graphics.py "$NX_REFERENCES" "$DISPLAY" --perf "$PERF" --power "$POWER"
+python3 nx809j/qcom/power/test-mdt.py "$POWER"
+bash nx809j/qcom/drm.sh "$OBJECTS" "$DISPLAY" "$TRANSPORT" "$PERF" "$POWER"
+python3 nx809j/check-display.py "$DEVICE_DIR/msm_drm.ko" "$BOOT_MODULES/msm_drm.ko" "$DRM" \
+    "$NX_OUT/Module.symvers" "$OBJECTS"/{,providers/,rproc/,usb/}Module.symvers \
+    "$DISPLAY/Module.symvers" "$PERF/Module.symvers" "$POWER/Module.symvers" "$TRANSPORT/Module.symvers"
+python3 nx809j/check-device.py "$DEVICE_DIR" "$NX_REFERENCES" "$NX_OUT/Module.symvers" "$OBJECTS" \
+    "$DISPLAY/Module.symvers" "$POWER/Module.symvers" "$PERF/Module.symvers" "$GPU/Module.symvers" "$TRANSPORT/Module.symvers"
+# This full comparison currently exits 1 for WALT and five transport modules.
+python3 nx809j/check-graphics.py "$NX_REFERENCES" "$DISPLAY" --perf "$PERF" --power "$POWER" \
+    --transport "$TRANSPORT" --gpu "$GPU" --device-kgsl "$NX_DEVICE_KGSL"
 ```
 
-The [recorded comparison](graphics-results.txt) uses the pinned full_vendor_boot set. With a local copy of the July vendor GPU driver, add `--gpu "$GPU" --device-kgsl /path/to/msm_kgsl.ko` to the display comparison. Alternatively export NX_DEVICE_KGSL pointing at that file and NX_REFERENCES before gpu.sh to require the full GPU comparison. Even without the device file, the build rejects loss of six key imports. The checker requires the digest observed in the first device capture. Keep the raw files outside the repository.
-
-The platform's canoe_perf.bzl selects the non-exported sysstats compatibility option. Its upstream implementation reports zero for unavailable swap and vmalloc telemetry. That selection matches the reference imports. The precise device behavior remains unverified. No runtime fallback or replacement security control was added.
+[Full comparison and both DRM checks](graphics-results.txt). The GPU file is separate from the nine July files. Set NX_DEVICE_KGSL to the matching local module or omit both GPU options.

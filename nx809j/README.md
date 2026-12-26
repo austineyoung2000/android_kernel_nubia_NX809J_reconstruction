@@ -1,6 +1,6 @@
 # NX809J kernel reconstruction
 
-[Device-verified Adreno interfaces and outstanding WALT and MDT differences](GRAPHICS.md)
+[ZTE display and GPU builds, WALT and firmware results](GRAPHICS.md)
 
 [Current Qualcomm build and checks](QUALCOMM.md)
 
