@@ -1,6 +1,6 @@
 # NX809J WALT reconstruction
 
-The live capture identifies 6.12.38-android16-OP-WILD. Its eleven /sys/nbia attribute names agree with the eleven stock attribute descriptors. Three captures cover all eleven attributes. Only the four migration and class control files are currently implemented. The separate vendor_boot sched-walt.ko matches the pinned Coding-BR module in vendor.tsv. The live module's identity remains unverified.
+The live capture identifies 6.12.38-android16-OP-WILD. Its eleven /sys/nbia attribute names agree with the eleven stock attribute descriptors. Three captures cover all eleven attributes. The staged module includes all eleven descriptors. Their runtime behavior is only partially reconstructed. The separate vendor_boot sched-walt.ko matches the pinned Coding-BR module in vendor.tsv. The live module's identity remains unverified.
 
 | Attribute | Live | Stock nbia_init |
 | --- | ---: | ---: |
@@ -19,17 +19,17 @@ The stock entry at .text+0x3cae8 initializes the three flags and requests a 1000
 
 In the pinned module, update_history calls nbia_task_demand_boost at .text+0x9a14 and retains the larger unsigned prediction. The helper at .text+0x3ba48 skips disabled WALT and a zero sysctl_sched_nbia_dp. Its 48-byte table holds four triples. The first matching nonzero thread ID selects a minimum prediction and shift. A nonzero threshold at or below the prediction and shift from 1 through 6 add the prediction shifted right by that amount. The task field at 0x708 corresponds to pid in the local 6.12.23 build. The source uses p->pid, without a fixed offset.
 
-Both control and table are zero-initialized in the reference. No writer was identified in this module's named relocations. The staged build keeps them zero and adds no writable prediction settings. This means the calculation stays inactive during normal operation. Do not infer a live boost policy from queuework_enable. No replacement affinity rules, debug logging, or trace events are installed.
+Both control and table are zero-initialized in the reference. No writer was identified in this module's named relocations. The staged build keeps them zero and adds no writable prediction settings. This means the calculation stays inactive during normal operation. Do not infer a live boost policy from queuework_enable. The prediction path adds no logging or trace events.
 
 ## Migration and class persistence
 
-The last four rows now have sysfs storage and readback at /sys/nbia using the stock 0664 modes. WALT initializes the group once after cluster initialization. This is an experimental partial interface. Writes only change NBIA state, with no change to task placement, priorities or Qualcomm migration margins. The other seven attributes remain unimplemented.
+The eight scalars and arrays above support storage and readback at /sys/nbia using the stock 0664 modes. WALT initializes the group once after cluster initialization. The scalar and migration controls do not alter Qualcomm migration margins. Rate accepts 0 through 1000000000 and buffer size accepts 1 through 10000. No sample producer was identified. The build keeps the size setting without allocating an unused 10000-entry buffer or enabling vendor tracing.
 
 The active timer accepts 0 through 60000 milliseconds. Stock multiplies by 1000000 at .text+0x3e9a8 and reports the resulting nanoseconds. The initialization constant 0x1e84800 is 32 ms. Debug accepts 0 or 1. The stock migration handler at .text+0x3c610 splits on @ and maps up to three values in WALT cluster order, omitting the last cluster. A string without @ leaves the values unchanged. The implementation rejects malformed tokens, excess fields, oversized writes and invalid CPU masks. Error handling is deliberately stricter than the vendor parser.
 
 ## Additional live observations
 
-The third capture showed four zero pairs for sched_affinity_ctrl, four five-field zero records for sched_prio_adjusted_info and scp_data:0.0 for sched_class_persisted. These are idle readbacks. They do not establish write formats or how the vendor worker handles active tasks. No placeholder files or forced affinity changes were added.
+The third capture showed four zero pairs for sched_affinity_ctrl, four five-field zero records for sched_prio_adjusted_info and scp_data:0.0 for sched_class_persisted. See [task rules and limitations](TASK-RULES.md) for the reconstructed behavior, test coverage and security decisions.
 
 ## Frequency adjustment
 
@@ -47,6 +47,6 @@ Run the [graphics build](GRAPHICS.md) and then run the host tests from the repos
 bash nx809j/qcom/perf/test.sh
 ```
 
-The frequency test checks 1,051,650 policy 4 combinations plus policy and counter boundary cases. The prediction test covers 32,800 cases plus boundary checks. The control harness exercises the actual callbacks with simulated cluster masks, locks and kernel registration. It checks startup values, timer conversion, debug flags, partial initialization cleanup and rejection of invalid writes. It cannot validate concurrency or real scheduler behavior.
+The frequency test checks 1,051,650 policy 4 combinations plus policy and counter boundary cases. The prediction test covers 32,800 cases plus boundary checks. The control harness exercises the actual callbacks with simulated cluster masks, locks and kernel registration. It checks startup values, timer conversion, debug flags, partial initialization cleanup and rejection of invalid writes. It also checks simulated CPU masks, ID reuse, authorization failures, rule eviction, child priority restoration and class matching. It cannot validate concurrency or real scheduler behavior.
 
-The clean ARM64 build matches all 24 stock export versions and 304 of 308 stock imports. Four imports are missing and three are extra. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.
+The clean ARM64 build matches all 24 stock export versions and 305 of 308 stock imports. Three imports are missing and seven are extra. All eleven NBIA descriptors and their permission bits match. The checker also rejects the earlier four-attribute build. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.

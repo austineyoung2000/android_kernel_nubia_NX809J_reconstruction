@@ -7,6 +7,24 @@ from module_versions import module_metadata
 from elftools.elf.elffile import ELFFile
 
 
+def nbia_modes(path):
+    names = set("""sched_affinity_ctrl sched_class_persisted sched_class_persisted_active_tms
+        sched_class_persisted_debug sched_early_downmigrate sched_early_upmigrate
+        sched_nbia_debug sched_nbia_queuework_enable sched_nbia_rate_tns
+        sched_nbia_rbuffer_size sched_prio_adjusted_info""".split())
+    modes = {}
+    with path.open("rb") as f:
+        elf = ELFFile(f)
+        for sym in elf.get_section_by_name(".symtab").iter_symbols():
+            key = sym.name.removesuffix("_attr")
+            if key in names and sym["st_size"] == 32 and sym["st_info"]["type"] == "STT_OBJECT":
+                # AArch64 kobj_attribute starts with a name pointer and umode_t.
+                offset = sym["st_value"] + 8
+                data = elf.get_section(sym["st_shndx"]).data()
+                modes[key] = int.from_bytes(data[offset:offset + 2], "little")
+    return modes
+
+
 def safg_defaults(path):
     values = {}
     with path.open("rb") as f:
@@ -60,6 +78,12 @@ for path, reference, digest in files:
                   "different CRC",sorted(k for k in a.keys() & b.keys() if a[k]!=b[k]))
             failed = True
     if path.name == "sched-walt.ko":
+        ref_modes, modes = nbia_modes(reference), nbia_modes(path)
+        if len(ref_modes) != 11 or modes != ref_modes:
+            print("NBIA descriptors differ", ref_modes, modes)
+            failed = True
+        else:
+            print("NBIA descriptors match", len(modes), "modes", sorted(set(map(oct, modes.values()))))
         defaults = safg_defaults(reference)
         if len(defaults) != 4 or safg_defaults(path) != defaults:
             print("SAFG defaults differ", defaults, safg_defaults(path))

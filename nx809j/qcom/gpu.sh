@@ -32,7 +32,7 @@ if [[ -z ${NX_WALT_REPO:-} ]] && ! git -C "$walt" cat-file -e "$wrev^{commit}" 2
 fi
 git -C "$walt" archive "$wrev" kernel/sched/walt drivers/soc/qcom/{dcvs,socinfo.c,msm_performance.c} \
     drivers/perf/qcom_llcc_pmu.c include | tar -x -C "$perf"
-cp "$root/nx809j/qcom/perf/"{nbia_demand,nbia_controls,nbia_sysfs,safg,safg_math}.h "$perf/kernel/sched/walt/"
+cp "$root/nx809j/qcom/perf/"{nbia_demand,nbia_controls,nbia_sysfs,nbia_tasks,nbia_rules,safg,safg_math}.h "$perf/kernel/sched/walt/"
 git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/nbia.patch"
 git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/safg.patch"
 cp "$root/nx809j/qcom/perf/Kbuild" "$perf/"

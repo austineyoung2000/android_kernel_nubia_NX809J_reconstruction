@@ -30,7 +30,15 @@
  	demand_scaled = scale_time_to_util(demand);
  
  	/*
-@@ -5901,6 +5910,7 @@
+@@ -4919,6 +4928,7 @@
+ 		return;
+ 	init_new_task_load(new);
+ 	add_new_task_to_grp(new);
++	nbia_new_task(new);
+ }
+ 
+ static void walt_cpu_frequency_limits(void *unused, struct cpufreq_policy *policy)
+@@ -5901,6 +5911,7 @@
  	walt_cfs_init();
  	walt_halt_init();
  	walt_mvp_lock_ordering_init();

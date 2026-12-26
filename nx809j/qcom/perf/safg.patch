@@ -8,7 +8,7 @@
  #include "trace.h"
  #include "sysctl_walt_stats.h"
  
-@@ -5910,6 +5911,7 @@
+@@ -5911,6 +5912,7 @@
  	walt_cfs_init();
  	walt_halt_init();
  	walt_mvp_lock_ordering_init();

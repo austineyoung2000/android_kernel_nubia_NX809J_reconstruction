@@ -60,6 +60,7 @@ static struct kobject mock_obj;
 #define mutex_unlock(m) do { assert(locked); locked = 0; } while (0)
 #define READ_ONCE(x) (x)
 #define BIT(n) (1U << (n))
+#define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
 #define PAGE_SIZE 4096
 #define scnprintf snprintf
 #define rcu_read_lock() (++reading)
@@ -69,6 +70,7 @@ static struct kobject mock_obj;
 #define kobject_create_and_add(name,parent) (fail == 1 ? NULL : (++mock_obj.refs, &mock_obj))
 #define kobject_put(o) (--(o)->refs)
 #define sysfs_create_group(o,g) ((void)(g), fail == 2)
+#include "test-tasks.h"
 #include "nbia_sysfs.h"
 
 static void check(struct kobj_attribute *a, const char *input, const char *expected, bool ok)
@@ -84,6 +86,108 @@ static void check(struct kobj_attribute *a, const char *input, const char *expec
 	n = a->show(&mock_obj, a, buf);
 	assert(n == (ssize_t)strlen(expected) && !strcmp(expected, buf));
 	assert(!reading && !locked);
+}
+
+static void run_child(struct task_struct *child)
+{
+	assert(pending);
+	current = child;
+	pending->func(pending);
+	pending = NULL;
+	current = &creator;
+}
+
+static void task_tests(void)
+{
+	struct kobj_attribute *a = &sched_affinity_ctrl, *p = &sched_prio_adjusted_info;
+	struct kobj_attribute *c = &sched_class_persisted;
+	struct task_struct child = { .pid = 24, .tgid = 21, .policy = SCHED_FIFO };
+	const char *empty = "[0, 0] [0, 0] [0, 0] [0, 0]\n\n";
+	const char *first = "[23, 3] [0, 0] [0, 0] [0, 0]\n\n";
+	const char *none = "[0, 0, 0, 0, 0] [0, 0, 0, 0, 0] [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]\n\n";
+	const char *rule = "[21, 23, 0, 125, 7] [0, 0, 0, 0, 0] [0, 0, 0, 0, 0] [0, 0, 0, 0, 0]\n\n";
+	int i;
+
+	privileged = 0;
+	assert(a->store(&mock_obj, a, "23@3", 4) == -EPERM);
+	assert(c->store(&mock_obj, c, "0@0", 3) == -EPERM);
+	assert(p->store(&mock_obj, p, "0@0@0@0", 7) == -EPERM);
+	privileged = 1;
+	check(a, NULL, empty, true);
+	check(a, "23@256", empty, false);
+	check(a, "23@0", empty, false);
+	denied = 1;
+	assert(a->store(&mock_obj, a, "23@3", 4) == -EPERM);
+	denied = 0;
+	check(a, "23@3", first, true);
+	assert(creator.cpus_mask == 3);
+	check(a, "23@4", "[23, 4] [0, 0] [0, 0] [0, 0]\n\n", true);
+	assert(creator.cpus_mask == 4);
+	allowed_mask = 15;
+	check(a, "0@23", empty, true);
+	assert(creator.cpus_mask == 15);
+	check(a, "23@16", empty, false);
+	check(a, "23@3", "[0, 0] [23, 3] [0, 0] [0, 0]\n\n", true);
+	creator.cpus_mask = 8;
+	check(a, "0@0", empty, true);
+	assert(creator.cpus_mask == 8);
+	creator.cpus_mask = allowed_mask = 255;
+	check(p, NULL, none, true);
+	check(p, "21@23@1@125@7", none, false);
+	check(p, "21@23@0@100@7", none, false);
+	check(p, "21@23@0@141@7", none, false);
+	check(p, "21@23@0@125@7", rule, true);
+	mock_uid = 9999;
+	nbia_new_task(&child);
+	assert(!pending);
+	mock_uid = 10000;
+	child.tgid = 50;
+	nbia_new_task(&child);
+	assert(!pending);
+	child.tgid = 21;
+	creator.start_boottime++;
+	nbia_new_task(&child);
+	assert(!pending);
+	creator.start_boottime--;
+	queue_error = 1;
+	nbia_new_task(&child);
+	assert(!pending);
+	queue_error = 0;
+	nbia_new_task(&child);
+	denied = 1;
+	run_child(&child);
+	assert(child.policy == SCHED_FIFO && calls == 1);
+	denied = 0;
+	nbia_new_task(&child);
+	run_child(&child);
+	assert(child.policy == SCHED_NORMAL && last_nice == 5 && calls == 2);
+	nbia_new_task(&child);
+	assert(!pending);
+	check(p, "0@23@0@0@0", none, true);
+	check(p, "0@0@0@0@0", none, true);
+	for (i = 1; i <= 101; i++) {
+		char input[64];
+		int n = snprintf(input, sizeof(input), "21@%d@3@120@0", i);
+
+		creator.pid = i;
+		assert(p->store(&mock_obj, p, input, n) == n);
+	}
+	assert(nbia_records[0].rule.tid == 101);
+	check(p, "0@0@0@0@0", none, true);
+	assert(!nbia_records[99].rule.tid && !nbia_record_count);
+	check(c, NULL, "scp_data:0.0\n\n", true);
+	check(c, "21@2@Render:1:8@Main:0:120", "scp_data:21.2\n\n", true);
+	check(c, "21@11", "scp_data:21.2\n\n", false);
+	check(c, "21@1@Render:1:100", "scp_data:21.2\n\n", false);
+	check(c, "21@1@Render:3:1", "scp_data:21.2\n\n", false);
+	check(c, "21@1@ABCDEFGHIJKLMNOP:1:2", "scp_data:21.2\n\n", false);
+	assert(nbia_class_match(&nbia_classes, 21, "Render", 100, 69, 33, 32)->prio == 8);
+	assert(!nbia_class_match(&nbia_classes, 21, "Render", 100, 68, 33, 32));
+	assert(!nbia_class_match(&nbia_classes, 21, "Render", 100, 69, 32, 32));
+	assert(!nbia_class_match(&nbia_classes, 21, "RenderX", 100, 69, 33, 32));
+	assert(!nbia_class_match(&nbia_classes, 22, "Render", 100, 69, 33, 32));
+	check(c, "0@0", "scp_data:0.0\n\n", true);
+	assert(!refs);
 }
 
 int main(void)
@@ -124,5 +228,18 @@ int main(void)
 	check(u, "1@2", up, false);
 	num_sched_clusters = 1;
 	check(u, "1@2", up, false);
-	puts("NBIA control tests passed");
+	assert(ARRAY_SIZE(nbia_attrs) == 12 && !nbia_attrs[11]);
+	check(&sched_nbia_debug, NULL, "0", true);
+	check(&sched_nbia_debug, "2", "0", false);
+	check(&sched_nbia_queuework_enable, NULL, "1", true);
+	check(&sched_nbia_queuework_enable, "-1", "1", false);
+	check(&sched_nbia_rate_tns, NULL, "0", true);
+	check(&sched_nbia_rate_tns, "1000000000", "1000000000", true);
+	check(&sched_nbia_rate_tns, "1000000001", "1000000000", false);
+	check(&sched_nbia_rbuffer_size, NULL, "10000", true);
+	check(&sched_nbia_rbuffer_size, "0", "10000", false);
+	check(&sched_nbia_rbuffer_size, "10001", "10000", false);
+	check(&sched_nbia_rbuffer_size, "1", "1", true);
+	task_tests();
+	puts("NBIA control and task tests passed");
 }

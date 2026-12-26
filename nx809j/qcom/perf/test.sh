@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir "$tmp/linux"
-touch "$tmp/linux/"{kobject,sysfs}.h
+mkdir -p "$tmp/linux" "$tmp/uapi/linux/sched"
+touch "$tmp/linux/"{kobject,sysfs,capability,cpuset,task_work}.h "$tmp/uapi/linux/sched/types.h"
 for test in test-nbia test-controls test-safg; do
     cc -std=c11 -O2 -Wall -Werror -fsanitize=undefined -fno-sanitize-recover=all \
         -I"$tmp" "$test.c" -o "$tmp/$test"

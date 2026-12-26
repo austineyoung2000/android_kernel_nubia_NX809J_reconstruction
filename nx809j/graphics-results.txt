@@ -18,7 +18,8 @@ qcom_scmi_client.ko 6 required, 2 exported
 socinfo.ko 31 required, 13 exported
 msm_performance.ko 53 required, 1 exported
 sched-walt.ko 308 required, 24 exported
-required missing ['__tracepoint_android_vh_sched_setaffinity_early', 'sched_set_normal', 'set_cpus_allowed_ptr', 'strncpy'] added ['__scx_ops_enabled', 'ext_sched_class', 'sort'] different CRC []
+required missing ['__tracepoint_android_vh_sched_setaffinity_early', 'sched_set_normal', 'strncpy'] added ['__scx_ops_enabled', 'capable', 'cpuset_cpus_allowed', 'ext_sched_class', 'sched_setattr', 'sort', 'task_work_add'] different CRC []
+NBIA descriptors match 11 modes ['0o664']
 SAFG defaults match {'safg_enable': 0, 'safg_policy': 4, 'safg_reduce_maxutil_pct': 100, 'safg_reduce_pct': 90}
 WALT metadata matches {'alias': 0, 'parm': 4, 'parmtype': 4, 'firmware': 0, 'depends': 1}
 cmd-db.ko 18 required, 6 exported
