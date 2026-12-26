@@ -14,3 +14,4 @@ msm_show_resume_irq-y := drivers/irqchip/msm_show_resume_irq.o
 slc_perfmon-y := drivers/soc/qcom/slc_perfmon.o
 bwmon-y := drivers/soc/qcom/dcvs/bwmon.o
 memlat-y := drivers/soc/qcom/dcvs/memlat.o
+ccflags-y += -I$(srctree)/drivers/android

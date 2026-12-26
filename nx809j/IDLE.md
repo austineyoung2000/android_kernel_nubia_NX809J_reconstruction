@@ -7,7 +7,7 @@ Two isolated ARM64 builds produced identical [comparison reports](idle-results.t
 | bwmon | 65/65 | 2/3 | Timing, frequency updates and low power cluster limits |
 | memlat | 60/60 | 2/3 | Probe, timer and worker |
 | msm_show_epoch | 5/5 | 2/2 | None detected |
-| msm_show_resume_irq | 22/41 | 2/3 | Freeze notifications, resume paths and callback cleanup |
+| msm_show_resume_irq | 41/41 | 2/3 | Freezer code generation, resume paths and callback cleanup |
 | qcom_lpm | 73/73 | 0/2 | Initialization, cluster power down and idle selection |
 | qcom_lpm_monitor | 34/34 | 3/3 | None detected. The single export also matches |
 | slc_perfmon | 43/43 | 2/3 | Counter dump retry loop |
@@ -18,9 +18,25 @@ The [Qualcomm platform baseline](https://github.com/LineageOS/android_kernel_qco
 
 The [resume patch](qcom/idle/thermal.patch) restores the stock debug mask default of 1 and the thermal suspend hook. The stock callback writes 1 to the wakeable flag. The reconstructed callback matches that code. This leaves thermal limits and security checks unchanged.
 
-One deliberate difference is callback lifetime handling. Probe maps the registers before registering hooks and unwinds partial registration on failure. Removal detaches the thermal hook along with the idle hooks. Both cleanup paths wait for detached callbacks before unmapping. This adds three imports supplied by the kernel, synchronize_rcu, synchronize_srcu and tracepoint_srcu.
+## Freezer reconstruction
 
-All 19 missing stock imports belong to msm_show_resume_irq. Eleven stock functions remain absent, including Binder and signal observers, cgroup freeze checks, sysfs state and unfreeze events. The released tree did not supply their implementation. No dummy callbacks were added. Recovering the event fields and trigger conditions remains necessary before enabling this driver on a device.
+The [private implementation](qcom/idle/freezer.h) restores the 11 missing functions from the pinned ARM64 module. The trial now covers 41/41 stock imports with matching versions, 14/14 tracked data relocations and the full function name set. Only cgroup_freezing of the eleven matches the resolved stock code exactly. Ten still differ. The stock binary remains the reference.
+
+| Stock path | Recovered trigger and effect |
+| --- | --- |
+| Legacy freezer | The freezer subsystem state mask is 0x0e, including self, parent and frozen bits. |
+| Unified hierarchy | Read the default cgroup freezer.freeze flag. |
+| Signal hook | Signals 3, 6, 9 and 11 produce KILLUID=uid:pid for legacy freezing, otherwise KILLUID=uid for unified freezing. Signals 2, 19 and 20 only log. |
+| Binder finish | A synchronous call to a freezing target with UID above 10000 queues BINDERUID=uid. |
+| Binder transaction | A one-way call to the same target class queues BINDERUID=uid when free asynchronous space is at most 51200 bytes. |
+| Worker | Send KOBJ_CHANGE to the unfreezer device in class cpufreezer. A zero PID omits the suffix. |
+| state and test | Both have mode 0644. State starts at 1. Zero suppresses new events. An enabled test write queues KILLUID=1000 and directly emits UID= followed by the supplied string. |
+
+These hooks report events to userspace. They do not directly thaw tasks or alter Binder transactions. The layout assertions check the task, credential, cgroup and Binder offsets against the prepared kernel. Host tests exercise 48 freezer combinations across 65 signal numbers and 24 Binder inputs per hook, plus allocation failure, state writes and event strings.
+
+Deliberate differences include RCU protection for cgroup and credential reads, private allocations with explicit zero PID, bounded state read length and checked registration. The workqueue exists before sysfs exposure. Failure and removal paths detach callbacks, synchronize, remove sysfs and drain work before destroying the device. This adds five kernel imports listed in the report. No security configuration changed.
+
+The SLC counter loop still differs. An experimental equality-based retry condition produced more instruction differences and was discarded. The staged source retains the original comparison.
 
 ## Reproduction
 
@@ -29,6 +45,7 @@ Use the prepared kernel output in NX_OUT and the performance, power and transpor
 ```sh
 bash nx809j/qcom/idle/build.sh "$PERF" "$POWER" "$TRANSPORT"
 bash nx809j/qcom/idle/test.sh "$STAGE"
+bash nx809j/qcom/idle/test-freezer.sh "$STAGE"
 python3 nx809j/check-idle.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers" "$PERF" "$POWER" "$TRANSPORT"
 ```
 

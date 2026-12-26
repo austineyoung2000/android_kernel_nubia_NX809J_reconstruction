@@ -5,11 +5,11 @@ memlat.ko matching imports 60 of 60 exports 0 executable sections 2 of 3
 Matching data relocations 114 of 114 changed shared .text functions ['memlat_hrtimer_handler', 'memlat_update_work', 'qcom_memlat_probe']
 msm_show_epoch.ko matching imports 5 of 5 exports 0 executable sections 2 of 2
 Matching data relocations 0 of 0 changed shared .text functions []
-Missing stock imports ['__kmalloc_cache_noprof', '__rcu_read_lock', '__rcu_read_unlock', '__tracepoint_android_vh_binder_proc_transaction_finish', '__tracepoint_android_vh_binder_trans', '__tracepoint_android_vh_do_send_sig_info', 'alloc_workqueue', 'class_register', 'class_unregister', 'device_create', 'device_destroy', 'kfree', 'kmalloc_caches', 'kobject_uevent_env', 'kstrtoint', 'mem_alloc_profiling_key', 'queue_work_on', 'snprintf', 'sysfs_create_group']
-Additional teardown imports ['synchronize_rcu', 'synchronize_srcu', 'tracepoint_srcu']
-Missing stock functions ['binder_catch_for_freeze_notify', 'binder_trans_for_freeze_notify', 'cgroup_freezing', 'cgroup_is_cgroup2_freezing', 'send', 'send_unfreeze_event', 'send_unfreeze_event_withpid', 'sendevent_handler', 'signal_catch_for_freeze', 'unfreeze_set_state', 'unfreeze_show_state']
-msm_show_resume_irq.ko matching imports 22 of 41 exports 0 executable sections 2 of 3
-Matching data relocations 5 of 14 changed shared .text functions ['gic_s2idle_enter', 'gic_s2idle_exit', 'msm_show_resume_irqs', 'msm_show_resume_probe', 'msm_show_resume_remove', 'readl_relaxed']
+Missing stock imports []
+Additional teardown imports ['destroy_workqueue', 'synchronize_rcu', 'synchronize_srcu', 'sysfs_remove_group', 'tracepoint_srcu']
+Missing stock functions []
+msm_show_resume_irq.ko matching imports 41 of 41 exports 0 executable sections 2 of 3
+Matching data relocations 14 of 14 changed shared .text functions ['binder_catch_for_freeze_notify', 'binder_trans_for_freeze_notify', 'cgroup_is_cgroup2_freezing', 'gic_s2idle_enter', 'gic_s2idle_exit', 'msm_show_resume_irqs', 'msm_show_resume_probe', 'msm_show_resume_remove', 'readl_relaxed', 'send', 'send_unfreeze_event', 'send_unfreeze_event_withpid', 'sendevent_handler', 'signal_catch_for_freeze', 'unfreeze_set_state', 'unfreeze_show_state']
 qcom_lpm.ko matching imports 73 of 73 exports 0 executable sections 0 of 2
 Matching data relocations 117 of 117 changed shared .text functions ['cluster_power_down', 'lpm_select']
 qcom_lpm_monitor.ko matching imports 34 of 34 exports 1 executable sections 3 of 3

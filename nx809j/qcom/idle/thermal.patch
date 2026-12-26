@@ -1,10 +1,11 @@
 --- a/drivers/irqchip/msm_show_resume_irq.c
 +++ b/drivers/irqchip/msm_show_resume_irq.c
-@@ -16,9 +16,10 @@
+@@ -16,9 +16,11 @@
  #include <linux/irq.h>
  #include <linux/irqchip/arm-gic-v3.h>
  #include <trace/hooks/cpuidle_psci.h>
 +#include <trace/hooks/thermal.h>
++#include "freezer.h"
  
  static void __iomem *base;
 -static int msm_show_resume_irq_mask;
@@ -12,7 +13,7 @@
  module_param_named(debug_mask, msm_show_resume_irq_mask, int, 0664);
  
  static void msm_show_resume_irqs(void)
-@@ -77,25 +78,56 @@
+@@ -77,25 +79,105 @@
  	.resume = msm_show_resume_irqs,
  };
  
@@ -34,10 +35,36 @@
  
 -	register_trace_prio_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL, INT_MAX);
 -	register_trace_prio_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL, INT_MAX);
++	ret = class_register(&unfreeze_event_class);
++	if (ret)
++		goto unmap;
++	dev = device_create(&unfreeze_event_class, NULL, 0, NULL, "unfreezer");
++	if (IS_ERR(dev)) {
++		ret = PTR_ERR(dev);
++		goto drop_class;
++	}
++	unfreeze_eventqueue = create_workqueue("send_unfreeze_event");
++	if (!unfreeze_eventqueue) {
++		ret = -ENOMEM;
++		goto drop_device;
++	}
++	ret = sysfs_create_group(&dev->kobj, &unfreeze_event_attr_group);
++	if (ret)
++		goto drop_queue;
++	ret = register_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
++	if (ret)
++		goto drop_group;
++	ret = register_trace_android_vh_binder_proc_transaction_finish(
++			binder_catch_for_freeze_notify, NULL);
++	if (ret)
++		goto detach_signal;
++	ret = register_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++	if (ret)
++		goto detach_finish;
 +	ret = register_trace_android_vh_thermal_pm_notify_suspend(
 +			zte_thermal_pm_notify_suspend, NULL);
 +	if (ret)
-+		goto unmap;
++		goto detach_trans;
 +	ret = register_trace_prio_android_vh_cpuidle_psci_enter(
 +			gic_s2idle_enter, NULL, INT_MAX);
 +	if (ret)
@@ -54,7 +81,22 @@
 +detach_thermal:
 +	unregister_trace_android_vh_thermal_pm_notify_suspend(
 +			zte_thermal_pm_notify_suspend, NULL);
++detach_trans:
++	unregister_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++detach_finish:
++	unregister_trace_android_vh_binder_proc_transaction_finish(
++			binder_catch_for_freeze_notify, NULL);
++detach_signal:
++	unregister_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
 +	tracepoint_synchronize_unregister();
++drop_group:
++	sysfs_remove_group(&dev->kobj, &unfreeze_event_attr_group);
++drop_queue:
++	destroy_workqueue(unfreeze_eventqueue);
++drop_device:
++	device_destroy(&unfreeze_event_class, 0);
++drop_class:
++	class_unregister(&unfreeze_event_class);
 +unmap:
 +	iounmap(base);
 +	return ret;
@@ -67,7 +109,15 @@
 +	unregister_trace_android_vh_thermal_pm_notify_suspend(
 +		zte_thermal_pm_notify_suspend, NULL);
  	unregister_syscore_ops(&gic_syscore_ops);
++	unregister_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++	unregister_trace_android_vh_binder_proc_transaction_finish(
++			binder_catch_for_freeze_notify, NULL);
++	unregister_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
 +	tracepoint_synchronize_unregister();
++	sysfs_remove_group(&dev->kobj, &unfreeze_event_attr_group);
++	destroy_workqueue(unfreeze_eventqueue);
++	device_destroy(&unfreeze_event_class, 0);
++	class_unregister(&unfreeze_event_class);
  	iounmap(base);
  }
  

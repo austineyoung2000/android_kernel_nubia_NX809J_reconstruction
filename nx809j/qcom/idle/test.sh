@@ -48,6 +48,37 @@ struct thermal_zone_device;
 struct platform_device;
 static void *base;
 static int fail, hooks, pending, unmapped;
+static int resources;
+static int take(int bit)
+{
+    if (fail==bit) return -EBUSY;
+    assert(!(resources&bit));
+    resources|=bit;
+    return 0;
+}
+static void drop(int bit)
+{
+    assert(resources&bit);
+    assert(!pending && !hooks && resources<2*bit);
+    resources&=~bit;
+}
+static void *dev,*unfreeze_eventqueue;
+#define class_register(...) take(128)
+#define device_create(...) (take(256)?NULL:&resources)
+#define IS_ERR(x) (!(x))
+#define PTR_ERR(x) (-EBUSY)
+#define create_workqueue(...) (take(512)?NULL:&resources)
+#define sysfs_create_group(...) take(1024)
+#define sysfs_remove_group(...) drop(1024)
+#define destroy_workqueue(x) do {assert(x);drop(512);} while(0)
+#define device_destroy(...) drop(256)
+#define class_unregister(...) drop(128)
+#define register_trace_android_vh_do_send_sig_info(...) attach(16)
+#define register_trace_android_vh_binder_proc_transaction_finish(...) attach(32)
+#define register_trace_android_vh_binder_trans(...) attach(64)
+#define unregister_trace_android_vh_do_send_sig_info(...) detach(16)
+#define unregister_trace_android_vh_binder_proc_transaction_finish(...) detach(32)
+#define unregister_trace_android_vh_binder_trans(...) detach(64)
 static int attach(int bit)
 {
     if (fail==bit) return -EBUSY;
@@ -137,15 +168,16 @@ int main(void)
     zte_thermal_pm_notify_suspend(NULL,NULL,&wake);
     assert(wake==1);
     assert(msm_show_resume_probe(NULL)==-ENXIO && !unmapped);
-    for (fail=1;fail<=4;fail*=2) {
+    for (fail=1;fail<=1024;fail*=2) {
+        if (fail==8) continue;
         unmapped=0;
-        assert(msm_show_resume_probe(NULL)==-EBUSY && unmapped==1 && !hooks && !pending);
+        assert(msm_show_resume_probe(NULL)==(fail==512?-ENOMEM:-EBUSY) && !resources && unmapped==1 && !hooks && !pending);
     }
     fail=-1;
     unmapped=0;
-    assert(!msm_show_resume_probe(NULL) && hooks==15);
+    assert(!msm_show_resume_probe(NULL) && hooks==127 && resources==1920);
     msm_show_resume_remove(NULL);
-    assert(unmapped==1 && !hooks && !pending);
+    assert(!resources && unmapped==1 && !hooks && !pending);
     struct qlpmm_ss_info ss={.ci={"audio",1,2,{{"a",3,4,5},{"b",9,10,11}}}};
     struct qlpmm_ss_clks_info out={0};
     qlpmm_ss_data_ops(&out,&ss);

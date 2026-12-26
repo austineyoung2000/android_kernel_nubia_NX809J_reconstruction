@@ -27,6 +27,7 @@ git -C "$repo" archive "$rev" \
 memlat=b5430aa6f7c75c4ac44d09e9f14e3e4ec960ed21
 git -C "$repo" archive "$memlat" drivers/soc/qcom/dcvs/memlat.c | tar -x -C "$dest"
 patch -d "$dest" -p1 --fuzz=0 <"$here/thermal.patch"
+cp "$here/freezer.h" "$dest/drivers/irqchip/"
 cp "$here/Kbuild" "$dest/Kbuild"
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
     PERF_STAGE="$perf" KBUILD_EXTRA_SYMBOLS="$perf/Module.symvers $power/Module.symvers $transport/Module.symvers" \
