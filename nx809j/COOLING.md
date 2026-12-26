@@ -27,3 +27,5 @@ python3 nx809j/check-cooling.py "$BOOT_MODULES" "$COOLING" "$NX_OUT/Module.symve
 Two clean builds produced identical reports. GCC host tests with undefined behavior sanitization extract the actual state callbacks and DDR probe and removal functions. Mock services exercise duplicate and invalid requests, failed votes, state retention, inactive CPU QoS, 256 synthetic DDR tables and release of the DDR path. Separate arithmetic tests cover possible CPU mask positions and DDR loop boundaries.
 
 The CPU driver records the requested state without issuing a vote if its QoS request is inactive. That source behavior is preserved. The tests do not establish effective hardware limits, CPU hotplug ordering, real GPU operating points, or sustained thermal behavior. No modules were installed or loaded.
+
+Continue with [QMI thermal and userspace cooling](QMI-THERMAL.md).

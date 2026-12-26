@@ -1,0 +1,12 @@
+qti_qmi_cdev.ko matching imports 37 exports 0 selected metadata matches
+Matching named objects 17 data relocations 23
+Matching executable sections 2 of 3
+Resolved .text differences ['qmi_device_probe', 'qmi_tmd_send_state_request', 'thermal_qmi_new_server']
+qti_qmi_sensor_v2.ko matching imports 41 exports 0 selected metadata matches
+Matching named objects 14 data relocations 20
+Matching executable sections 2 of 3
+Resolved .text differences ['thermal_qmi_new_server']
+qti_userspace_cdev.ko matching imports 12 exports 0 selected metadata matches
+Matching named objects 3 data relocations 6
+Matching executable sections 3 of 3
+Resolved .text differences []
