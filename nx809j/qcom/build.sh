@@ -43,3 +43,7 @@ make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWAR
 if [[ -n ${NX_REFERENCES:-} ]]; then
     python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
 fi
+if [[ -s "$out/Module.symvers" ]]; then
+    make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 \
+        KBUILD_GENDWARFKSYMS_STABLE=1 M="$tmp" -j"${JOBS:-8}" ipclite.ko
+fi

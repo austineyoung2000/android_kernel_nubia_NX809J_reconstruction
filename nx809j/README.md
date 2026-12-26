@@ -1,5 +1,6 @@
 # NX809J kernel reconstruction
 
+[First verified build and unresolved dependencies](RESULTS.md)
 This branch adds opt-in build tools under `nx809j/`. The original common kernel, vendor files, device trees and boot configuration remain untouched. No installation, automatic module loading, root integration, overclock or packaging is included.
 
 ## What is being built
@@ -21,7 +22,7 @@ bash nx809j/build.sh full
 bash nx809j/qcom/build.sh
 ```
 
-The default check runs the host harness under ASan and UBSan and compiles the ARM64 IR object. Full builds request Image, in-tree modules and the IR module through normal modpost. The optional Qualcomm script creates a fresh directory under NX_OUT and prints its location. It downloads only fixed revisions to an isolated Git cache unless NX_MODULES_REPO and NX_PLATFORM_REPO point to existing clones with the required history. It deliberately stops at relocatable objects. The full provider graph is incomplete. Do not load objects or use a build as a phone update.
+The default check runs the host harness under ASan and UBSan and compiles the ARM64 IR object. Full builds request Image, in-tree modules and the IR module through normal modpost. The optional Qualcomm script creates a fresh directory under NX_OUT and prints its location. It downloads only fixed revisions to an isolated Git cache unless NX_MODULES_REPO and NX_PLATFORM_REPO point to existing clones with the required history. It also links ipclite.ko when the full kernel symbol table exists. The other three candidates stop at relocatable objects. The full provider graph is incomplete. Do not load objects or use a build as a phone update.
 
 ## Read-only evidence
 
