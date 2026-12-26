@@ -100,6 +100,28 @@ for file in qmi_cooling qmi_sensors_v2; do
     sed -n '/^static int thermal_qmi_new_server(/,/^}/p' "$qmi/$file.c" | sed "s/thermal_qmi_new_server/${file}_server/"
 done
 cat <<'C'
+struct soc_state { long trip_temp; bool irq_enabled; };
+static struct soc_state *bcl_perph;
+#define schedule_work(w) do { assert(locked); calls++; } while (0)
+typedef int irqreturn_t;
+#define IRQ_HANDLED 1
+#define THERMAL_EVENT_UNSPECIFIED 0
+struct qpnp_tm_chip { struct thermal_zone_device *tz_dev; };
+static struct thermal_zone_device *expected_zone;
+#define thermal_zone_device_update(z,e) do { assert((z)==expected_zone && !(e)); calls++; } while (0)
+struct qmi_sensor { int last_reading, high_thresh, low_thresh; bool connection_active; };
+static int in_suspend;
+#define atomic_read(a) (*(a))
+#define qmi_ts_request(s,read) (calls+=1+(read),error)
+#define pr_err(...)
+C
+sed -n '/^static int bcl_set_soc(/,/^}/p' "$bcl/bcl_soc.c"
+sed -n '/^static irqreturn_t qpnp_tm_isr(/,/^}/p' "$ctl/qcom-spmi-temp-alarm.c"
+sed -n '/^static int qmi_sensor_read(/,/^}/p; /^static int qmi_sensor_set_trips(/,/^}/p' "$qmi/qmi_sensors_v2.c"
+for file in "$cool"/{qti_cpufreq_cdev,qti_devfreq_cdev,ddr_cdev} "$ctl/cpu_hotplug" "$qmi"/{qti_userspace_cdev,qmi_cooling}; do
+    sed -n '/^static int .*_get_.*state(/,/^}/p' "$file.c"
+done
+cat <<'C'
 void evaluate(int id, int a, int b, int c, int err, unsigned *out)
 {
     struct thermal_cooling_device dev;
@@ -138,7 +160,54 @@ void evaluate(int id, int a, int b, int c, int err, unsigned *out)
     case 11: case 12:
         ret=id==11?qmi_cooling_server(&h,&svc):qmi_sensors_v2_server(&h,&svc);
         val=address.family; vote=address.node; out[4]=address.port; break;
-    default: abort();
+    case 13: {
+        struct soc_state soc={a,c};
+        bcl_perph=&soc;
+        ret=bcl_set_soc(&tz,err,b);
+        val=soc.trip_temp; out[4]=(unsigned long)soc.trip_temp >> 32;
+        vote=soc.irq_enabled;
+        bcl_perph=NULL;
+        break;
+    }
+    case 14: {
+        struct qpnp_tm_chip chip={&tz};
+        expected_zone=&tz;
+        ret=qpnp_tm_isr(a,&chip);
+        expected_zone=NULL;
+        break;
+    }
+    case 15: case 16: {
+        struct qmi_sensor sensor={a,70000,10000,id==15?b:c};
+        tz.devdata=&sensor;
+        in_suspend=c;
+        if (id==15) {
+            val=~a;
+            ret=qmi_sensor_read(&tz,&val);
+        } else {
+            ret=qmi_sensor_set_trips(&tz,a,b);
+            val=sensor.high_thresh; vote=sensor.low_thresh;
+        }
+        break;
+    }
+    default: {
+        typedef int (*getter)(struct thermal_cooling_device *, unsigned long *);
+        static const getter getters[]={
+            cpufreq_cdev_get_state, cpufreq_cdev_get_max_state,
+            devfreq_cdev_get_state, devfreq_cdev_get_max_state,
+            ddr_get_cur_state, ddr_get_max_state,
+            cpu_hot_get_cur_state, cpu_hot_get_max_state,
+            userspace_get_cur_state, userspace_get_max_state,
+            qmi_get_cur_state, qmi_get_max_state
+        };
+        void *devices[]={&cpu,&gpu,&ddr,&hot,&user,&modem};
+        unsigned long state=ULONG_MAX;
+        assert(id>=17 && id<29);
+        cpu.max_state=gpu.max_state=ddr.max_state=user.max_level=modem.max_level=b;
+        dev.devdata=c?NULL:devices[(id-17)/2];
+        ret=getters[id-17](&dev,&state);
+        val=state; out[4]=state >> 32;
+        break;
+    }
     }
     assert(!locked);
     out[0]=ret; out[1]=val; out[2]=calls; out[3]=vote;

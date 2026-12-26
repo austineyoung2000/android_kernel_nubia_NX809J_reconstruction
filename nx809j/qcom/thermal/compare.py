@@ -8,6 +8,7 @@ from pathlib import Path
 import runpy
 import sys
 
+from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import UC_ARM64_REG_X0
 
 here = Path(__file__).resolve().parent
@@ -29,7 +30,15 @@ NAMES = [
     ("thermal_config", "buffer_overflow_check"),
     ("qti_qmi_cdev", "thermal_qmi_new_server"),
     ("qti_qmi_sensor_v2", "thermal_qmi_new_server"),
+    ("bcl_soc", "bcl_set_soc"),
+    ("qcom-spmi-temp-alarm", "qpnp_tm_isr"),
+    ("qti_qmi_sensor_v2", "qmi_sensor_read"),
+    ("qti_qmi_sensor_v2", "qmi_sensor_set_trips"),
 ]
+for index, prefix in enumerate(("cpufreq_cdev", "devfreq_cdev", "ddr",
+                                "cpu_hot", "userspace", "qmi")):
+    for suffix in ("get_state" if index < 2 else "get_cur_state", "get_max_state"):
+        NAMES.append((NAMES[index][0], prefix + "_" + suffix))
 
 
 class Thermal(emu["Module"]):
@@ -38,12 +47,26 @@ class Thermal(emu["Module"]):
         if target == "qmi_set_cur_state":
             self.targets.append("qmi_tmd_send_state_request")
         super().__init__(path)
+        if target in ("qmi_sensor_read", "qmi_sensor_set_trips"):
+            # Observe the internal request boundary without running transport.
+            addr = self.sym["qmi_ts_request"]
+            self.stub[addr] = "qmi_ts_request"
+            self.u.hook_add(UC_HOOK_CODE, self.call, begin=addr, end=addr)
+
 
     def call(self, u, pc, size, data):
         name = self.stub[pc]
         a, b, c, d = [u.reg_read(UC_ARM64_REG_X0+i) for i in range(4)]
         result = 0
-        if name in ("freq_qos_update_request", "dev_pm_qos_update_request", "icc_set_bw"):
+        if name == "qmi_ts_request":
+            require(a == B and b in (0, 1), name)
+            self.calls += 1 + b
+            result = self.error
+            u.reg_write(emu["UC_ARM64_REG_PC"], u.reg_read(emu["UC_ARM64_REG_LR"]))
+        elif name == "thermal_zone_device_update":
+            require(a == D and b == 0, name)
+            self.calls += 1
+        elif name in ("freq_qos_update_request", "dev_pm_qos_update_request", "icc_set_bw"):
             self.calls += 1
             self.vote = (c if name == "icc_set_bw" else b) & MASK
             result = self.error
@@ -54,7 +77,9 @@ class Thermal(emu["Module"]):
             require(self.depth == 1, name)
             self.depth = 0
         elif name == "queue_work_on":
-            require(not self.depth and a == 32, name)
+            require(self.depth == int(self.targets[0] == "bcl_set_soc") and a == 32, name)
+            if self.depth:
+                require(c == B+32, name)
             self.calls += 1
             result = 1
         elif name == "power_supply_get_by_name":
@@ -104,7 +129,39 @@ class Thermal(emu["Module"]):
         self.connection = None
         arg = [A, b, C]
         field, width = C, 4
-        if i < 6:
+        if i >= 17:
+            device = (i-17)//2
+            self.put(A+0x3b0, 0 if c else B)
+            offset, width = [(32, 8), (32, 4), (0, 4), (20, 1), (40, 4), (104, 4)][device]
+            self.put(B+offset, a, width)
+            self.put(B+offset+width, b, width)
+            self.put(C, -1)
+            arg = [A, C]
+            width = 8
+        elif i == 13:
+            self.put(self.sym["bcl_perph"], B)
+            self.put(B+64, a)
+            self.put(B+128, c, 1)
+            field, width = B+64, 8
+            arg = [A, err, b]
+        elif i == 14:
+            self.put(B+16, D)
+            arg = [a, B]
+        elif i in (15, 16):
+            self.put(A+0x418, B)
+            if i == 15:
+                self.put(B+48, b, 1)
+                self.put(self.sym["in_suspend"], c, 4)
+                self.put(B+80, a, 4)
+                self.put(C, ~a, 4)
+                arg = [A, C]
+            else:
+                self.put(B+48, c, 1)
+                self.put(B+84, 70000, 4)
+                self.put(B+88, 10000, 4)
+                field = B+84
+                arg = [A, a, b]
+        elif i < 6:
             self.put(A+0x3b0, B)
             offset, width = [(32, 8), (32, 4), (0, 4), (20, 1), (40, 4), (104, 4)][i]
             field = B+offset
@@ -144,12 +201,34 @@ class Thermal(emu["Module"]):
             arg = [A, B]
         rc = self.run(self.targets[0], *arg) & MASK
         value, port = self.get(field, width), 0
-        if i >= 11:
+        if i == 13:
+            self.vote = self.get(B+128, 1)
+        if i == 16:
+            self.vote = self.get(B+88, 4)
+        if i == 13 or i >= 17:
+            port, value = value >> 32, value & MASK
+        if i in (11, 12):
             value, self.vote, port = self.connection
         return (0 if i == 9 else rc, value, self.calls, self.vote, port)
 
 
 def cases(i):
+    if i >= 17:
+        device = (i-17)//2
+        levels = (0, 1, 3, 7, 255, 65536, 2147483647)
+        return ((a, b, c, 0) for a in levels for b in levels if a <= b
+                and (device != 3 or (a <= 1 and b == 1))
+                for c in range(2 if device >= 4 else 1))
+    if i == 13:
+        trips = (-1, 0, 1, 25, 99, 100, 2147483647)
+        return product(trips, trips, range(2), (-1, 0, 50))
+    if i == 14:
+        return product((0, 1, 255, 4096), (0,), (0,), (0,))
+    if i == 15:
+        return product((-40000, -1, 0, 25000, 125000), range(2), range(2), (0, -5, -110))
+    if i == 16:
+        return product((-2147483647, -40000, 0, 10000, 25000),
+                       (50000, 70000, 125000, 2147483647), range(2), (0, -5, -110, 1))
     if i <= 2:
         return product(range(4), range(6), range(2 if i == 0 else 1), (-5, 0, 1))
     if i == 3:
@@ -193,6 +272,28 @@ def main(boot, lib):
                 trace = (11, 1, 7, 11, 11)[failure] if sent else 0
                 require(expected[:3] == (rc & MASK, old if level > 7 else level, trace),
                         ("QMI cache or transaction path", args, expected))
+            if i == 13:
+                old, high, enabled, low = args
+                active = enabled if high == old else int(high != 2147483647)
+                require(expected == (0, high & MASK, int(high != old and active),
+                                     active, MASK if high < 0 else 0), (target, args))
+            if i == 14:
+                require(expected == (1, 0, 1, 0, 0), (target, args))
+            if i == 15:
+                reading, online, suspended, error = args
+                require(expected == (0, reading & MASK, 2 if online and not suspended else 0,
+                                     0, 0), (target, args))
+            if i == 16:
+                low, high, online, error = args
+                sent = online and (low, high) != (10000, 70000)
+                require(expected == (error & MASK if sent else 0, high, int(sent),
+                                     low & MASK, 0), (target, args))
+            if i >= 17:
+                current, maximum, missing, _ = args
+                state = current if (i-17) % 2 == 0 else maximum
+                result = ((-22 & MASK, MASK, 0, 0, MASK) if missing else
+                          (0, state, 0, 0, 0))
+                require(expected == result, (target, args, expected))
             count += 1
         print(module, target, count)
         total += count

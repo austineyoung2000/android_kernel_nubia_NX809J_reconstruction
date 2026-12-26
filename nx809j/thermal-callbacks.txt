@@ -11,4 +11,20 @@ qti_thermal_vendor_hooks qti_thermal_pm_notify 5
 thermal_config buffer_overflow_check 175
 qti_qmi_cdev thermal_qmi_new_server 75
 qti_qmi_sensor_v2 thermal_qmi_new_server 75
-Matching stock and extracted-source cases 5224
+bcl_soc bcl_set_soc 294
+qcom-spmi-temp-alarm qpnp_tm_isr 4
+qti_qmi_sensor_v2 qmi_sensor_read 60
+qti_qmi_sensor_v2 qmi_sensor_set_trips 160
+qti_cpufreq_cdev cpufreq_cdev_get_state 28
+qti_cpufreq_cdev cpufreq_cdev_get_max_state 28
+qti_devfreq_cdev devfreq_cdev_get_state 28
+qti_devfreq_cdev devfreq_cdev_get_max_state 28
+ddr_cdev ddr_get_cur_state 28
+ddr_cdev ddr_get_max_state 28
+cpu_hotplug cpu_hot_get_cur_state 2
+cpu_hotplug cpu_hot_get_max_state 2
+qti_userspace_cdev userspace_get_cur_state 56
+qti_userspace_cdev userspace_get_max_state 56
+qti_qmi_cdev qmi_get_cur_state 56
+qti_qmi_cdev qmi_get_max_state 56
+Matching stock and extracted-source cases 6138
