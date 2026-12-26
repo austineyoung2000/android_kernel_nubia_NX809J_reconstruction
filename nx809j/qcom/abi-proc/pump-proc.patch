@@ -1,0 +1,47 @@
+--- a/awp1921.c
++++ b/awp1921.c
+@@ -14,6 +14,7 @@
+ #include <linux/mutex.h>
+ #include <linux/of_gpio.h>
+ #include <linux/proc_fs.h>
++#include <linux/string.h>
+ #include <linux/uaccess.h>
+ #include <linux/workqueue.h>
+ 
+@@ -28,6 +29,7 @@
+ 	int power_gpio, irq_gpio, irq;
+ 	unsigned int speed;
+ 	u16 freq, chip_id;
++	char chip_name[32];
+ 	bool running, stopping;
+ };
+ 
+@@ -170,7 +172,9 @@
+ 	}
+ 	switch (field) {
+ 	case AWP_ID:
+-		n = scnprintf(buf, sizeof(buf), "%s\n", p->chip_id == AWP_CHIP_ID ? "awp1921" : "-1");
++		/* The stock icid proc file has no trailing newline. */
++		n = strnlen(p->chip_name, sizeof(p->chip_name));
++		memcpy(buf, p->chip_name, n);
+ 		break;
+ 	case AWP_ENABLE:
+ 		n = snprintf(buf, sizeof(buf), "%u\n", p->running);
+@@ -190,7 +194,7 @@
+ 			ret = awp_read(p, reg, &v);
+ 			if (ret)
+ 				break;
+-			n += scnprintf(buf + n, sizeof(buf) - n, "0x%02x:0x%04x\n", reg, v);
++			n += scnprintf(buf + n, sizeof(buf) - n, "reg:0x%02x=0x%04x\n", reg, v);
+ 		}
+ 		break;
+ 	}
+@@ -316,6 +320,8 @@
+ 		ret = ret ?: -ENODEV;
+ 		goto power_off;
+ 	}
++	/* Only the verified chip revision reaches this point. */
++	strscpy(p->chip_name, "awp1921", sizeof(p->chip_name));
+ 	p->irq = gpiod_to_irq(gpio_to_desc(p->irq_gpio));
+ 	if (p->irq < 0) {
+ 		ret = p->irq;
