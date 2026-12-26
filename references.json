@@ -1,0 +1,19 @@
+{
+  "scope": "Pinned external comparison references only. No third-party modules imported.",
+  "kernel": {
+    "repo": "Coding-BR/android_kernel_nubia_sm8850_qwjujube",
+    "commit": "efee6f411184886b0fbdaf63fc9db36b3ed96036"
+  },
+  "experimental": {
+    "repo": "Coding-BR/android_kernel_nubia_sm8850_qwjujube",
+    "commit": "a82a22c5f95288db9f33b6ecdddf39a9046195ea",
+    "scope": "Documentation only"
+  },
+  "drivers": {
+    "repo": "Coding-BR/zte-kernel-nx809j-drivers",
+    "commit": "d2e37ef321b63c71bba26a5b7d0a71fd0ffa3445",
+    "report": "reverse_engineering/validation/reconstructed/live_stock_comparison_20261219.json",
+    "reference_snapshot": "ed204787993100e29c0d0092c731a5b6c08ae2bf"
+  },
+  "archive_tree": "0a989e2aeb3baa618d02b8787b70e398f41ccd9b"
+}
