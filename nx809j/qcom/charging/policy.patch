@@ -1,0 +1,114 @@
+--- a/zte_power_supply.c
++++ b/zte_power_supply.c
+@@ -654,6 +654,7 @@
+ 	return strcmp(dev_name(dev), data) == 0;
+ }
+ 
++/* Transfer the class_find_device reference to zte_power_supply_put on success. */
+ struct zte_power_supply *zte_power_supply_get_by_name(const char *name)
+ {
+ 	struct device *dev;
+@@ -664,7 +665,8 @@
+ 		psy = dev_get_drvdata(dev);
+ 		if (psy)
+ 			atomic_inc(&psy->use_cnt);
+-		put_device(dev);
++		else
++			put_device(dev);
+ 	}
+ 	return psy;
+ }
+@@ -698,7 +700,8 @@
+ 			psy = dev_get_drvdata(dev);
+ 			if (psy)
+ 				atomic_inc(&psy->use_cnt);
+-			put_device(dev);
++			else
++				put_device(dev);
+ 		}
+ 		of_node_put(target_np);
+ 	}
+@@ -726,8 +729,9 @@
+ 			if (psy) {
+ 				atomic_inc(&psy->use_cnt);
+ 				psy_array[index++] = psy;
++			} else {
++				put_device(dev);
+ 			}
+-			put_device(dev);
+ 		}
+ 		of_node_put(args.np);
+ 		count++;
+@@ -842,8 +846,8 @@
+ {
+ 	int i;
+ 
+-	if (table_len <= 0)
+-		return table[0].capacity;
++	if (!table || table_len <= 0)
++		return -EINVAL;
+ 
+ 	for (i = 0; i < table_len; i++) {
+ 		if (ocv >= table[i].ocv)
+@@ -870,8 +874,8 @@
+ {
+ 	int i;
+ 
+-	if (table_len <= 0)
+-		return table[0].resistance;
++	if (!table || table_len <= 0)
++		return -EINVAL;
+ 
+ 	for (i = 0; i < table_len; i++) {
+ 		if (temp >= table[i].temp)
+--- a/zte_charger_policy.c
++++ b/zte_charger_policy.c
+@@ -165,6 +165,7 @@
+ 	ret = power_supply_get_property(psy, prop, &pval);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): get property %u failed from %s\n", "charger_policy_get_prop_by_name", prop, name);
++		power_supply_put(psy);
+ 		return ret;
+ 	}
+ 
+@@ -194,6 +195,7 @@
+ 	ret = zte_power_supply_get_property(psy, prop, &pval);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): get property %u failed from %s\n", "zte_charger_policy_get_prop_by_name", prop, name);
++		zte_power_supply_put(psy);
+ 		return ret;
+ 	}
+ 
+@@ -1191,26 +1193,13 @@
+ /* Externally exposed API for checking active policy status */
+ bool charger_policy_get_status(void)
+ {
+-	struct power_supply *psy;
+-	union power_supply_propval pval;
+-	int ret;
+-
+-	psy = power_supply_get_by_name("policy");
+-	if (!psy) {
+-		pr_info("policy: %s(): get policy power supply failed\n", "charger_policy_get_status");
++	u32 status = 0;
++
++	if (charger_policy_get_prop_by_name("policy", POWER_SUPPLY_PROP_AUTHENTIC, &status))
+ 		return false;
+-	}
+-
+-	ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_AUTHENTIC, &pval);
+-	if (ret < 0) {
+-		pr_info("policy: %s(): get property %u failed from %s\n", "charger_policy_get_status", POWER_SUPPLY_PROP_AUTHENTIC, "policy");
+-		power_supply_put(psy);
+-		return false;
+-	}
+-
+-	power_supply_put(psy);
+-	return pval.intval != 0;
+-}
++	return status != 0;
++}
++EXPORT_SYMBOL(charger_policy_get_status);
+ 
+ /* Delayed Probe work */
+ static void charger_policy_probe_work(struct work_struct *work)

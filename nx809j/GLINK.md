@@ -28,3 +28,17 @@ Three sources from [Coding-BR's inventory branch](https://github.com/Coding-BR/z
 | zte_charger_policy | 1b07389d49e74b80b6a5ff5b2485ef782883753d | 35/40 | 0/1 |
 
 The policy source defines charger_policy_get_status but does not export it. All five import mismatches are supplied by the other two trial modules. The power-supply source returns -ENODEV unconditionally from zte_power_supply_get_battery_info. The phone's function reads the device tree and allocates battery tables. These differences prevent treating the reconstructed trio as stock providers.
+
+### Isolated policy and lifetime fixes
+
+The comparison stage restores charger_policy_get_status as a regular export. It reads the policy supply's AUTHENTIC property, returns false on lookup or property failure and releases successful lookups. The ARM64 build matches the phone's export version 0x5e505530 and KCFI word 0x2fad8a96. The five dependency mismatches remain. The [full comparison](charging-results.txt) intentionally fails while the interfaces differ.
+
+The original trial released a class_find_device reference before returning the supply and released it again when the caller finished. The patch transfers that reference to the caller on success. It balances failed property reads and rejects null or empty interpolation tables. Host tests exercise extracted C functions with stand-ins for device lookup and power properties. The original source fails the reference ownership test. The patched build passes. Hardware behavior and teardown under concurrency are untested. The battery information stub still blocks use.
+
+The optional stage expects a directory containing the three original C files named after the modules in the table. Only those files are copied. Their SHA-256 checks must pass before patching. The script does not execute external build recipes or modify the source checkout. Set CHARGING to the printed output directory.
+
+```bash
+bash nx809j/qcom/charging/compare.sh "$CODING_BR_SOURCES"
+bash nx809j/qcom/charging/test.sh "$CHARGING"
+python3 nx809j/check-charging.py "$BOOT_MODULES" "$CHARGING"
+```
