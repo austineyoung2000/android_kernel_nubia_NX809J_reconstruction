@@ -135,3 +135,9 @@ The stock report worker at 0x1518 compares the rounded gauge percentage with two
 | Other charger, 0x19a4 | Raise a lower displayed value by one point. Wait 30 seconds if more than two points remain, otherwise 60 seconds. |
 
 The trial tracks retry counts per device and treats a disabled charging flag as a pause. Disconnect allows a fresh type 7 session. A failed status read, invalid sample or lost transport in the report worker releases the temporary display value. The test suite exercises all 10,201 gauge/display pairs with host mocks, including the device-tree gate, and specific full, retry, timeout, unplug and reconnect sequences. These are tests of reconstructed rules, not recordings of a running phone.
+
+### Charger logger probe
+
+Run `python3 nx809j/check-logger.py "$BOOT_MODULES" "$CLIENTS"` after building the generic clients. The [focused report](logger-results.txt) checks the stock hash, version tables, selected metadata, the text after probe and its relocations relative to the end of probe. All 1,968 bytes and 127 relative relocations in that region agree. The stock Android Clang 19.0.1 probe is 836 bytes. Debian Clang 19.1.7 produced 820.
+
+The four file checks in stock branch on unsigned carry after adding 4095. The trial branches on carry with a nonzero result after adding 4096. Both reject the same error pointers from -4095 through -1. The checker follows these five failure branches including directory creation. It verifies the four 0600 file modes, log call, directory cleanup after file failure, GLINK unregister and EINVAL error reporting. It assumes a nonzero error survives into the cleanup branch. This is a static path check, not a runtime fault injection or complete proof of probe equivalence. No source or permissions were changed to force identical code generation. The full executable comparison remains strict.

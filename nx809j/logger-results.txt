@@ -1,0 +1,6 @@
+probe bytes 836 remaining text bytes 1968 remaining text relocations 127
+probe bytes 820 remaining text bytes 1968 remaining text relocations 127
+Text after probe match True
+Relative relocations after probe match True
+Debugfs error boundaries, file modes and cleanup calls match True
+Full executable match False
