@@ -35,9 +35,10 @@ git -C "$walt" archive "$wrev" kernel/sched/walt drivers/soc/qcom/{dcvs,socinfo.
 cp "$root/nx809j/qcom/perf/"{nbia_demand,nbia_controls,nbia_sysfs,nbia_tasks,nbia_rules,safg,safg_math}.h "$perf/kernel/sched/walt/"
 git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/nbia.patch"
 git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/safg.patch"
-# Restore Canoe pipeline placement while keeping the later counters and SCX checks.
+# Restore Canoe placement and accounting without changing kernel SCX support.
 git -C "$src" archive "$rev" kernel/sched/walt/pipeline.c | tar -x -C "$perf"
 git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/placement.patch"
+git -C "$perf" apply --no-index "$root/nx809j/qcom/perf/walt-hooks.patch"
 cp "$root/nx809j/qcom/perf/Kbuild" "$perf/"
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
     M="$perf" KBUILD_EXTRA_SYMBOLS="$obj/providers/Module.symvers" -j"${JOBS:-8}" modules

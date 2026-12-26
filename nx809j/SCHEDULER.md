@@ -47,6 +47,14 @@ The restored activity tracker includes continuous_active. Verify private task la
 
 Run `python3 nx809j/check-placement.py "$NX_REFERENCES" "$PERF"` with the stock vendor_boot sched-walt.ko in the reference directory. The checker verifies its recorded digest, compares shared symbol versions and checks both functions before loading. pipeline_demand matches 184 bytes and 10 relocations. walt_find_new_ilb matches 408 bytes and 18 relocations. The previous build fails both comparisons. These checks depend on the toolchain and cover neither the entire module ABI nor runtime behavior.
 
+## Wake hooks and task accounting
+
+The performance stage reverses LineageOS/android_kernel_qcom_sm8850 changes 18b9da7aae, 79fd44a198 and 64aa780155 in the two WALT files. Those changes skip accounting for tasks managed by sched_ext. The pinned stock module lacks those checks. CONFIG_SCHED_CLASS_EXT stays enabled in the kernel. This changes which tasks WALT counts if an extension is active. Interaction with a running extension remains untested.
+
+Run `python3 nx809j/check-walt-hooks.py "$VENDOR_BOOT_MODULES" "$PERF"` with the extracted modules in the first directory and sched-walt.ko directly under it. All nine hook comparisons fail before the patch and pass after it. The comparison retains the instructions and relocation types, resolves local BL destinations by function name, and compares references by symbol and offset or string content. It does not compare the bodies of all called functions.
+
+The tool checks three known stock registration sites, scans ARM64 direct branches and ELF references to the persistence callback and looks for its name and queue helper in other supplied modules. Only sched-walt.ko is digest-pinned by this test. The 331 other vendor_boot modules contained neither name. No incoming direct branch, export or relocation outside unwind metadata was found for the callback. The observed wake hooks point to android_rvh_try_to_wake_up and android_rvh_ttwu_cond. The stock affinity registration points to nbia_sched_setaffinity_early. These are static observations. They cannot exclude runtime lookup, computed pointers or callers outside this sample. Automatic persistence remains inactive.
+
 ## Checks
 
 Run the [graphics build](GRAPHICS.md) and then run the host tests from the repository root.
@@ -57,4 +65,4 @@ bash nx809j/qcom/perf/test.sh
 
 The frequency test checks 1,051,650 policy 4 combinations plus policy and counter boundary cases. The prediction test covers 32,800 cases plus boundary checks. The control harness exercises the actual callbacks with simulated cluster masks, locks and kernel registration. It checks startup values, timer conversion, debug flags, partial initialization cleanup and rejection of invalid writes. It also checks simulated CPU masks, ID reuse, authorization failures, rule eviction, child priority restoration and class matching. It cannot validate concurrency or real scheduler behavior.
 
-The clean ARM64 build matches all 24 stock export versions and 305 of 308 stock imports. Three imports are missing and six are extra. All eleven NBIA descriptors and their permission bits match. The checker also rejects the earlier four-attribute build. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.
+The clean ARM64 build matches all 24 stock export versions and 305 of 308 stock imports. Three imports are missing and four are extra. All eleven NBIA descriptors and their permission bits match. The checker also rejects the earlier four-attribute build. The [full interface check](graphics-results.txt) still fails as expected. No device execution has been performed.

@@ -1,0 +1,174 @@
+--- a/kernel/sched/walt/walt.c
++++ b/kernel/sched/walt/walt.c
+@@ -3604,10 +3604,6 @@
+ 
+ 	list_for_each_entry(wts, &grp->tasks, grp_list) {
+ 		p = wts_to_ts(wts);
+-
+-		if (task_on_scx(p))
+-			continue;
+-
+ 		if (task_boost_policy(p) == SCHED_BOOST_ON_BIG) {
+ 			group_boost = true;
+ 			break;
+@@ -3715,8 +3711,7 @@
+ 
+ 	rq = __task_rq_lock(p, &rf);
+ 	wallclock = walt_sched_clock();
+-	if (!task_on_scx(p))
+-		transfer_busy_time(rq, wts->grp, p, REM_TASK, wallclock);
++	transfer_busy_time(rq, wts->grp, p, REM_TASK, wallclock);
+ 	list_del_init(&wts->grp_list);
+ 	rcu_assign_pointer(wts->grp, NULL);
+ 	__task_rq_unlock(rq, &rf);
+@@ -3753,8 +3748,7 @@
+ 	 */
+ 	rq = __task_rq_lock(p, &rf);
+ 	wallclock = walt_sched_clock();
+-	if (!task_on_scx(p))
+-		transfer_busy_time(rq, grp, p, ADD_TASK, wallclock);
++	transfer_busy_time(rq, grp, p, ADD_TASK, wallclock);
+ 	list_add(&wts->grp_list, &grp->tasks);
+ 	rcu_assign_pointer(wts->grp, grp);
+ 	__task_rq_unlock(rq, &rf);
+@@ -4294,7 +4288,7 @@
+ 		for_each_cpu(cpu, &cluster->cpus) {
+ 			rq = cpu_rq(cpu);
+ 			wrq = &per_cpu(walt_rq, cpu_of(rq));
+-			if (rq->curr && !task_on_scx(rq->curr)) {
++			if (rq->curr) {
+ 				/* only update ravg for locked cpus */
+ 				if (cpumask_intersects(lock_cpus, &cluster->cpus)) {
+ 					if (unlikely(!raw_spin_is_locked(&rq->__lock))) {
+@@ -4974,9 +4968,6 @@
+ 
+ static void android_rvh_set_task_cpu(void *unused, struct task_struct *p, unsigned int new_cpu)
+ {
+-	if (task_on_scx(p))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+@@ -4996,9 +4987,6 @@
+ 
+ static void android_rvh_new_task_stats(void *unused, struct task_struct *p)
+ {
+-	if (task_on_scx(p))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 	mark_task_starting(p);
+@@ -5011,9 +4999,6 @@
+ 	unsigned long flags;
+ 	struct walt_rq *wrq;
+ 
+-	if (task_on_scx(curr))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+@@ -5056,9 +5041,6 @@
+ 	bool double_enqueue = false;
+ 	int mid_cluster_cpu;
+ 
+-	if (task_on_scx(p))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+@@ -5159,9 +5141,6 @@
+ 	struct walt_task_struct *wts = (struct walt_task_struct *)android_task_vendor_data(p);
+ 	bool double_dequeue = false;
+ 
+-	if (task_on_scx(p))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+@@ -5275,9 +5254,6 @@
+ 	unsigned int old_load;
+ 	struct walt_related_thread_group *grp = NULL;
+ 
+-	if (task_on_scx(p))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 	rq_lock_irqsave(rq, &rf);
+@@ -5354,8 +5330,7 @@
+ 	walt_lockdep_assert_rq(rq, NULL);
+ 	wallclock = walt_rq_clock(rq);
+ 
+-	if (!task_on_scx(rq->curr))
+-		walt_update_task_ravg(rq->curr, rq, TASK_UPDATE, wallclock, 0);
++	walt_update_task_ravg(rq->curr, rq, TASK_UPDATE, wallclock, 0);
+ 
+ 	if (is_ed_task_present(rq, wallclock, NULL))
+ 		waltgov_run_callback(rq, WALT_CPUFREQ_EARLY_DET_BIT);
+@@ -5461,14 +5436,12 @@
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+-	if (!task_on_scx(rq->curr)) {
+-		old_load = task_load(rq->curr);
+-		rcu_read_lock();
+-		grp = task_related_thread_group(rq->curr);
+-		if (should_update_preferred_cluster(grp, rq->curr, old_load, true, rq->clock))
+-			set_preferred_cluster(grp, rq->clock);
+-		rcu_read_unlock();
+-	}
++	old_load = task_load(rq->curr);
++	rcu_read_lock();
++	grp = task_related_thread_group(rq->curr);
++	if (should_update_preferred_cluster(grp, rq->curr, old_load, true, rq->clock))
++		set_preferred_cluster(grp, rq->clock);
++	rcu_read_unlock();
+ 
+ 	walt_lb_tick(rq);
+ 
+@@ -5530,9 +5503,6 @@
+ 	struct walt_task_struct *wts = (struct walt_task_struct *)android_task_vendor_data(prev);
+ 	struct walt_rq *wrq = &per_cpu(walt_rq, cpu_of(rq));
+ 
+-	if (task_on_scx(prev) && task_on_scx(next))
+-		return;
+-
+ 	if (unlikely(walt_disabled))
+ 		return;
+ 
+@@ -5547,14 +5517,10 @@
+ 		wrq->mvp_arrival_time = 0;
+ 
+ 	if (likely(prev != next)) {
+-		if (!task_on_scx(prev)) {
+-			if (!task_is_runnable(prev))
+-				wts->last_sleep_ts = wallclock;
+-			walt_update_task_ravg(prev, rq, PUT_PREV_TASK, wallclock, 0);
+-		}
+-
+-		if (!task_on_scx(next))
+-			walt_update_task_ravg(next, rq, PICK_NEXT_TASK, wallclock, 0);
++		if (!task_is_runnable(prev))
++			wts->last_sleep_ts = wallclock;
++		walt_update_task_ravg(prev, rq, PUT_PREV_TASK, wallclock, 0);
++		walt_update_task_ravg(next, rq, PICK_NEXT_TASK, wallclock, 0);
+ 	} else {
+ 		walt_update_task_ravg(prev, rq, TASK_UPDATE, wallclock, 0);
+ 	}
+--- a/kernel/sched/walt/walt.h
++++ b/kernel/sched/walt/walt.h
+@@ -1314,8 +1314,7 @@
+  */
+ static inline bool walt_fair_task(struct task_struct *p)
+ {
+-	return (p->prio >= MAX_RT_PRIO && !walt_is_idle_task(p)) &&
+-		!(task_on_scx(p));
++	return p->prio >= MAX_RT_PRIO && !walt_is_idle_task(p);
+ }
+ 
+ extern int sched_long_running_rt_task_ms_handler(const struct ctl_table *table, int write,
