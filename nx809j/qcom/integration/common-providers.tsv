@@ -1,0 +1,3 @@
+module	path	sha256	imports	exports	vermagic
+rfkill	out/net/rfkill/rfkill.ko	264ef522fd6beb01429f72a6a2deb84a03e856f6fb375f2ce5fbc0c230e27de6	57	15	6.12.23-4k SMP preempt mod_unload modversions aarch64
+libarc4	out/lib/crypto/libarc4.ko	b29efb4680c8c9a4e1b9b3a6ae39b4577daf070517c90bc6769ed35f78a113c1	1	2	6.12.23-4k SMP preempt mod_unload modversions aarch64

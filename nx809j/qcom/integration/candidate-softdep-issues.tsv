@@ -1,0 +1,10 @@
+module	relation	target
+dwc3_msm	pre	phy_msm_snps_hs
+dwc3_msm	pre	phy_generic
+dwc3_msm	pre	phy_msm_ssusb_qmp
+llcc_heuristics	pre	llcc_qcom
+pinctrl_msm	pre	qcom_pdc
+qcom_scmi_vendor	pre	qcom_cpucp
+qsee_ipc_irq_bridge	pre	qcom_ipcc
+smem	pre	qcom_hwspinlock
+zte_tpd	pre	msm_drm

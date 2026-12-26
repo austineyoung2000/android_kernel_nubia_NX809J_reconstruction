@@ -1,0 +1,3 @@
+module	missing_from_manifest
+cfg80211	rfkill
+mac80211	libarc4

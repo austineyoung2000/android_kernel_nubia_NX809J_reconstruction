@@ -1,0 +1,336 @@
+module	scope_133	selection	abi_grade	path	sha256	signature_trailer
+adsp_sleepmon	0	missing	unselected			
+altmode_glink	0	missing	unselected			
+arm_smmu	1	unique-exact	exact	remaining-plan-v3/platform/arm_smmu.ko	002b107412a49930cab6e0b28d650dc304286481c989fc340a9c9f4eaec80520	0
+arm_smmu_pmu	1	unique-exact	exact	remaining-plan-v3/platform/arm_smmu_pmu.ko	cdc91e8c3b264682c05a3d3798d3e4a3cd594fdba715549c4954f0b4f8f29a14	0
+aw86320	1	pinned-prior-candidate	exact	followup-oem/aw86320/aw86320.ko	9c87da9011500df826fd84d8cbdebbd678a7652e29eafb21602f544fd107fee9	0
+aw9620x	1	pinned-prior-candidate	exact	followup-oem/aw9620x/aw9620x.ko	831ddf5953321d3448ef2cd0fdb450abf0c168d1a09698ac243d141226dda3ae	0
+awp1921	1	pinned-prior-candidate	partial	abi-proc/pump/awp1921.ko	b31e6f34c0e7ed906b40cf8c69098b319ab3543655c36847634885e829145168	0
+bam_dma	0	missing	unselected			
+bcl_pmic5	0	missing	unselected			
+bcl_soc	0	missing	unselected			
+boot_stats	0	missing	unselected			
+bwmon	0	missing	unselected			
+cambistmclkcc_canoe	0	missing	unselected			
+camcc_alor	0	missing	unselected			
+camcc_canoe	0	missing	unselected			
+cdsprm	1	pinned-prior-candidate	exact	followup-cdsprm/cdsprm.ko	ab50e49a048619a0c3262ca6cee16ed880722b52f8551e576d073ad7b01fde1f	0
+cfg80211	1	unique-exact	exact	remaining-plan-v3/platform/cfg80211.ko	314cf4446de2ca967170df27c6afc2624a38b2cd601a2da35c4623b3704e01a2	0
+charger_ulog_glink	1	unique-exact	exact	remaining-plan-v3/platform/charger-ulog-glink.ko	f4e3ee036119bf36647fc6f5caf05945b747a6ceacf79ebec3de35dae648699d	0
+clk_dummy	0	missing	unselected			
+clk_qcom	0	unique-exact	exact	restored-providers/clk-qcom.ko	6cfe651c722935811b889fb33d1d28138a2ad49bc6adc1392b1a536c6695fa2a	0
+clk_rpmh	0	missing	unselected			
+clk_scmi	0	missing	unselected			
+cmd_db	0	missing	unselected			
+coresight_csr	1	unique-exact	exact	remaining-plan-v3/platform/coresight-csr.ko	09f632553024d4440b8142d85cb45524ed6490e031d1376666e899432b757fc1	0
+coresight_cti	1	unique-exact	exact	remaining-plan-v3/platform/coresight-cti.ko	02ef4c7804fb9bc70d873e9fa401c9952929faad7fc22097e0b83918af12b512	0
+coresight_dummy	1	unique-exact	exact	remaining-plan-v3/platform/coresight-dummy.ko	a388b2308cac87f3cf399e9a42e595b58ea879643421484436962014d0dcd4fc	0
+coresight_funnel	1	unique-exact	exact	remaining-plan-v3/platform/coresight-funnel.ko	90821aad531002add1470a81a34f455a3cacd52538bfd2a86af3489f5991dd54	0
+coresight_qmi	1	unique-exact	exact	remaining-plan-v3/platform/coresight-qmi.ko	b39b691d7d71966c1a091c4788ef88332ce36aca3105b652b5d1fc7d718de16c	0
+coresight_remote_etm	1	unique-exact	exact	remaining-plan-v3/platform/coresight-remote-etm.ko	17787f78d4bd3719f543fbb6a64dbfef227f351dac053b2a2840338866ca67e0	0
+coresight_replicator	1	unique-exact	exact	remaining-plan-v3/platform/coresight-replicator.ko	4efa5db32bbff4c80a5e9b869d03e0124783df2d30d15a4fcc7a8a3ab45d1624	0
+coresight_stm	1	unique-exact	exact	remaining-plan-v3/platform/coresight-stm.ko	632405da0f7f054939ba99cb9d26315d346753f64e93a689618574601bb71c80	0
+coresight_tgu	1	unique-exact	exact	remaining-plan-v3/platform/coresight-tgu.ko	930ff8b3bcf1fba57949eb4901e920efe8de48d3ff73bec91e29bd3818bbd04b	0
+coresight_tmc_sec	1	unique-exact	exact	remaining-plan-v3/platform/coresight-tmc-sec.ko	830804afe0a06dbab83af2b8296b9932e95eb41a920b66887f3d1aa1a7d398e3	0
+coresight_tmc	1	unique-exact	exact	remaining-plan-v3/platform/coresight-tmc.ko	2d56ad75573d752293a7d96d19acc2caaceffde4a44fe7ba1fc675711b41fff0	0
+coresight_tpda	1	unique-exact	exact	remaining-plan-v3/platform/coresight-tpda.ko	63d21e4ba4ec0b69353c0bf05eb4861213bf21af1d33dcc84152fa540634583c	0
+coresight_tpdm	1	unique-exact	exact	remaining-plan-v3/platform/coresight-tpdm.ko	ddc49dc1144fd5f146aedfff471ff7d0363ac88686d0916c0e369eeeea838a3e	0
+coresight_trace_noc	1	unique-exact	exact	remaining-plan-v3/platform/coresight-trace-noc.ko	9bfcb0a57a014ec678d331805a1f4a33ef252ed3b2f46e56ff1db0ab7fcf2e67	0
+coresight_uetm	1	unique-exact	exact	remaining-plan-v3/platform/coresight-uetm.ko	5d1dfda6b42e35e7362a481adf6976a0d841beeb7e43e33649025358cad969e8	0
+coresight	0	unique-exact	exact	restored-bridge/coresight.ko	2bdb4ca50cb90da70a61f5b657c4fda09af776ac7b422283168fd8c4fe7e4956	0
+cpu_hotplug	0	missing	unselected			
+cpu_mpam	0	missing	unselected			
+cpucp_fast	0	missing	unselected			
+cpucp_log	0	missing	unselected			
+cpuss_telemetry	0	missing	unselected			
+cqhci	1	unique-exact	exact	remaining-plan-v3/platform/cqhci.ko	241f2d03009ca9757c670bb130d78879e287b4466f1779ae85e75f79f85fadd5	0
+crm_v2	0	unique-exact	exact	restored-providers/crm-v2.ko	17379e8dde5a3d41e28c1ef4c3708931e8cbe84fbc7040aeaa48021449d9a34b	0
+dcc_v2	1	unique-exact	exact	remaining-plan-v3/platform/dcc_v2.ko	817e17c91ef36082e3bf1c225c990d570c61f0fc54c4995ed7b455bc916a07bf	0
+dcvs_fp	0	missing	unselected			
+ddr_cdev	0	missing	unselected			
+debug_regulator	0	unique-exact	exact	restored-providers/debug-regulator.ko	7fee1ac3d9665c1688e3be2eda396aac87473f96d20c164168ce46ee1407a1fa	0
+debug_symbol	0	unique-exact	exact	restored-providers/debug_symbol.ko	ea1c92c3ece2e9120e092d318271484c4126d90aa076e0e5a999ddb54ecd2f01	0
+debugcc_alor	0	missing	unselected			
+debugcc_canoe	0	missing	unselected			
+deferred_free_helper	0	unique-exact	exact	restored-providers/deferred-free-helper.ko	b6887330aca1cd35a71e7791f296faa3cbdebbe6ece72fbf76414a17490441d6	0
+dispcc_canoe	0	missing	unselected			
+dmesg_dumper	1	unique-exact	exact	remaining-plan-v3/platform/dmesg_dumper.ko	3a2d16235c087468eec98b47c4734842359f360a04d6d0a9338f0136a68a87cd	0
+drm_display_helper	0	missing	unselected			
+dwc3_msm	0	unique-full-coverage	full-with-extras	restored-transport/dwc3-msm.ko	5be8e7bc597cc177b91fee1f6527ce1bc6a8604a4c44cff5a9cdbdb925800c77	0
+eud	1	unique-exact	exact	remaining-plan-v3/platform/eud.ko	ab03f1ff857fb28245bdbfbb30f2dab94b795cb8e8332918a5de8fb108bc35dc	0
+evacc_canoe	0	missing	unselected			
+f_fs_ipc_log	1	unique-exact	exact	remaining-plan-v3/platform/f_fs_ipc_log.ko	a16569ea43685dda18f66130e69cc76c4f2584740f4ff9e40071a54c2720a95b	0
+fp_goodix	1	pinned-prior-candidate	exact	followup-zlog-consumers/fp_goodix/fp_goodix.ko	b0ee3ab68012a7fe0ded68c4861297492e8fffdbd02313e6b4ea359ab3e32773	0
+ftmmod	1	pinned-prior-candidate	exact	followup-oem/ftmmod/ftmmod.ko	0128babe6fc49919eea6fe6524c0145f81fec339fee1540788f9fd15d29679b9	0
+gcc_alor	0	missing	unselected			
+gcc_canoe	0	missing	unselected			
+gdsc_regulator	0	unique-exact	exact	restored-providers/gdsc-regulator.ko	3ad7010935942006cc9dea3b76dd75be1493da79d06b3d9b629d49096d91bf0a	0
+gh_arm_drv	0	unique-exact	exact	restored-providers/gh_arm_drv.ko	ebf07f13f5966457755470e3de1492e1cf5a8721b6e3f11999aeaea25823aa46	0
+gh_ctrl	1	unique-exact	exact	remaining-plan-v3/platform/gh_ctrl.ko	89e129f4cd3d81581bd82ed6c7ba115ec1511dc54f237a0cdfcfe959498ef86a	0
+gh_dbl	0	unique-exact	exact	restored-providers/gh_dbl.ko	49f2ceb9dcb0e1624e916a2ca7c2c54675d709ac573330a54fb311a211c17cfd	0
+gh_irq_lend	0	unique-exact	exact	restored-providers/gh_irq_lend.ko	a035d407908912014f1ec49d85b181ced32cf105701ab4d785f1adfb24759a78	0
+gh_mem_notifier	0	unique-exact	exact	restored-providers/gh_mem_notifier.ko	2cfdf7f038df8fcf91ac83ef3db8e6127fb3a4d75b68b9176a841035115cca3e	0
+gh_msgq	0	unique-exact	exact	restored-providers/gh_msgq.ko	21987ece344c4a89869bc6e3d2d22ad3e3413644c00c4fcbf66c74aaec281d42	0
+gh_panic_notifier	1	unique-exact	exact	remaining-plan-v3/platform/gh_panic_notifier.ko	fc3c2b78fb88dae41dc5618d649beae29f4300ef7511d8bf5efc494b8f33118a	0
+gh_rm_booster	1	unique-exact	exact	remaining-plan-v3/platform/gh_rm_booster.ko	4c91970690807786f5c5264fbe578377f67174b05ff9c71d4639a2c8baba146d	0
+gh_rm_drv	0	unique-exact	exact	restored-providers/gh_rm_drv.ko	ded5694e54bc558c9b403b516d4188ac7ad4597a8977dfafc715c11874e6b393	0
+gh_rm_heap_manager	0	unique-exact	exact	restored-providers/gh_rm_heap_manager.ko	631d42130771d846653a554771e6b15929c1fe8d932184174ef2fed9721f7d24	0
+gh_tlmm_vm_mem_access	1	unique-exact	exact	remaining-plan-v3/platform/gh_tlmm_vm_mem_access.ko	2e6b85c020045ac29feaf1ca0cb206afade2d5a4e43416870daa91bf00362296	0
+gh_vcpu_mgr	1	unique-exact	exact	remaining-plan-v3/platform/gh_vcpu_mgr.ko	4c817faae5c8dab2888acdc03c90ad0aa3aa83333e36606b41487af8eb98c872	0
+gic_intr_routing	1	unique-exact	exact	remaining-plan-v3/platform/gic_intr_routing.ko	0489f63c1106c8a635c4dddc6b9ef26a6d97c1feb6f5663530b186841a49efcc	0
+glink_pkt	1	unique-exact	exact	remaining-plan-v3/platform/glink_pkt.ko	bdc3c4bcad73c034a6593ffd53b19340d331778b576db64bbfba81e040d51167	0
+glink_probe	1	unique-exact	exact	remaining-plan-v3/platform/glink_probe.ko	c5a18da965660f24fbaa5276784e8b7f74f93963df4761a15ef7c8b52f229369	0
+governor_gpubw_mon	0	missing	unselected			
+governor_msm_adreno_ro	0	missing	unselected			
+governor_msm_adreno_tz	0	missing	unselected			
+gpio_keys_nubia	1	unique-exact	exact	oem-reference/gpio_keys_nubia/gpio_keys_nubia.ko	d641108d3dda2ddd835e8eaf29f24de4863f6b4bec31162dbb0e7b0886f26ee6	0
+gpucc_canoe	0	missing	unselected			
+gunyah_trace	1	unique-exact	exact	remaining-plan-v3/platform/gunyah_trace.ko	200a1569884f9e73d16f9d730d43d7176e766e9b90ab32c6a60d91538919f062	0
+haptic_86938	1	pinned-prior-candidate	partial	followup-oem/haptic_86938/haptic_86938.ko	e1ed95d9a4920f3c73b0689ee8e924597d0d3959a8e724b549430fb98d6c043a	0
+hdcp_qseecom_dlkm	0	missing	unselected			
+heap_mem_ext_v01	1	unique-exact	exact	remaining-plan-v3/platform/heap_mem_ext_v01.ko	acb18e25c6488e7921d457f2549c43c7f9e539c6131fbeb43378847e8512bce4	0
+hung_task_enh	1	unique-exact	exact	remaining-plan-v3/platform/hung_task_enh.ko	050b174dd7bb76a8818181a65f1c0e69ce0b6431b1d6e8aa3c1834315b8c3865	0
+hvc_gunyah	1	unique-exact	exact	remaining-plan-v3/platform/hvc_gunyah.ko	65bef0cc2242a1dd777eceddbd31711017465f7b3f64970ab3c45d859b599f1a	0
+hwmon	0	missing	unselected			
+i2c_msm_geni	0	missing	unselected			
+i3c_master_msm_geni	0	missing	unselected			
+icc_bcm_voter	0	missing	unselected			
+icc_clk	0	unique-exact	exact	restored-providers/icc-clk.ko	adbd9df5d5fae5c23cf5314976116ffd43780c332bea706d1b4bda05a7da72ae	0
+icc_debug	0	missing	unselected			
+icc_rpmh	0	missing	unselected			
+ifas_inner	0	missing	unselected			
+iommu_logger	1	unique-exact	exact	remaining-plan-v3/platform/iommu-logger.ko	9c02666bcff83af555b326955c04304f8fee92e5a616098555eb61044a5a1fd9	0
+ipclite	0	missing	unselected			
+kmparam	1	pinned-prior-candidate	exact	followup-legacy/kmparam.ko	fce8499e14b24c1e3078e922b3ef4e5834b65e3da5e8af3cd16179c0371af896	0
+leds_qcom_flash	1	pinned-prior-candidate	exact	followup-flash/leds-qcom-flash.ko	c7c3a06a7b2747b54ad8e0f0d80dd3122e6f915b1e5b01b44a25f852c898096e	0
+leds_qcom_lpg	0	missing	unselected			
+leds_qpnp_vibrator_ldo	0	missing	unselected			
+ledtrig_pattern	1	unique-exact	exact	remaining-plan-v3/platform/ledtrig-pattern.ko	fc0eb701c9d59238d5aefafc3c09187e9598c26a09e31db520929d5414be2437	0
+llcc_qcom	0	missing	unselected			
+llcc_heuristics	1	unique-exact	exact	remaining-plan-v3/platform/llcc_heuristics.ko	c547f3fe76780cf573ba00819f0e3f81859cab466374f7d1f864d67ec67e86ab	0
+lmh_stats	0	missing	unselected			
+lt9611uxc	1	unique-exact	exact	remaining-plan-v3/platform/lt9611uxc.ko	b29a478d849dd021a70695b80277f1e861503c2993a67e427dba937898c7618e	0
+mac80211	1	unique-exact	exact	remaining-plan-v3/platform/mac80211.ko	100ccaf402f40cd948cf6af6effed549feafa93ba4e2376560c85a7cdca174eb	0
+mdt_loader	0	unique-exact	exact	restored-tail/mdt_loader.ko	9b32ab1cfad9d7bad1eb1c7511534dfe5ea604cbbde36897d19b3f86231b913c	0
+mem_hooks	1	unique-exact	exact	remaining-plan-v3/platform/mem-hooks.ko	3efa5b546d544f4eb24b0609e5eaee8b28acc3b239e6f74f719be03542daeb05	0
+mem_offline	1	unique-exact	exact	remaining-plan-v3/platform/mem-offline.ko	0d7470a8e037eaa41c7f3b8f60c2d8ef729693ef66ca752a0ca63038a665754c	0
+mem_prot	0	unique-exact	exact	restored-providers/mem-prot.ko	e4a33489038150a15f388386f9a28c3a96c3ed3f45db93aae9690c3f6db041b6	0
+mem_buf	1	unique-exact	exact	remaining-plan-v3/platform/mem_buf.ko	27cf01fa9c273704643de5a149301bec6c7ee9bb379f3f1864a2e66e5e72d6fe	0
+mem_buf_dev	0	unique-exact	exact	restored-providers/mem_buf_dev.ko	4addc78063afd26dcb1e9f8678855cd5436a9f6e22316918a938ca7578fd1927	0
+mem_buf_msgq	1	unique-exact	exact	remaining-plan-v3/platform/mem_buf_msgq.ko	82dc271c5ec362c7908dae4f30429cf656b91e3ff509e6fca814a44986572f25	0
+mem_object	0	unique-exact	exact	restored-transport/mem_object.ko	c75d1ab146663e9ed365e6ce8d072a547af785782cc8d543fe9ab8447772f593	0
+memlat	0	missing	unselected			
+memory_dump_v2	1	unique-exact	exact	remaining-plan-v3/platform/memory_dump_v2.ko	4fd436ae4f4dbdb04a17d41151ad61b2599a6a89a560103bf68526406b44df20	0
+mhi	1	unique-exact	exact	remaining-plan-v3/platform/mhi.ko	15e49d423a91cf876999785020c365ca99b5ac893df75cdc359ce06831c27095	0
+mhi_dev_satellite	1	unique-exact	exact	remaining-plan-v3/platform/mhi_dev_satellite.ko	4fc93412a178fddcb9074158faf84cc69109ed6a52ee6b6b117b1bb087fc0180	0
+mhi_dev_uci	1	unique-exact	exact	remaining-plan-v3/platform/mhi_dev_uci.ko	6ab892c844408f3dd12698ecdb741fb676d1c3654481169a2518bb21baa943fc	0
+microdump_collector	0	missing	unselected			
+minidump	0	unique-exact	exact	restored-providers/minidump.ko	3a3886d7094a78d1623f00b3481136b11c32a0e303265dd07da08a05fb6be926	0
+mpam	0	missing	unselected			
+mpam_msc	0	missing	unselected			
+mpam_msc_slc	0	missing	unselected			
+msm_mmrm	0	missing	unselected			
+msm_dma_iommu_mapping	0	unique-exact	exact	restored-providers/msm_dma_iommu_mapping.ko	68a10037e29b6740fe1fe0019df215d0f191601ab62ee32a332db08b1426827f	0
+msm_drm	0	missing	unselected			
+msm_ext_display	0	missing	unselected			
+msm_geni_serial	0	missing	unselected			
+msm_gpi	0	missing	unselected			
+msm_hfi_core	0	missing	unselected			
+msm_hw_fence	0	missing	unselected			
+msm_memshare	1	unique-exact	exact	remaining-plan-v3/platform/msm_memshare.ko	c5f98d809a1af0c3fa35feb33a9499ebad0112d4b44921fa3087113b7a8a70fe	0
+msm_performance	0	missing	unselected			
+msm_qmp	1	unique-exact	exact	remaining-plan-v3/platform/msm_qmp.ko	01579aaea9f88357ad5a8606c14e5c7a79709f5b35b94374d489f326dab66c58	0
+msm_sharedmem	1	unique-exact	exact	remaining-plan-v3/platform/msm_sharedmem.ko	95736359c600ca128d75153399478c71e6adc93527827ee863eca146bbd821a3	0
+msm_show_epoch	0	missing	unselected			
+msm_show_resume_irq	0	missing	unselected			
+msm_sysstats	0	missing	unselected			
+nb7vpq904m	1	unique-exact	exact	remaining-plan-v3/platform/nb7vpq904m.ko	a0c5a8230d39ce9c48bb385b7714bc78df16c87e668a3d0dc202961e42ac71a1	0
+nubia_hw_version	1	pinned-prior-candidate	exact	out/hardware.BmSpqHOc/nubia_hw_version.ko	e2ed09c2e44b4d29e4dea6c89f651d321f02b784eebb395da14f5dad4a5a8fc4	0
+nvmem_qcom_spmi_sdam	0	missing	unselected			
+nvmem_qfprom	0	missing	unselected			
+panel_event_notifier	0	unique-exact	exact	restored-panel/panel_event_notifier.ko	13350e983de53f2382a272b6f3227ea2d755e8b84238d9784dbc242d224c57ab	0
+pci_msm_drv	1	pinned-prior-candidate	partial	followup-pci/pci-msm-drv.ko	729aab7beff4d0545e371450f955e22d53e74f43cfac3f12adce9db5170ac108	0
+pcie_pdc	1	unique-exact	exact	remaining-plan-v3/platform/pcie-pdc.ko	ac572a8b16404be3144bfe20472e6c770697d220709f973383cfa81acc78d85a	0
+pdr_interface	0	unique-exact	exact	restored-bridge/pdr_interface.ko	32623eb5f953f1937398d1b05e46bbfd55f185a36bfee19b2b7d18838a9a461c	0
+phy_generic	0	missing	unselected			
+phy_msm_m31_eusb2	0	missing	unselected			
+phy_msm_ssusb_qmp	0	missing	unselected			
+phy_qcom_emu	0	missing	unselected			
+phy_qcom_eusb2_repeater	0	missing	unselected			
+phy_qcom_m31_eusb2	0	missing	unselected			
+phy_qcom_qmp_combo	0	missing	unselected			
+phy_qcom_ufs_qmp_v4_canoe	0	missing	unselected			
+phy_qcom_ufs_qrbtc_sdm845	0	missing	unselected			
+phy_qcom_ufs	0	unique-exact	exact	restored-tail/phy-qcom-ufs.ko	86fea3ee405ba9a0171d6556fc29f2d726798dc5d190d386a770f62f37081bee	0
+pinctrl_alor	0	missing	unselected			
+pinctrl_canoe	0	missing	unselected			
+pinctrl_chora	0	missing	unselected			
+pinctrl_msm	0	unique-partial	partial	restored-tail/pinctrl-msm.ko	3d8c090eed1fdf1010ec58840aa8fd8794091211cea85c85afd06624c7a9cf0a	0
+pinctrl_spmi_gpio	0	missing	unselected			
+pinctrl_spmi_mpp	0	missing	unselected			
+platform_mpam	0	missing	unselected			
+pm8941_pwrkey	1	pinned-prior-candidate	partial	abi-eight/pwrkey/pm8941-pwrkey.ko	2de4d5702bd8b382d12a66f7dff43cd396469f10f2cd9172a4de52b6be0d9c25	0
+pm_debug	1	pinned-prior-candidate	exact	out/final-nine.WHvZDnzR/pm/pm_debug.ko	05474eb35fd56e8164e9957094e9568f6aea277e2d8845a9f68d04ce7f72453d	0
+pmic_glink_debug	1	unique-exact	exact	remaining-plan-v3/platform/pmic-glink-debug.ko	62141ff96b1943b9ede0b901693318e05c4cf7e52951435f88eee93cd7e272aa	0
+pmic_pon_log	0	missing	unselected			
+proxy_consumer	0	unique-exact	exact	restored-providers/proxy-consumer.ko	39085a1278b7a7933d12472c3b1858c6317726aec7081d4529df62c3b7be3b3c	0
+qcom_amoled_regulator	0	missing	unselected			
+qcom_dcvs	0	missing	unselected			
+qcom_dload_mode	1	pinned-prior-candidate	partial	out/final-nine.WHvZDnzR/dload/qcom-dload-mode.ko	281158df386073bc50f2d352a04fad08c8c9e18d9ff4436cb807ce832444eb20	0
+qcom_i2c_pmic	0	missing	unselected			
+qcom_ipcc	0	missing	unselected			
+qcom_pdc	0	missing	unselected			
+qcom_pmic_ecid	0	missing	unselected			
+qcom_pmu_lib	0	missing	unselected			
+qcom_pon	0	missing	unselected			
+qcom_reboot_reason	0	missing	unselected			
+qcom_rng	0	missing	unselected			
+qcom_scm	0	unique-exact	exact	restored-providers/qcom-scm.ko	b7e5683eaa27563ad27d0149987a974fca9bb037165629de4f0aa261da507bcd	0
+qcom_spmi_adc5_gen3	0	missing	unselected			
+qcom_spmi_pmic	0	missing	unselected			
+qcom_spmi_temp_alarm	0	missing	unselected			
+qcom_vadc_common	0	missing	unselected			
+qcom_aoss	0	unique-exact	exact	restored-bridge/qcom_aoss.ko	b9bd40fd56d5c42a1693ad390ca3574dd33702c8086de0021b0b2f08991f0882	0
+qcom_cache_allocation	0	missing	unselected			
+qcom_cpu_vendor_hooks	1	unique-exact	exact	remaining-plan-v3/platform/qcom_cpu_vendor_hooks.ko	a15c5a6577c4f2110359c45964c914f251cac547aa66d4527f82a9b13eb7ecf7	0
+qcom_cpucp	0	missing	unselected			
+qcom_cpuss_sleep_stats_v4	0	missing	unselected			
+qcom_dma_heaps	0	unique-full-coverage	full-with-extras	restored-providers/qcom_dma_heaps.ko	b197d56c757e7fe96644b79be41c1b1a9444e34086995d7c579fb149c6d0abc6	0
+qcom_dynamic_ramoops	1	unique-exact	exact	remaining-plan-v3/platform/qcom_dynamic_ramoops.ko	6446596c7f8582f5f15b9d18bddc9c42842508749036e11c199a563461157f8b	0
+qcom_edac	1	unique-exact	exact	remaining-plan-v3/platform/qcom_edac.ko	d276c3aacbf7fa09c32e6673a53974197283d06555e2dd0234cfd0540eea1c2d	0
+qcom_fdcvs	0	missing	unselected			
+qcom_glink	0	unique-exact	exact	restored-providers/qcom_glink.ko	f31e87a3e5f93e7d7fbeb137b95ed5d7efeda6a379320207c989ade559621c0b	0
+qcom_glink_smem	0	unique-exact	exact	restored-providers/qcom_glink_smem.ko	2e434235c6fae82ebd772b0832f7eeab9f2647f8aaef002ca4d95a7c2c03e815	0
+qcom_glink_spss	1	unique-exact	exact	remaining-plan-v3/platform/qcom_glink_spss.ko	9cf7534556cae47099aa6ef6e661a57773d042a277d53e2016fac6eab8402334	0
+qcom_hwspinlock	0	missing	unselected			
+qcom_ice	1	unique-exact	exact	remaining-plan-v3/platform/qcom_ice.ko	2b20cb40f09a91aff0ce214214acafce45bb847109863117a723ad43a1a10f7a	0
+qcom_iommu_debug	1	unique-exact	exact	remaining-plan-v3/platform/qcom_iommu_debug.ko	070288cdf8e011a8a4afcb9d03c1997b561cea92a32cb728dc951b1eef85e96c	0
+qcom_iommu_util	0	unique-exact	exact	restored-bridge/qcom_iommu_util.ko	f4183292901a5fe4d3197a64570344e8489c68f3694b5d7cd8aee604e352a7d0	0
+qcom_ipc_logging	0	unique-exact	exact	restored-providers/qcom_ipc_logging.ko	34e9b09cc4e917a3fab3595611d6166a81b7d98cbdfe8f3d6665269e45ce6e98	0
+qcom_llcc_pmu	0	missing	unselected			
+qcom_logbuf_boot_log	1	unique-exact	exact	remaining-plan-v3/platform/qcom_logbuf_boot_log.ko	47e052f460a49d4292dbecbe03bab89786d15a001372b1a7fef6b4f4a973ea27	0
+qcom_logbuf_vendor_hooks	1	unique-exact	exact	remaining-plan-v3/platform/qcom_logbuf_vendor_hooks.ko	c279cf54e57ef60c044689cd3878fe8cd3da260b1db2ce6cf0920f4c93b8f88f	0
+qcom_lpm	0	missing	unselected			
+qcom_lpm_monitor	0	missing	unselected			
+qcom_pd_mapper	1	unique-exact	exact	remaining-plan-v3/platform/qcom_pd_mapper.ko	731f7f7338e4fe115c1c3178f7752de36456d752f3db43aafdca8c331b2bd192	0
+qcom_pdr_msg	0	unique-exact	exact	restored-bridge/qcom_pdr_msg.ko	1ab03af46f7e6b23003561f01f6d4caebab34b18bfd5ee099018000f21fed01f	0
+qcom_pil_info	0	missing	unselected			
+qcom_q6v5	0	explicit-exact-provider-pin	exact	integration/q6/qcom_q6v5.ko	108e21354c41877b299c89acbcf07e9936ec39c37f912da24796a344616ba41a	0
+qcom_q6v5_pas	0	missing	unselected			
+qcom_ramdump	0	missing	unselected			
+qcom_rpmh	0	missing	unselected			
+qcom_scmi_client	0	unique-exact	exact	restored-tail/qcom_scmi_client.ko	1cc288192a66b3ff631a35c076cf560768253bf6c677fd2e71afbd21849503c9	0
+qcom_scmi_vendor	1	unique-exact	exact	remaining-plan-v3/platform/qcom_scmi_vendor.ko	f7ce4d87420d7ac8b4229242163a1037d1a3ccded300cb9a4cb3601587edbdfc	0
+qcom_sdei	1	unique-exact	exact	remaining-plan-v3/platform/qcom_sdei.ko	e58ca90cccfe71d3bd5ed715d7653bb562948389cf3649ce8ca5d83f6f5ab67f	0
+qcom_smd	0	unique-exact	exact	restored-providers/qcom_smd.ko	6e5718f059b008597287cc0e3dab374b6dd784dc15505d8b330a4dbc1b543de0	0
+qcom_soc_wdt	1	unique-exact	exact	remaining-plan-v3/platform/qcom_soc_wdt.ko	b7bc720e29b8ae4258f227206e5187e81f5f5043f6c37ea3e320c1a8589ee5ef	0
+qcom_spss	1	unique-exact	exact	remaining-plan-v3/platform/qcom_spss.ko	41f1df576bf232515f454a66c4be276a92ca4e44f0ae14f774785734533488c2	0
+qcom_stats	0	unique-full-coverage	full-with-extras	restored-tail/qcom_stats.ko	418bdcfcb12dfe3c60aade05933aceb1686548a31374b051f65021a3e39cbcf9	0
+qcom_sysmon	0	unique-exact	exact	restored-tail/qcom_sysmon.ko	26097fa70281a7be222ca1b4f654e4de866289f68f8e74fc0efbcd81c5326551	0
+qcom_tsens	0	missing	unselected			
+qcom_tzmem	0	unique-exact	exact	restored-providers/qcom_tzmem.ko	29641b6df789610f39ecdb42e54118e0dac26089bc6f1ee4e4574a3aca96fc8a	0
+qcom_va_minidump	0	missing	unselected			
+qcom_voltage_adj	0	missing	unselected			
+qcom_wdt_core	1	pinned-prior-candidate	partial	remaining-plan-v3/platform/qcom_wdt_core.ko	af2f2fde467ecfdcc08e355d52b29676f8c5e39d7e3f9f68e7a004bf3f2832be	0
+qmi_helpers	0	unique-exact	exact	restored-bridge/qmi_helpers.ko	95914f79939099946a3b154478fea7dd35d22a31dcf288b59740b0500703af69	0
+qnoc_alor	0	missing	unselected			
+qnoc_canoe	0	missing	unselected			
+qnoc_qos	0	missing	unselected			
+qpace_drv	1	pinned-prior-candidate	exact	followup-qpace/qpace_drv.ko	e06ba7daa346c8fa7ba8b7195b13a387c216c1246f258bd08a57927aa012f9e0	0
+qptf	0	missing	unselected			
+qrtr_gunyah	1	pinned-prior-candidate	exact	next17/qrtr/qrtr-gunyah.ko	3919937b8a95b7817b398955867a6b54f0aafd271bf82ca7dc7d1208b71afde7	0
+qrtr_mhi	1	pinned-prior-candidate	exact	next17/qrtr/qrtr-mhi.ko	5e0cd65025a21e0c35213ee7ef2a13bd2d6c61d1b16667030f0e883e3465c20e	0
+qrtr_smd	1	pinned-prior-candidate	exact	next17/qrtr/qrtr-smd.ko	7266897d68d3c09a66af79bdec287d8f1937051ffcdda9eb9ee598254a6bd9ee	0
+qrtr	1	pinned-prior-candidate	full-with-extras	next17/qrtr/qrtr.ko	dd3a6e14f6c01f84ea6e5c3722f59bdfc0210bba428f17cca0fd3cc75041d423	0
+qsee_ipc_irq_bridge	1	unique-exact	exact	remaining-plan-v3/platform/qsee_ipc_irq_bridge.ko	15c981d61fdb5fcc2d47bccb00a7fd037eb2366c17a865695e7220b5dd0b4712	0
+qseecom_proxy	0	unique-exact	exact	restored-transport/qseecom_proxy.ko	01ef5c90d55af49461346d56e12213aea8b0cd3d3304d5c1684d4d416530c921	0
+qti_fixed_regulator	1	unique-exact	exact	remaining-plan-v3/platform/qti-fixed-regulator.ko	b3a850aa7355b1bf221b5fc3ad1ed2e938ed5c88e5c77aef472865ec55b97296	0
+qti_glink_adc	1	unique-exact	exact	remaining-plan-v3/platform/qti-glink-adc.ko	58ebe711bd94c720e5273443751cb45256248e625f4450e38f251f0f0a9e8ba2	0
+qti_ocp_notifier	0	missing	unselected			
+qti_regmap_debugfs	0	unique-partial	partial	restored-transport/qti-regmap-debugfs.ko	d354dcf293a31b40a3e49a03bc956b3b8e3c5ca98bddbe348c7fa5e4c418351a	0
+qti_amoled_ecm	0	missing	unselected			
+qti_battery_charger	1	pinned-prior-candidate	full-with-extras	next17/qti/qti_battery_charger.ko	0085d8d19139bd50809077e4ddc407c4ef7a89175eb972e5c802a30d6f718ec1	0
+qti_battery_debug	1	unique-exact	exact	remaining-plan-v3/platform/qti_battery_debug.ko	a7dad37276587947a5567f8ed7989ed7fa7eb1d161a9131d08f6442a339dbcad	0
+qti_btl	0	missing	unselected			
+qti_cpufreq_cdev	0	missing	unselected			
+qti_devfreq_cdev	0	missing	unselected			
+qti_dynamic_hw_trip	0	missing	unselected			
+qti_pmic_glink	0	unique-exact	exact	restored-bridge/qti_pmic_glink.ko	a4bf2343d3494d0927d57e1b31caba30465ab0386550d2c641d41ef44b276938	0
+qti_power_telemetry	0	missing	unselected			
+qti_ptd_share	0	missing	unselected			
+qti_qmi_cdev	0	missing	unselected			
+qti_qmi_sensor_v2	0	missing	unselected			
+qti_thermal_vendor_hooks	0	missing	unselected			
+qti_userspace_cdev	0	missing	unselected			
+rdbg	1	unique-exact	exact	remaining-plan-v3/platform/rdbg.ko	620c5df640f866abfc59470e02c61c7be8883a9df3f0e7cabd6bef1365996539	0
+reboot_mode	0	missing	unselected			
+redriver	0	unique-exact	exact	restored-tail/redriver.ko	fb7b2df4d7466304ecdffee665458dca06c10f88176b2c996db42e71f046309b	0
+repeater_qti_pmic_eusb2	0	unique-partial	partial	restored-usb/repeater-qti-pmic-eusb2.ko	30780eaba009d6e962a01ae15a91f67ff373276100f24e355d3682d3c5767068	0
+repeater	0	unique-exact	exact	restored-usb/repeater.ko	c8a9dadffa72cc2e87f4e3e6c5a5c4e7b5dd1480a89dc918723f36dd0f3aedb6	0
+rpmh_regulator	0	missing	unselected			
+rproc_qcom_common	0	unique-exact	exact	restored-bridge/rproc_qcom_common.ko	26c4aabff757fee43c8092dcb9b3a23356ea73166bff2973f6f4f894f67a98ed	0
+rtc_pm8xxx	0	missing	unselected			
+sched_walt	0	unique-partial	partial	restored-walt/sched-walt.ko	bfb84d2b102182bab76b416ceea08881666e1e49a701f55aa7e76a34639f57e6	0
+sdhci_msm	1	unique-exact	exact	remaining-plan-v3/platform/sdhci-msm.ko	b44dcb28ba8d320b0a17c56b84f288554df95e068a6b1baa79232dae8e358f4b	0
+secure_buffer	0	unique-exact	exact	restored-providers/secure_buffer.ko	149ee4fea9355e6f1250e4e9325b8e52f06c334380745ad9710f9a53b17afb0b	0
+sg	1	unique-exact	exact	remaining-plan-v3/platform/sg.ko	78ffa6691eac866cdb80b6d5f8746ee841a8f5801ac3bf135d7affec2ea92285	0
+si_core_module	0	unique-exact	exact	restored-transport/si_core_module.ko	c721a6215ff35a251b8cab74483a04f544dd0d33334a702bab1ef03b146c44ee	0
+slc_mpam	0	missing	unselected			
+slc_perfmon	0	missing	unselected			
+slim_qcom_ngd_ctrl	1	unique-exact	exact	remaining-plan-v3/platform/slim-qcom-ngd-ctrl.ko	ba3b599b8db9626724ba8560b0422d76be18bd895c1d22265312425d4eeb2b3a	0
+slimbus	1	unique-exact	exact	remaining-plan-v3/platform/slimbus.ko	a45715331f556f3a2b4b176c0dc7547ea0edfaf9324c5827bdf05167e3d99c4d	0
+smcinvoke_dlkm	0	unique-exact	exact	restored-transport/smcinvoke_dlkm.ko	7cbb955d0275a735ce335258ac77bc5fe4431099714fe5b9ebfaafa72c98d5ff	0
+smem	0	unique-exact	exact	restored-providers/smem.ko	beed1c16afeb7fd4faeced5583a2393270706fe418e64fb809dcb8c9b428f2ed	0
+smmu_proxy_dlkm	1	unique-exact	exact	remaining-plan-v3/secure/smmu_proxy_dlkm.ko	9ad017a3bc7edbf855313ec85b7b007b5d9c606868eaf5252dd02ca91c00c5b9	0
+smp2p	0	missing	unselected			
+smp2p_sleepstate	0	missing	unselected			
+snd_usb_audio_qmi	1	unique-exact	exact	remaining-plan-v3/platform/snd-usb-audio-qmi.ko	9b80b92d25e223faf15aa892ef356c84fdd37cc731419c75e00395f815b00cda	0
+soc_fan	0	missing	unselected			
+socinfo	0	unique-exact	exact	restored-walt/socinfo.ko	d32c6123f2b5119c380f84372b60642f6d9027f5be7c3c3169b53e47f5fa7e6a	0
+spi_msm_geni	0	missing	unselected			
+spmi_pmic_arb_debug	0	missing	unselected			
+spmi_pmic_arb	0	missing	unselected			
+sps_drv	1	unique-exact	exact	remaining-plan-v3/platform/sps_drv.ko	a279b1bbacb7e85be3ad7c6458305cc975a05b0b1e3dcf8e530d6f4ceedcfa3a	0
+st54jese	1	pinned-prior-candidate	exact	next17/st54/ese/st54jese.ko	495df054d6d273c1330891181d363a41d6923347b59730a2f420b70771864700	0
+st54jnfc	1	pinned-prior-candidate	full-with-extras	next17/st54/nfc/st54jnfc.ko	c1c086b718e5dce09aa4394b43278e20826a002d11c870948c6298709850229c	0
+stm_console	1	unique-exact	exact	remaining-plan-v3/platform/stm_console.ko	3c2e1432e41ecaf8eb30c38e6afa97ab8e9b7b65977eb11219ebbefb44fc8489	0
+stm_core	1	unique-exact	exact	remaining-plan-v3/platform/stm_core.ko	ceec66701b39d850af550285f1ebb6273798ca7d771cca455c53407da24b0fa4	0
+stm_ftrace	1	unique-exact	exact	remaining-plan-v3/platform/stm_ftrace.ko	42252b879ecedb358c9ff11eae8c9732fb62557dce092190c865663e8d262894	0
+stm_heartbeat	1	unique-exact	exact	remaining-plan-v3/platform/stm_heartbeat.ko	d1317fd19e7d79e06a8cd4214ef2da305779679ce8739bbfc52328fb87b858ee	0
+stm_p_ost	1	unique-exact	exact	remaining-plan-v3/platform/stm_p_ost.ko	9991a675e5bc2b5b7afe053c25acaabd52e0978336507d804e68c2819292c09d	0
+stub_regulator	0	missing	unselected			
+sync_fence	0	missing	unselected			
+synx_driver	0	missing	unselected			
+sys_pm_vx	1	unique-exact	exact	remaining-plan-v3/platform/sys_pm_vx.ko	c7bd70e76fbeba9006c563be88ffce39b60610ca7c98ad21d9617b0fbdddac6b	0
+sysmon_subsystem_stats	0	missing	unselected			
+tcsrcc_canoe	0	missing	unselected			
+thermal_config	0	missing	unselected			
+thermal_pause	0	missing	unselected			
+tmecom_intf_dlkm	1	unique-exact	exact	remaining-plan-v3/secure/tmecom-intf_dlkm.ko	adee2250824cbf5dfda2d575e2dc6a0ae7c06a7b3f3c393b6b42a8799f6d6bf5	0
+tz_log_dlkm	1	unique-exact	exact	remaining-plan-v3/secure/tz_log_dlkm.ko	a55aa0687a19a81b4780a06329c005a67318643419175ee8edeef8a3064a9636	0
+ucsi_qti_glink	1	unique-exact	exact	remaining-plan-v3/platform/ucsi_qti_glink.ko	cbcdecece379e24ade5a89538f516a04434c8f4cd9ba75ad1f50e067e23be943	0
+ufs_qcom	1	unique-exact	exact	remaining-plan-v3/platform/ufs-qcom.ko	d9d7efab1c8f029d3b0a692d9ee419967317098edc5cd7b2350be5217072e722	0
+ufshcd_crypto_qti	1	unique-exact	exact	remaining-plan-v3/platform/ufshcd-crypto-qti.ko	38bdcee00f16fa57cb494c6c6a40fb178b3da6406de64672e41cd6dc7ee060bd	0
+usb_f_ccid	1	unique-exact	exact	remaining-plan-v3/platform/usb_f_ccid.ko	73b6032a095012571152c2ed900b53c6e53d9066914dcadb64c2674423b2b222	0
+usb_f_cdev	1	unique-exact	exact	remaining-plan-v3/platform/usb_f_cdev.ko	e0875a99aa38ae2e8fcdcca520e3fe538ae0e26e4eb4bb737a7d68b378a2e1d6	0
+usb_f_gsi	1	unique-exact	exact	remaining-plan-v3/platform/usb_f_gsi.ko	c176ceb897cf142654591d09a1f8b78632dd094f2b705c7f731ede0f52b9a1d0	0
+usb_f_qdss	1	unique-exact	exact	remaining-plan-v3/platform/usb_f_qdss.ko	3addbfbe0cb6f2bbb99977ff14a617daf2fa2554c7bb91df6ae410a5869e6dc0	0
+videocc_canoe	0	missing	unselected			
+wcd_usbss_i2c	0	unique-exact	exact	restored-transport/wcd_usbss_i2c.ko	1111b416a533a190190becfdf45ceb20ce25f6dd97c4e27dd28c70e75b0934ca	0
+zlog_common	0	explicit-exact-provider-pin	exact	out/zlog.DIP6SLQ5/zlog_common.ko	6ded5d03186c3b94dac0db990a968f0a06ab7f0cd56bf65ea60f4b6db72dbeb9	0
+zlog_exception	0	explicit-exact-provider-pin	exact	out/zlog.DIP6SLQ5/zlog_exception.ko	a0368dfeb21097abf18689be0e6666d33ee62cf96f0e8fd42e9b4bfa2612915d	0
+zlog_test	1	pinned-prior-candidate	exact	followup-zlog-consumers/zlog_test/zlog_test.ko	3d9a6ffcfe6d6e1188789457fa2225fd37f3f217d17da5cf8c676bd02a885090	0
+zram	1	pinned-prior-candidate	exact	followup-zram/zram.ko	808311ca62f2fd5fe5c5e04f468440b72f7679c5d247f068dab16cc807bd341e	0
+zsmalloc	1	pinned-prior-candidate	exact	followup-zram/zsmalloc.ko	630a1750d5450a888768d0c0fff28b54695f3eab5796b489b89129a553355961	0
+zte_charger_policy	1	pinned-prior-candidate	full-with-extras	out/charging.J5A6OkE5/zte_charger_policy.ko	e33c0b4f8b4405a39b3bbce774555cc369a2c7d83ba3378e0b7bf6f6edb8812b	0
+zte_fingerprint	1	pinned-prior-candidate	exact	followup-zlog-consumers/zte_fingerprint/zte_fingerprint.ko	c435b3f572e9391fa9d86aab4a04cfe4440a0cc6c3b793e69a14e2c77f11c354	0
+zte_imem_info	1	unique-exact	exact	oem-reference/zte_imem_info/zte_imem_info.ko	20c9146d55c9e91c4ee9edcce4c47216c44ac1f70d20776ebb74a041be9532cf	0
+zte_ir	0	unique-exact	exact	out/ir/zte_ir.ko	f873149fd3fa308db479febfaea2e284f28ac00e0883a6083dee15bb7fc99812	0
+zte_led	1	pinned-prior-candidate	exact	followup-zlog-consumers/zte_led/zte_led.ko	640cbfafa64c8d51b0cd193fd46e1565c2a1eed9c71c01cea4a72db989fd2d6f	0
+zte_misc	1	pinned-prior-candidate	full-with-extras	out/charging.J5A6OkE5/zte_misc.ko	ded26107163e672f89834abb409f1509c1270c29030492305eef42d797e61904	0
+zte_power_supply	1	pinned-prior-candidate	full-with-extras	out/charging.J5A6OkE5/zte_power_supply.ko	d64a2bd9d3184c36c13c52db22d81aaf4b520cf3d878dfeb928ddbefee5c90eb	0
+zte_ramdisk_reboot	1	pinned-prior-candidate	partial	abi-three/ramdisk/zte_ramdisk_reboot.ko	e919d2614ced7af00cc973bb2b4f1a67b177c61f6dd36edd7c67d012f79d6af3	0
+zte_reboot_ext	1	unique-exact	exact	oem-reference/zte_reboot_ext/zte_reboot_ext.ko	feca242cda450df9c0a55a78c6a689577cc5ad51589fb28aaaa52b78c4835e01	0
+zte_sensor_sensitivity	1	unique-exact	exact	oem-reference/zte_sensor_sensitivity/zte_sensor_sensitivity.ko	b729fe0391edc471b2f14c0537a1d57d7cf311b9151561bfa97e341a0d353246	0
+zte_stats_info	1	unique-exact	exact	oem-reference/zte_stats_info/zte_stats_info.ko	0a330642fec49344a0f36340af5ecfb8c8751c0c0acc9814b6fc7b6e19c7de3b	0
+zte_tpd	1	pinned-prior-candidate	partial	out/last-eight.krCjSPFZ/tpd/zte_tpd.ko	b06dc234efd2d1b7d1d0a8a7db2d812eec04c6c5927edd468302c2b7314e0b44	0
