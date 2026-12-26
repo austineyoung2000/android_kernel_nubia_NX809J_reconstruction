@@ -14,6 +14,8 @@ rev=d0285f465f51504f74cdda503ceb405bbb389b95
 power=$(mktemp -d "$out/power.XXXXXXXX")
 echo "Power: $power"
 git -C "$src" archive "$rev" drivers/soc/qcom include | tar -x -C "$power"
+echo "Stock ADSP PAS initialization failure after retry triggers panic. Link test only." >&2
+git -C "$power" apply --no-index "$root/nx809j/qcom/power/mdt-adsp.patch"
 mkdir "$power/overlay"
 (cd "$power/include" && cp --parents dt-bindings/soc/qcom,rpmh-rsc.h soc/qcom/{cmd-db,rpmh}.h linux/soc/qcom/mdt_loader.h ../overlay/)
 cp "$root/nx809j/qcom/power/Kbuild" "$power/"
@@ -21,8 +23,14 @@ make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWAR
     M="$power" KBUILD_EXTRA_SYMBOLS="$obj/providers/Module.symvers" -j"${JOBS:-8}" modules
 perf=$(mktemp -d "$out/perf.XXXXXXXX")
 echo "Performance: $perf"
-echo "Experimental WALT and MDT loader differ from the reference. Do not load." >&2
-git -C "$src" archive "$rev" kernel/sched/walt drivers/soc/qcom/{dcvs,socinfo.c,msm_performance.c} \
+echo "Experimental WALT differs from the reference. Do not load." >&2
+walt=${NX_WALT_REPO:-$out/qcom-cache/walt.git}
+wrev=425660c4af5603a8f96844836b6355dc1aef1bc1
+if [[ -z ${NX_WALT_REPO:-} ]] && ! git -C "$walt" cat-file -e "$wrev^{commit}" 2>/dev/null; then
+    git init --bare -q "$walt"
+    git -C "$walt" fetch --no-tags --depth=1 https://github.com/LineageOS/android_kernel_qcom_sm8850.git "$wrev"
+fi
+git -C "$walt" archive "$wrev" kernel/sched/walt drivers/soc/qcom/{dcvs,socinfo.c,msm_performance.c} \
     drivers/perf/qcom_llcc_pmu.c include | tar -x -C "$perf"
 cp "$root/nx809j/qcom/perf/Kbuild" "$perf/"
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \

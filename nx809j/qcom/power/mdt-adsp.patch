@@ -1,0 +1,20 @@
+--- a/drivers/soc/qcom/mdt_loader.c
++++ b/drivers/soc/qcom/mdt_loader.c
+@@ -249,10 +249,17 @@
+ 
+ 	ret = qcom_scm_pas_init_image(pas_id, metadata, metadata_len, ctx,
+ 				      (dma_phys_below_32b) ? dev : NULL);
++	if (ret && strstr(fw_name, "adsp")) {
++		dev_err(dev, "error %d initializing firmware %s, try again\n", ret, fw_name);
++		ret = qcom_scm_pas_init_image(pas_id, metadata, metadata_len, ctx,
++					      dma_phys_below_32b ? dev : NULL);
++	}
+ 	kfree(metadata);
+ 	if (ret) {
+ 		/* Invalid firmware metadata */
+ 		dev_err(dev, "error %d initializing firmware %s\n", ret, fw_name);
++		if (strstr(fw_name, "adsp"))
++			panic("initializing firmware %s failed\n", fw_name);
+ 		goto out;
+ 	}
+ 
