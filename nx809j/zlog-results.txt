@@ -1,0 +1,30 @@
+zlog_exception.ko imports matching 28 stock 28 trial 28
+zlog_exception.ko exports matching 1 stock 1 trial 1
+Selected metadata matches True executable sections match True
+Different function bytes []
+zlog_common.ko imports matching 32 stock 32 trial 32
+zlog_common.ko exports matching 5 stock 5 trial 5
+Selected metadata matches True executable sections match False
+Different function bytes ['zlog_register_client']
+qcom_sysmon.ko imports matching 50 stock 50 trial 50
+qcom_sysmon.ko exports matching 4 stock 4 trial 4
+Selected metadata matches True executable sections match True
+Different function bytes []
+qcom_pil_info.ko imports matching 17 stock 17 trial 17
+qcom_pil_info.ko exports matching 2 stock 2 trial 2
+Selected metadata matches True executable sections match True
+Different function bytes []
+qcom_ramdump.ko imports matching 35 stock 35 trial 35
+qcom_ramdump.ko exports matching 6 stock 6 trial 6
+Selected metadata matches True executable sections match True
+Different function bytes []
+zte_led.ko ZLOG versions 3 of 3 combined coverage 62 of 62
+Unresolved []
+qcom_q6v5.ko ZLOG versions 3 of 3 combined coverage 47 of 47
+Unresolved []
+qcom_q6v5.ko source imports matching 43 of 47
+Absent ['strstr', 'zlog_client_notify', 'zlog_client_record', 'zlog_register_client'] extra [] changed []
+qcom_q6v5.ko source exports matching 11 of 13
+Absent ['get_ss_panic_buf_byte', 'set_ss_panic_buf_byte'] extra [] changed []
+qcom_q6v5_pas.ko before Q6V5 131 after 142 of 142
+Unresolved []
