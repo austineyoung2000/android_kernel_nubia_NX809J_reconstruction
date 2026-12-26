@@ -72,6 +72,7 @@ static struct kobject mock_obj;
 #define sysfs_create_group(o,g) ((void)(g), fail == 2)
 #include "test-tasks.h"
 #include "nbia_sysfs.h"
+#include "test-persistence.h"
 
 static void check(struct kobj_attribute *a, const char *input, const char *expected, bool ok)
 {
@@ -101,6 +102,7 @@ static void task_tests(void)
 {
 	struct kobj_attribute *a = &sched_affinity_ctrl, *p = &sched_prio_adjusted_info;
 	struct kobj_attribute *c = &sched_class_persisted;
+	cpumask_t user = 7;
 	struct task_struct child = { .pid = 24, .tgid = 21, .policy = SCHED_FIFO };
 	const char *empty = "[0, 0] [0, 0] [0, 0] [0, 0]\n\n";
 	const char *first = "[23, 3] [0, 0] [0, 0] [0, 0]\n\n";
@@ -132,6 +134,19 @@ static void task_tests(void)
 	check(a, "0@0", empty, true);
 	assert(creator.cpus_mask == 8);
 	creator.cpus_mask = allowed_mask = 255;
+	creator.user_cpus_ptr = &user;
+	check(a, "23@8", empty, false);
+	assert(a->store(&mock_obj, a, "23@3", 4) == 4);
+	user = 11;
+	check(a, "0@23", empty, true);
+	assert(creator.cpus_mask == 3);
+	creator.cpus_mask = 255;
+	assert(a->store(&mock_obj, a, "23@15", 5) == 5);
+	assert(creator.cpus_mask == 11);
+	creator.user_cpus_ptr = NULL;
+	check(a, "0@23", empty, true);
+	assert(creator.cpus_mask == 11);
+	creator.cpus_mask = 255;
 	check(p, NULL, none, true);
 	check(p, "21@23@1@125@7", none, false);
 	check(p, "21@23@0@100@7", none, false);
@@ -153,6 +168,15 @@ static void task_tests(void)
 	nbia_new_task(&child);
 	assert(!pending);
 	queue_error = 0;
+	nbia_new_task(&child);
+	child.policy = SCHED_RR;
+	run_child(&child);
+	assert(!calls && child.policy == SCHED_RR);
+	nbia_new_task(&child);
+	child.rt_priority++;
+	run_child(&child);
+	assert(!calls && child.policy == SCHED_RR);
+	child.policy = SCHED_FIFO;
 	nbia_new_task(&child);
 	check(p, "0@23@0@0@0", none, true);
 	run_child(&child);
@@ -196,6 +220,7 @@ static void task_tests(void)
 	check(c, "21@1@Render:1:100", "scp_data:21.2\n\n", false);
 	check(c, "21@1@Render:3:1", "scp_data:21.2\n\n", false);
 	check(c, "21@1@ABCDEFGHIJKLMNOP:1:2", "scp_data:21.2\n\n", false);
+	persistence_tests();
 	assert(nbia_class_match(&nbia_classes, 21, "Render", 100, 69, 33, 32)->prio == 8);
 	assert(!nbia_class_match(&nbia_classes, 21, "Render", 100, 68, 33, 32));
 	assert(!nbia_class_match(&nbia_classes, 21, "Render", 100, 69, 32, 32));

@@ -9,7 +9,8 @@
 struct nbia_bound {
 	int tid, mask;
 	u64 born;
-	cpumask_t original, applied;
+	cpumask_t original, applied, user;
+	bool has_user;
 };
 
 struct nbia_record {
@@ -36,20 +37,32 @@ static struct task_struct *nbia_get_task(int tid)
 	return p;
 }
 
-static void nbia_mask_snapshot(struct task_struct *p, cpumask_t *mask)
+static void nbia_mask_snapshot(struct task_struct *p, struct nbia_bound *snap)
 {
 	unsigned long flags;
 
 	raw_spin_lock_irqsave(&p->pi_lock, flags);
-	cpumask_copy(mask, &p->cpus_mask);
+	cpumask_copy(&snap->original, &p->cpus_mask);
+	snap->has_user = !!p->user_cpus_ptr;
+	if (snap->has_user)
+		cpumask_copy(&snap->user, p->user_cpus_ptr);
 	raw_spin_unlock_irqrestore(&p->pi_lock, flags);
+}
+
+/* A new user request can leave the effective cpuset intersection unchanged. */
+static bool nbia_owns_mask(const struct nbia_bound *snap, const struct nbia_bound *b)
+{
+	return snap->has_user == b->has_user &&
+	       (!snap->has_user || cpumask_equal(&snap->user, &b->user)) &&
+	       cpumask_equal(&snap->original, &b->applied);
 }
 
 /* Never set the early-hook skip flag. A later authorized user mask wins. */
 static int nbia_unbind(struct nbia_bound *b)
 {
 	struct task_struct *p;
-	cpumask_t seen, allowed;
+	struct nbia_bound seen = {};
+	cpumask_t allowed;
 	int ret = 0;
 
 	if (!b->tid)
@@ -59,8 +72,10 @@ static int nbia_unbind(struct nbia_bound *b)
 		if (p->start_boottime == b->born &&
 		    !(READ_ONCE(p->flags) & (PF_EXITING | PF_NO_SETAFFINITY | PF_KTHREAD))) {
 			nbia_mask_snapshot(p, &seen);
-			if (cpumask_equal(&seen, &b->applied)) {
+			if (nbia_owns_mask(&seen, b)) {
 				cpuset_cpus_allowed(p, &allowed);
+				if (seen.has_user)
+					cpumask_and(&allowed, &allowed, &seen.user);
 				if (cpumask_and(&allowed, &allowed, &b->original))
 					ret = set_cpus_allowed_ptr(p, &allowed);
 				else
@@ -108,11 +123,13 @@ static int nbia_set_binding(char *text)
 			break;
 	adding = i == NBIA_SLOTS;
 	slot = &nbia_bindings[adding ? nbia_next_binding : i];
-	nbia_mask_snapshot(p, &next.original);
+	nbia_mask_snapshot(p, &next);
 	if (!adding && next.born == slot->born &&
-	    cpumask_equal(&next.original, &slot->applied))
+	    nbia_owns_mask(&next, slot))
 		cpumask_copy(&next.original, &slot->original);
 	cpuset_cpus_allowed(p, &allowed);
+	if (next.has_user)
+		cpumask_and(&allowed, &allowed, &next.user);
 	cpumask_clear(&desired);
 	for (cpu = 0; cpu < 8 && cpu < nr_cpu_ids; cpu++)
 		if ((next.mask & BIT(cpu)) && cpumask_test_cpu(cpu, &allowed) &&
@@ -189,6 +206,7 @@ static int nbia_set_priority(char *text)
 struct nbia_restore {
 	struct callback_head cb;
 	int nice, slot;
+	unsigned int policy, rt_priority;
 	u64 generation;
 };
 
@@ -209,7 +227,8 @@ static void nbia_restore_child(struct callback_head *cb)
 		 nbia_records[work->slot].rule.pid == current->tgid;
 	raw_spin_unlock_irqrestore(&nbia_record_lock, flags);
 	if (active && !(current->flags & (PF_EXITING | PF_KTHREAD)) &&
-	    (current->policy == SCHED_FIFO || current->policy == SCHED_RR) &&
+	    READ_ONCE(current->policy) == work->policy &&
+	    READ_ONCE(current->rt_priority) == work->rt_priority &&
 	    __kuid_val(task_uid(current)) >= 10000) {
 		if (current->sched_reset_on_fork)
 			attr.sched_flags = SCHED_FLAG_RESET_ON_FORK;
@@ -250,6 +269,8 @@ static void nbia_new_task(struct task_struct *child)
 	work->slot = i;
 	work->generation = generation;
 	work->nice = nice;
+	work->policy = policy;
+	work->rt_priority = READ_ONCE(child->rt_priority);
 	init_task_work(&work->cb, nbia_restore_child);
 	if (task_work_add(child, &work->cb, TWA_RESUME))
 		kfree(work);

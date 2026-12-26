@@ -5,7 +5,8 @@ typedef unsigned int cpumask_t;
 struct task_struct {
 	int pid, tgid, flags, policy, pi_lock, sched_reset_on_fork;
 	u64 start_boottime;
-	cpumask_t cpus_mask;
+	cpumask_t cpus_mask, *user_cpus_ptr;
+	unsigned int rt_priority;
 };
 struct callback_head { void (*func)(struct callback_head *); };
 struct sched_attr { int size, sched_policy, sched_nice, sched_flags; };
