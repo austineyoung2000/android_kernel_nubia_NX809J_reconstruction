@@ -33,3 +33,5 @@ python3 nx809j/check-telemetry.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symve
 Host tests use extracted C callbacks with GCC undefined behavior sanitization and mocked services. They cover trip write errors, battery threshold validation and failure ordering, abort handling around ten samples, all 256 voltage index bytes, profile timing, both timer clock rates for all 65,536 timer values at a count of four, and synthetic node names from 0 to 255 bytes. Name tests use aligned buffers and do not establish shared-memory behavior on the device.
 
 A failed QMP send still returns the write count. The requested profile index changes while the last successfully sent index stays unchanged. A successful sysfs write alone cannot confirm the firmware applied a profile. No firmware messages were sent and no device modules were loaded.
+
+Continue with [memory partitioning and cache allocation](MPAM.md).

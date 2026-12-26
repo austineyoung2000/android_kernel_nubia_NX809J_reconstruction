@@ -1,0 +1,14 @@
+mpam.ko matching imports 14 exports 10 executable sections 3 of 3
+Matching data relocations 9 resolved .text differences []
+cpu_mpam.ko matching imports 46 exports 0 executable sections 3 of 3
+Matching data relocations 45 resolved .text differences []
+mpam_msc.ko matching imports 8 exports 15 executable sections 2 of 3
+Matching data relocations 6 resolved .text differences ['msc_system_mon_alloc_info']
+mpam_msc_slc.ko matching imports 31 exports 0 executable sections 3 of 3
+Matching data relocations 12 resolved .text differences []
+platform_mpam.ko matching imports 34 exports 1 executable sections 3 of 3
+Matching data relocations 25 resolved .text differences []
+slc_mpam.ko matching imports 35 exports 0 executable sections 3 of 3
+Matching data relocations 33 resolved .text differences []
+qcom_cache_allocation.ko matching imports 48 exports 0 executable sections 3 of 3
+Matching data relocations 105 resolved .text differences []

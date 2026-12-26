@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/include -I$(PERF_STAGE)/include -I$(src)/drivers/soc/qcom
+ccflags-y += -DCONFIG_QTI_SCMI_VENDOR_PROTOCOL_MODULE=1 -DCONFIG_QTI_QCOM_SCMI_CLIENT_MODULE=1
+ccflags-y += -DCONFIG_SCHED_WALT_MODULE=1 -DCONFIG_SCHED_WALT_NR_CPUS=8
+ccflags-y += -DCONFIG_QTI_MPAM_MODULE=1 -DCONFIG_QTI_MPAM_MSC_MODULE=1
+obj-m += mpam.o cpu_mpam.o mpam_msc.o mpam_msc_slc.o platform_mpam.o slc_mpam.o qcom_cache_allocation.o
+mpam-y := drivers/soc/qcom/mpam/mpam.o drivers/soc/qcom/mpam/mpam_rpmsg.o
+cpu_mpam-y := drivers/soc/qcom/mpam/cpu_mpam.o
+mpam_msc-y := drivers/soc/qcom/mpam/mpam_msc.o
+mpam_msc_slc-y := drivers/soc/qcom/mpam/mpam_msc_slc.o
+platform_mpam-y := drivers/soc/qcom/mpam/platform_mpam.o
+slc_mpam-y := drivers/soc/qcom/mpam/slc_mpam.o
+qcom_cache_allocation-y := drivers/soc/qcom/qcom_cache_allocation.o
