@@ -1,0 +1,182 @@
+--- a/drivers/pinctrl/qcom/canoe-gpio.h
++++ b/drivers/pinctrl/qcom/canoe-gpio.h
+@@ -93,7 +93,170 @@
+ 	spin_unlock(&canoe_dump_lock);
+ 	return 0;
+ }
+-DEFINE_SHOW_ATTRIBUTE(canoe_live);
++/* A real seq iterator: seq_release must pair with seq_open, not single_open. */
++static void *canoe_live_start(struct seq_file *s, loff_t *pos)
++{
++	return *pos == 0 ? SEQ_START_TOKEN : NULL;
++}
++
++static void *canoe_live_next(struct seq_file *s, void *v, loff_t *pos)
++{
++	++*pos;
++	return NULL;
++}
++
++static void canoe_live_stop(struct seq_file *s, void *v) { }
++
++static const struct seq_operations canoe_live_ops = {
++	.start = canoe_live_start,
++	.next = canoe_live_next,
++	.stop = canoe_live_stop,
++	.show = canoe_live_show,
++};
++
++static int canoe_live_open(struct inode *inode, struct file *file)
++{
++	return seq_open(file, &canoe_live_ops);
++}
++
++static const struct file_operations canoe_live_fops = {
++	.owner = THIS_MODULE,
++	.open = canoe_live_open,
++	.read = seq_read,
++	.llseek = seq_lseek,
++	.release = seq_release,
++};
++
++/* Older Nubia OEM source and reference binary agree on these eight fields.
++ * Expose observation only: never let debugfs override live pin ownership.
++ */
++enum canoe_gpio_field {
++	CANOE_DIRECTION, CANOE_LEVEL, CANOE_DRIVE, CANOE_FUNC, CANOE_PULL,
++	CANOE_INT_ENABLE, CANOE_INT_OWNER, CANOE_INT_DECT,
++};
++
++static bool canoe_pin_valid(struct msm_pinctrl *p, unsigned long i)
++{
++	return i >= 4 && !(i >= 36 && i <= 43) && i != 74 &&
++		i < p->chip.ngpio && i < p->soc->ngroups &&
++		gpiochip_line_is_valid(&p->chip, i);
++}
++
++static int canoe_pin_get(void *data, u64 *value, enum canoe_gpio_field field)
++{
++	unsigned long i = (unsigned long)data;
++	struct msm_pinctrl *p;
++	const struct msm_pingroup *g;
++	u32 ctl, io;
++	int ret = -ENODEV;
++
++	spin_lock(&canoe_dump_lock);
++	p = canoe_ctl;
++	if (!p || !canoe_pin_valid(p, i))
++		goto out;
++	g = &p->soc->groups[i];
++	/* Sentinel bit 31 denotes an absent field in Qualcomm groups. */
++	ret = -EOPNOTSUPP;
++	switch (field) {
++	case CANOE_DIRECTION:
++		if (g->oe_bit == 31)
++			goto out;
++		*value = (msm_readl_ctl(p, g) >> g->oe_bit) & 1;
++		break;
++	case CANOE_LEVEL:
++		if (g->oe_bit == 31 || g->in_bit == 31 || g->out_bit == 31)
++			goto out;
++		ctl = msm_readl_ctl(p, g);
++		io = msm_readl_io(p, g);
++		*value = (io >> ((ctl & BIT(g->oe_bit)) ? g->out_bit : g->in_bit)) & 1;
++		break;
++	case CANOE_DRIVE:
++		if (g->drv_bit > 29)
++			goto out;
++		*value = (msm_readl_ctl(p, g) >> g->drv_bit) & 7;
++		break;
++	case CANOE_FUNC:
++		if (g->mux_bit > 29)
++			goto out;
++		*value = (msm_readl_ctl(p, g) >> g->mux_bit) & 7;
++		break;
++	case CANOE_PULL:
++		if (g->pull_bit > 30)
++			goto out;
++		*value = (msm_readl_ctl(p, g) >> g->pull_bit) & 3;
++		if (p->soc->pull_no_keeper && *value == 2)
++			*value = 3;
++		break;
++	case CANOE_INT_ENABLE:
++		if (g->intr_enable_bit == 31)
++			goto out;
++		*value = (msm_readl_intr_cfg(p, g) >> g->intr_enable_bit) & 1;
++		break;
++	case CANOE_INT_OWNER:
++		*value = 123; /* OEM OWNER_NOT_DEFINE sentinel. */
++		break;
++	case CANOE_INT_DECT:
++		if (g->intr_detection_bit > 30 || !g->intr_detection_width)
++			goto out;
++		*value = (msm_readl_intr_cfg(p, g) >> g->intr_detection_bit) & 3;
++		break;
++	default:
++		goto out;
++	}
++	ret = 0;
++out:
++	spin_unlock(&canoe_dump_lock);
++	return ret;
++}
++
++#define CANOE_PIN_ATTR(name, field) \
++static int name##_get(void *data, u64 *value) \
++{ \
++	return canoe_pin_get(data, value, field); \
++} \
++DEFINE_SIMPLE_ATTRIBUTE(name##_fops, name##_get, NULL, "%llu\n")
++
++CANOE_PIN_ATTR(gpio_direction, CANOE_DIRECTION);
++CANOE_PIN_ATTR(gpio_level, CANOE_LEVEL);
++CANOE_PIN_ATTR(gpio_drv, CANOE_DRIVE);
++CANOE_PIN_ATTR(gpio_func, CANOE_FUNC);
++CANOE_PIN_ATTR(gpio_pull, CANOE_PULL);
++CANOE_PIN_ATTR(gpio_int_enable, CANOE_INT_ENABLE);
++CANOE_PIN_ATTR(gpio_int_owner, CANOE_INT_OWNER);
++CANOE_PIN_ATTR(gpio_int_dect, CANOE_INT_DECT);
++
++static void canoe_pin_debugfs(struct msm_pinctrl *p)
++{
++	unsigned int i;
++	char name[16];
++	struct dentry *dir;
++	static const struct {
++		const char *name;
++		const struct file_operations *fops;
++	} attrs[] = {
++		{ "direction", &gpio_direction_fops },
++		{ "level", &gpio_level_fops },
++		{ "drv_strength", &gpio_drv_fops },
++		{ "func_sel", &gpio_func_fops },
++		{ "pull", &gpio_pull_fops },
++		{ "int_enable", &gpio_int_enable_fops },
++		{ "int_owner", &gpio_int_owner_fops },
++		{ "int_dect_type", &gpio_int_dect_fops },
++	};
++	unsigned int a;
++
++	for (i = 0; i < p->chip.ngpio; i++) {
++		if (!canoe_pin_valid(p, i))
++			continue;
++		snprintf(name, sizeof(name), "%u", i);
++		dir = debugfs_create_dir(name, canoe_debugfs);
++		if (IS_ERR_OR_NULL(dir))
++			continue;
++		for (a = 0; a < ARRAY_SIZE(attrs); a++)
++			debugfs_create_file(attrs[a].name, 0444, dir,
++					    (void *)(unsigned long)i, attrs[a].fops);
++	}
++}
+ 
+ static int canoe_sleep_show(struct seq_file *s, void *unused)
+ {
+@@ -116,6 +279,7 @@
+ 	if (!IS_ERR_OR_NULL(canoe_debugfs)) {
+ 		debugfs_create_file("dump_gpios", 0444, canoe_debugfs, NULL, &canoe_live_fops);
+ 		debugfs_create_file("dump_sleep_gpios", 0444, canoe_debugfs, NULL, &canoe_sleep_fops);
++		canoe_pin_debugfs(pctrl);
+ 	}
+ out:
+ 	mutex_unlock(&canoe_lifecycle);

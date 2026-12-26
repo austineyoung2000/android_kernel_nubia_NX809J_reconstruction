@@ -1,0 +1,112 @@
+{
+  "stock_modules": 335,
+  "scope_133": 133,
+  "scope_selected": 133,
+  "candidate_available": 335,
+  "selected": 335,
+  "selection_counts": {
+    "pinned-prior-candidate": 334,
+    "explicit-abi-improvement": 1
+  },
+  "selected_abi_grades": {
+    "exact": 313,
+    "partial": 12,
+    "full-with-extras": 10
+  },
+  "common_providers": 2,
+  "unsigned_selected": 335,
+  "candidate_issues": 0,
+  "candidate_issue_modules": 0,
+  "reference_on_local_core_issues": 0,
+  "hypothetical_exact_plus_reference_issues": 0,
+  "static_no_unresolved_edge": 306,
+  "static_stock_candidates_no_unresolved_edge": 304,
+  "static_cycle_or_dependents": [],
+  "softdep_issues": 1,
+  "softdep_cycle_or_dependents": [],
+  "softdep_clean_stock_candidates": 304,
+  "boot": [
+    {
+      "mode": "normal",
+      "explicit_entries": 113,
+      "unique_explicit": 112,
+      "closure": 112,
+      "stock_missing": [],
+      "repeated_entries": 1,
+      "blocked_explicit": [],
+      "ordering_inversions": 715,
+      "topological_count": 112,
+      "cycle_or_dependent": [],
+      "candidate_selected_in_closure": 112,
+      "unselected_in_closure": [],
+      "static_clean_in_closure": 103,
+      "softdep_clean_in_closure": 103,
+      "held_in_closure": [
+        "cpucp_fast",
+        "qcom_dload_mode",
+        "qcom_soc_wdt",
+        "qcom_spmi_pmic",
+        "qcom_wdt_core",
+        "qti_regmap_debugfs",
+        "sched_walt",
+        "ufs_qcom",
+        "zte_ramdisk_reboot"
+      ]
+    },
+    {
+      "mode": "recovery",
+      "explicit_entries": 338,
+      "unique_explicit": 329,
+      "closure": 331,
+      "stock_missing": [
+        "phy_msm_snps_hs"
+      ],
+      "repeated_entries": 9,
+      "blocked_explicit": [],
+      "ordering_inversions": 891,
+      "topological_count": 331,
+      "cycle_or_dependent": [],
+      "candidate_selected_in_closure": 330,
+      "unselected_in_closure": [
+        "phy_msm_snps_hs"
+      ],
+      "static_clean_in_closure": 299,
+      "softdep_clean_in_closure": 299,
+      "held_in_closure": [
+        "awp1921",
+        "bwmon",
+        "coresight_tmc",
+        "cpucp_fast",
+        "dwc3_msm",
+        "haptic_86938",
+        "mhi",
+        "mhi_dev_satellite",
+        "mhi_dev_uci",
+        "msm_drm",
+        "msm_performance",
+        "pci_msm_drv",
+        "phy_msm_snps_hs",
+        "pm8941_pwrkey",
+        "qcom_dload_mode",
+        "qcom_i2c_pmic",
+        "qcom_lpm",
+        "qcom_soc_wdt",
+        "qcom_spmi_pmic",
+        "qcom_wdt_core",
+        "qrtr_mhi",
+        "qti_regmap_debugfs",
+        "repeater_qti_pmic_eusb2",
+        "sched_walt",
+        "soc_fan",
+        "thermal_pause",
+        "ufs_qcom",
+        "usb_f_gsi",
+        "usb_f_qdss",
+        "wcd_usbss_i2c",
+        "zte_ramdisk_reboot",
+        "zte_tpd"
+      ]
+    }
+  ],
+  "note": "Offline planning only. Not a load list, not Global certification, not hardware/boot validation."
+}
