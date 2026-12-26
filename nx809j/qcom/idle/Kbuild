@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/include -I$(PERF_STAGE)/include -I$(src)/drivers/soc/qcom
+ccflags-y += -DCONFIG_QTI_SCMI_VENDOR_PROTOCOL_MODULE=1 -DCONFIG_QTI_QCOM_SCMI_CLIENT_MODULE=1
+ccflags-y += -DCONFIG_SCHED_WALT_MODULE=1 -DCONFIG_SCHED_WALT_NR_CPUS=8
+ccflags-y += -I$(src)/drivers/cpuidle/governors -I$(src)/drivers/soc/qcom/dcvs
+ccflags-y += -DCONFIG_QCOM_DCVS_MODULE=1 -DCONFIG_QCOM_PMU_LIB_MODULE=1
+ccflags-y += -DCONFIG_QCOM_LPM_MONITOR_MODULE=1 -DCONFIG_QCOM_QMI_HELPERS_MODULE=1
+ccflags-y += -DCONFIG_SHOW_SUSPEND_EPOCH_MODULE=1 -DCONFIG_CPU_IDLE_GOV_QCOM_LPM_MODULE=1
+obj-m += qcom_lpm.o qcom_lpm_monitor.o msm_show_epoch.o msm_show_resume_irq.o slc_perfmon.o bwmon.o memlat.o
+qcom_lpm-y := $(addprefix drivers/cpuidle/governors/,qcom-cluster-lpm.o qcom-lpm-sysfs.o qcom-lpm.o)
+qcom_lpm_monitor-y := drivers/soc/qcom/qcom_lpm_monitor.o drivers/soc/qcom/qcom_lpm_monitor_service_v01.o
+msm_show_epoch-y := drivers/soc/qcom/msm_show_epoch.o
+msm_show_resume_irq-y := drivers/irqchip/msm_show_resume_irq.o
+slc_perfmon-y := drivers/soc/qcom/slc_perfmon.o
+bwmon-y := drivers/soc/qcom/dcvs/bwmon.o
+memlat-y := drivers/soc/qcom/dcvs/memlat.o

@@ -31,3 +31,5 @@ python3 nx809j/check-mpam.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers" "
 GCC host tests with undefined behavior sanitization exercise extracted functions using mock firmware and synthetic clients. They check CPU cache requests and failed updates, platform bandwidth monitor state, missing controllers and callbacks, client and partition validation, system cache query fields, and CPU/GPU allocation reads.
 
 The platform monitor store returns the input count even on a failed firmware request. Its cached enabled state changes only on success. Device validation should confirm the effective state independently. The capability helper was tested directly with populated queries. End-to-end partition programming, live WALT interaction, DSP messaging and hardware behavior remain untested. No module was loaded.
+
+Continue with [idle and performance monitoring](IDLE.md).

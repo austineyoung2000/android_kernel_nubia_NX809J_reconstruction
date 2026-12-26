@@ -1,0 +1,73 @@
+--- a/drivers/irqchip/msm_show_resume_irq.c
++++ b/drivers/irqchip/msm_show_resume_irq.c
+@@ -16,9 +16,10 @@
+ #include <linux/irq.h>
+ #include <linux/irqchip/arm-gic-v3.h>
+ #include <trace/hooks/cpuidle_psci.h>
++#include <trace/hooks/thermal.h>
+ 
+ static void __iomem *base;
+-static int msm_show_resume_irq_mask;
++static int msm_show_resume_irq_mask = 1;
+ module_param_named(debug_mask, msm_show_resume_irq_mask, int, 0664);
+ 
+ static void msm_show_resume_irqs(void)
+@@ -77,25 +78,56 @@
+ 	.resume = msm_show_resume_irqs,
+ };
+ 
++static void zte_thermal_pm_notify_suspend(void *unused,
++		struct thermal_zone_device *tz, int *irq_wakeable)
++{
++	*irq_wakeable = 1;
++}
++
+ static int msm_show_resume_probe(struct platform_device *pdev)
+ {
++	int ret;
++
+ 	base = of_iomap(pdev->dev.of_node, 0);
+ 	if (!base) {
+ 		pr_err("%pOF: unable to map GICD registers\n", pdev->dev.of_node);
+ 		return -ENXIO;
+ 	}
+ 
+-	register_trace_prio_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL, INT_MAX);
+-	register_trace_prio_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL, INT_MAX);
++	ret = register_trace_android_vh_thermal_pm_notify_suspend(
++			zte_thermal_pm_notify_suspend, NULL);
++	if (ret)
++		goto unmap;
++	ret = register_trace_prio_android_vh_cpuidle_psci_enter(
++			gic_s2idle_enter, NULL, INT_MAX);
++	if (ret)
++		goto detach_thermal;
++	ret = register_trace_prio_android_vh_cpuidle_psci_exit(
++			gic_s2idle_exit, NULL, INT_MAX);
++	if (ret)
++		goto detach_enter;
+ 	register_syscore_ops(&gic_syscore_ops);
+ 	return 0;
++
++detach_enter:
++	unregister_trace_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL);
++detach_thermal:
++	unregister_trace_android_vh_thermal_pm_notify_suspend(
++			zte_thermal_pm_notify_suspend, NULL);
++	tracepoint_synchronize_unregister();
++unmap:
++	iounmap(base);
++	return ret;
+ }
+ 
+ static void  msm_show_resume_remove(struct platform_device *pdev)
+ {
+ 	unregister_trace_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL);
+ 	unregister_trace_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL);
++	unregister_trace_android_vh_thermal_pm_notify_suspend(
++		zte_thermal_pm_notify_suspend, NULL);
+ 	unregister_syscore_ops(&gic_syscore_ops);
++	tracepoint_synchronize_unregister();
+ 	iounmap(base);
+ }
+ 
