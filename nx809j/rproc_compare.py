@@ -22,7 +22,7 @@ def snapshot(path):
                 value = r["r_addend"]
                 if label == ".rodata.str1.1":
                     value = elf.get_section(idx).data()[value:].split(b"\0", 1)[0]
-                elif label == ".text":
+                elif label in (".text", ".init.text", ".exit.text"):
                     value = funcs.get((idx, value), value)
                 refs[section, r["r_offset"]] = r["r_info_type"], label, value
         data = {n: elf.get_section_by_name(n).data() for n in (".rodata", ".data")
@@ -75,3 +75,37 @@ def compare_paths(stock, trial):
     print("After resolving direct calls and relocations, differing .text functions", changed)
     print("Different direct call counts by target",
           sorted(k for k in a[3] if Counter(a[3][k]) != Counter(b[3][k])))
+
+
+def by_object(path):
+    data, refs, code, _ = snapshot(path)
+    objects = {}
+    with path.open("rb") as stream:
+        elf = ELFFile(stream)
+        for sym in elf.get_section_by_name(".symtab").iter_symbols():
+            if sym["st_info"]["type"] != "STT_OBJECT" or not sym["st_size"]:
+                continue
+            section = elf.get_section(sym["st_shndx"]).name
+            if section not in data:
+                continue
+            start = sym["st_value"]
+            key = section, sym.name
+            if key in objects:
+                raise ValueError(key)
+            objects[key] = start, data[section][start:start+sym["st_size"]]
+
+    def address(section, offset):
+        for key, (start, raw) in objects.items():
+            if key[0] == section and start <= offset < start + len(raw):
+                return key, offset - start
+        return section, offset
+
+    def target(ref):
+        if ref and ref[1] in data:
+            return ref[0], *address(ref[1], ref[2])
+        return ref
+
+    named = {key: raw for key, (_, raw) in objects.items()}
+    mapped = {address(*k): target(v) for k, v in refs.items()}
+    text = {name: [(w, target(t)) for w, t in ops] for name, ops in code.items()}
+    return named, mapped, text

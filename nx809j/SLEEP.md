@@ -42,3 +42,5 @@ python3 nx809j/check-sleep.py "$BOOT_MODULES" "$SLEEP" "$NX_OUT/Module.symvers" 
 ```
 
 Two clean builds produced identical comparison reports. The GCC host tests use undefined behavior sanitization and mocked services. They exercise 64 ADSP status cases, suspend filtering, changed and unchanged counts, duration calculation, short and unavailable shared memory, notifier and IRQ errors, and SMP2P suspend and resume. They do not execute device firmware or the real tracepoint teardown.
+
+The [battery limit and thermal sensor trials](THERMAL.md) compare three additional drivers against vendor_boot.

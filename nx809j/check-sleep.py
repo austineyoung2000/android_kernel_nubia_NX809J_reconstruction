@@ -2,43 +2,8 @@
 import csv
 from pathlib import Path
 import sys
-from elftools.elf.elffile import ELFFile
 from module_versions import add, inspect, module_metadata
-from rproc_compare import snapshot
-
-
-def by_object(path):
-    data, refs, code, _ = snapshot(path)
-    objects = {}
-    with path.open("rb") as stream:
-        elf = ELFFile(stream)
-        for sym in elf.get_section_by_name(".symtab").iter_symbols():
-            if sym["st_info"]["type"] != "STT_OBJECT" or not sym["st_size"]:
-                continue
-            section = elf.get_section(sym["st_shndx"]).name
-            if section not in data:
-                continue
-            start = sym["st_value"]
-            key = section, sym.name
-            if key in objects:
-                raise ValueError(key)
-            objects[key] = start, data[section][start:start+sym["st_size"]]
-
-    def address(section, offset):
-        for key, (start, raw) in objects.items():
-            if key[0] == section and start <= offset < start + len(raw):
-                return key, offset - start
-        return section, offset
-
-    def target(ref):
-        if ref and ref[1] in data:
-            return ref[0], *address(ref[1], ref[2])
-        return ref
-
-    named = {key: raw for key, (_, raw) in objects.items()}
-    mapped = {address(*k): target(v) for k, v in refs.items()}
-    text = {name: [(w, target(t)) for w, t in ops] for name, ops in code.items()}
-    return named, mapped, text
+from rproc_compare import by_object
 
 
 if len(sys.argv) != 7:

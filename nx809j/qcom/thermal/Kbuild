@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += bcl_pmic5.o bcl_soc.o qcom_tsens.o
+bcl_pmic5-y := drivers/thermal/qcom/bcl_pmic5.o
+bcl_soc-y := drivers/thermal/qcom/bcl_soc.o
+qcom_tsens-y := $(addprefix drivers/thermal/qcom/,tsens-8960.o tsens-v0_1.o tsens-v1.o tsens-v2.o tsens.o)
+ccflags-y += -I$(src)/include -I$(srctree) -DCONFIG_IPC_LOGGING_MODULE=1

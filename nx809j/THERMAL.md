@@ -1,0 +1,37 @@
+# NX809J battery limits and thermal sensors
+
+These three ARM64 trials use the [pinned Qualcomm sources](https://github.com/LineageOS/android_kernel_qcom_sm8850/tree/4012e6925ca71bc6de5897c94d2dd68eb31c5553/drivers/thermal/qcom) without changing driver code. The external Kbuild keeps the TSENS object order from modules.bzl. It uses the existing IPC logging provider and the common kernel thermal headers. No installation, module load, trip point change or hardware write is part of the trial.
+
+## Results against vendor_boot
+
+| Module | Matching imports | Executable sections matching | Named data objects matching | Data relocations matching |
+| --- | ---: | ---: | ---: | ---: |
+| bcl_soc | 20/20 | 3/3 | 2 | 4 |
+| bcl_pmic5 | 39/39 | 2/3 | 8 | 10 |
+| qcom_tsens | 58/58 | 1/3 | 48 | 124 |
+
+All three have zero exports and match the selected metadata fields. The [strict report](thermal-results.txt) returns 1 for remaining executable differences. It checks hashes from vendor.tsv before comparing ELF files. The shared comparison helper resolves named data references to initialization and exit functions as well as ordinary text. The previous sleep and remote processor reports were unchanged on retest.
+
+### Battery depletion
+
+The thermal input is 100 minus the battery supply capacity. The trial preserves that interpretation, including the original missing-supply and read-error behavior. Host tests cover all 101 capacity values and 520,251 combinations of depletion, threshold and hysteresis. No displayed percentage, charging policy or battery gauge code changed.
+
+### PMIC current limits
+
+After resolving call destinations the only different function is bcl_set_ibat. The stock instructions shift the low byte into the top byte of a signed word. The trial sign-extends it before comparing. The checker verifies the two instruction sequences, their destinations and the surrounding instructions against the pinned build. Both comparisons agree for every byte at each of the two caps. The staged C helper was tested separately for 512 signed codes. These are register conversion tests, not measurements of current on the device.
+
+### TSENS
+
+Ten functions in .text still differ after resolving calls. See the report for the full list. The trial includes additional bounds checks in calibration and IRQ handling. No checks were removed to force a byte match. The staged v2 conversion was exercised with every 12-bit sample valid on the first, second or third read, 16 synthetic two-point calibrations, adjacent repeated samples, three inconsistent samples and injected register errors. The low-level conversion returns zero when none of three invalid samples agree. The trial preserves this behavior. Real calibration data, sensor selection, interrupt handling and thermal mitigation remain unverified.
+
+## Reproduction
+
+Use the prepared kernel output and platform objects from [QUALCOMM.md](QUALCOMM.md). The default repository cache is the one populated by [the SYSMON build](ZLOG.md). Alternatively set NX_SYSMON_REPO to a local Git repository containing the pinned revision. Set THERMAL to the fresh path printed by the build and BOOT_MODULES to the flat reference directory.
+
+```bash
+bash nx809j/qcom/thermal/build.sh "$OBJECTS"
+bash nx809j/qcom/thermal/test.sh "$THERMAL"
+python3 nx809j/check-thermal.py "$BOOT_MODULES" "$THERMAL" "$NX_OUT/Module.symvers" "$OBJECTS"
+```
+
+Two clean builds produced identical reports. The host test extracts actual functions from the staged sources and uses GCC with undefined behavior sanitization and mock services. It does not exercise kernel concurrency or physical devices.

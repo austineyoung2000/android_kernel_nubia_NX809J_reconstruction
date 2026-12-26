@@ -1,0 +1,13 @@
+bcl_soc.ko imports 20 exports 0 selected metadata matches
+Matching named objects 2 and data relocations 4
+Matching executable sections 3 of 3
+Differences in resolved .text []
+bcl_pmic5.ko imports 39 exports 0 selected metadata matches
+Matching named objects 8 and data relocations 10
+Matching executable sections 2 of 3
+Differences in resolved .text ['bcl_set_ibat']
+Current limit branches verified
+qcom_tsens.ko imports 58 exports 0 selected metadata matches
+Matching named objects 48 and data relocations 124
+Matching executable sections 1 of 3
+Differences in resolved .text ['compute_intercept_slope', 'dbg_sensors_show', 'get_temp_common', 'tsens_calibrate_nvmem', 'tsens_critical_irq_thread', 'tsens_hw_to_mC', 'tsens_irq_thread', 'tsens_probe', 'tsens_read_calibration', 'tsens_read_calibration_legacy']
