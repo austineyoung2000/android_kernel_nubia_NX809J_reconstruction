@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+capture=
+if [[ $# == 1 ]]; then capture=$(realpath "$1"); fi
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -10,3 +12,4 @@ for test in test-nbia test-controls test-safg; do
         -I"$tmp" "$test.c" -o "$tmp/$test"
     "$tmp/$test"
 done
+if [[ -n $capture ]]; then "$tmp/test-controls" "$capture"; fi

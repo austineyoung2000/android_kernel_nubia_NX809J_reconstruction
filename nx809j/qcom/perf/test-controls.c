@@ -154,6 +154,21 @@ static void task_tests(void)
 	assert(!pending);
 	queue_error = 0;
 	nbia_new_task(&child);
+	check(p, "0@23@0@0@0", none, true);
+	run_child(&child);
+	assert(!calls && child.policy == SCHED_FIFO);
+	check(p, "0@0@0@0@0", none, true);
+	check(p, "21@23@0@125@7", rule, true);
+	nbia_new_task(&child);
+	check(p, "0@0@0@0@0", none, true);
+	check(p, "21@23@0@125@7", rule, true);
+	run_child(&child);
+	assert(!calls && child.policy == SCHED_FIFO);
+	nbia_new_task(&child);
+	check(p, "21@23@0@125@7", rule, true);
+	run_child(&child);
+	assert(!calls && child.policy == SCHED_FIFO);
+	nbia_new_task(&child);
 	denied = 1;
 	run_child(&child);
 	assert(child.policy == SCHED_FIFO && calls == 1);
@@ -190,7 +205,58 @@ static void task_tests(void)
 	assert(!refs);
 }
 
-int main(void)
+/* Compare the read-only polling format with a fresh, empty control group.
+ * Disclose counts only. An active sample is a difference, not a parse error.
+ */
+static int compare_capture(const char *path)
+{
+	struct kobj_attribute *attrs[] = {
+		&sched_affinity_ctrl, &sched_class_persisted, &sched_prio_adjusted_info
+	};
+	const char *names[] = {
+		"sched_affinity_ctrl\n", "sched_class_persisted\n", "sched_prio_adjusted_info\n"
+	};
+	char line[PAGE_SIZE], expected[PAGE_SIZE];
+	FILE *fp = fopen(path, "r");
+	unsigned int samples = 0, changed[3] = {};
+	int i;
+
+	if (!fp)
+		return 2;
+	if (!fgets(line, sizeof(line), fp) || !strchr(line, '\n'))
+		goto invalid;
+	while (fgets(line, sizeof(line), fp)) {
+		if (strncmp(line, "===== ", 6) || !strstr(line, " =====\n"))
+			goto invalid;
+		for (i = 0; i < 3; i++) {
+			if (!fgets(line, sizeof(line), fp) || strcmp(line, names[i]))
+				goto invalid;
+			if (!fgets(line, sizeof(line), fp) || !strchr(line, '\n') || line[0] == '\n')
+				goto invalid;
+			ssize_t n = attrs[i]->show(&mock_obj, attrs[i], expected);
+			if (n < 2 || n >= PAGE_SIZE || expected[n - 1] != '\n' || expected[n - 2] != '\n')
+				goto invalid;
+			expected[n - 1] = 0;
+			changed[i] += strcmp(line, expected) != 0;
+			/* Second sysfs newline and the collector's echo. */
+			if (fgetc(fp) != '\n' || fgetc(fp) != '\n')
+				goto invalid;
+		}
+		samples++;
+	}
+	if (ferror(fp) || !samples)
+		goto invalid;
+	fclose(fp);
+	printf("%u samples, differing readouts: affinity %u, persistence %u, priority %u\n",
+	       samples, changed[0], changed[1], changed[2]);
+	return !!(changed[0] || changed[1] || changed[2]);
+invalid:
+	fclose(fp);
+	fprintf(stderr, "Incomplete polling record near sample %u\n", samples + 1);
+	return 2;
+}
+
+int main(int argc, char **argv)
 {
 	const char *zero = " 0 0 0 0 0 0 0 0\n";
 	const char *up = " 11 11 11 11 22 22 0 0\n";
@@ -203,6 +269,8 @@ int main(void)
 		nbia_controls_init();
 		assert(mock_obj.refs == !fail);
 	}
+	if (argc == 2)
+		return compare_capture(argv[1]);
 	check(timer, NULL, "32000000", true);
 	check(debug, NULL, "0", true);
 	check(u, NULL, zero, true);

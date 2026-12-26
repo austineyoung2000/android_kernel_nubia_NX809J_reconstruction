@@ -14,7 +14,7 @@ struct nbia_bound {
 
 struct nbia_record {
 	struct nbia_priority rule;
-	u64 born;
+	u64 born, generation;
 };
 
 static struct nbia_bound nbia_bindings[NBIA_SLOTS];
@@ -23,6 +23,8 @@ static unsigned int nbia_next_binding, nbia_next_record;
 static struct nbia_class_table nbia_classes;
 static DEFINE_RAW_SPINLOCK(nbia_record_lock);
 static unsigned int nbia_record_count;
+/* Never reset on clear. Reusing a slot must invalidate its old callbacks. */
+static u64 nbia_generation;
 
 static struct task_struct *nbia_get_task(int tid)
 {
@@ -175,6 +177,7 @@ static int nbia_set_priority(char *text)
 
 			if (nbia_records[i].rule.tid)
 				count--;
+			next.generation = ++nbia_generation;
 			nbia_records[i] = next.rule.pid ? next : (struct nbia_record){};
 			WRITE_ONCE(nbia_record_count, count + !!next.rule.pid);
 		}
@@ -185,19 +188,27 @@ static int nbia_set_priority(char *text)
 
 struct nbia_restore {
 	struct callback_head cb;
-	int nice;
+	int nice, slot;
+	u64 generation;
 };
 
 static void nbia_restore_child(struct callback_head *cb)
 {
 	struct nbia_restore *work = container_of(cb, struct nbia_restore, cb);
+	unsigned long flags;
+	bool active;
 	struct sched_attr attr = {
 		.size = sizeof(attr),
 		.sched_policy = SCHED_NORMAL,
 		.sched_nice = work->nice,
 	};
 
-	if (!(current->flags & (PF_EXITING | PF_KTHREAD)) &&
+	/* Recheck at dispatch, then release the lock before entering the scheduler. */
+	raw_spin_lock_irqsave(&nbia_record_lock, flags);
+	active = nbia_records[work->slot].generation == work->generation &&
+		 nbia_records[work->slot].rule.pid == current->tgid;
+	raw_spin_unlock_irqrestore(&nbia_record_lock, flags);
+	if (active && !(current->flags & (PF_EXITING | PF_KTHREAD)) &&
 	    (current->policy == SCHED_FIFO || current->policy == SCHED_RR) &&
 	    __kuid_val(task_uid(current)) >= 10000) {
 		if (current->sched_reset_on_fork)
@@ -213,6 +224,7 @@ static void nbia_new_task(struct task_struct *child)
 	struct nbia_restore *work;
 	unsigned long flags;
 	int i, nice = 0;
+	u64 generation = 0;
 	unsigned int policy = READ_ONCE(child->policy);
 
 	if (!READ_ONCE(nbia_record_count) ||
@@ -224,8 +236,10 @@ static void nbia_new_task(struct task_struct *child)
 		const struct nbia_record *r = &nbia_records[i];
 
 		if (r->born == current->start_boottime &&
-		    !nbia_child_nice(&r->rule, child->tgid, current->pid, policy, &nice))
+		    !nbia_child_nice(&r->rule, child->tgid, current->pid, policy, &nice)) {
+			generation = r->generation;
 			break;
+		}
 	}
 	raw_spin_unlock_irqrestore(&nbia_record_lock, flags);
 	if (i == NBIA_SLOTS)
@@ -233,6 +247,8 @@ static void nbia_new_task(struct task_struct *child)
 	work = kmalloc(sizeof(*work), GFP_ATOMIC);
 	if (!work)
 		return;
+	work->slot = i;
+	work->generation = generation;
 	work->nice = nice;
 	init_task_work(&work->cb, nbia_restore_child);
 	if (task_work_add(child, &work->cb, TWA_RESUME))

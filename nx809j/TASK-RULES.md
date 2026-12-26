@@ -1,6 +1,6 @@
 # WALT task rule reconstruction
 
-This is an experimental source build. Do not load or flash it. The [scheduler notes](SCHEDULER.md) describe the inputs. The three live snapshots came from 6.12.38 OP-WILD. All three task tables were idle. The reconstruction uses the 6.12.23 build and the pinned vendor_boot sched-walt.ko. No active vendor rule has been observed on the phone.
+This is an experimental source build. Do not load or flash it. The [scheduler notes](SCHEDULER.md) describe the inputs. The live snapshots came from 6.12.38 OP-WILD. All visible task rule fields were zero. The reconstruction uses the 6.12.23 build and the pinned vendor_boot sched-walt.ko. No active vendor rule has been observed on the phone.
 
 ## What the build does
 
@@ -19,6 +19,16 @@ All three handlers require CAP_SYS_NICE in addition to the sysfs permissions. Em
 - Persistence. The stock store at 0x3e104 uses @ between records and a colon inside a thread record. The worker at 0x3b32c checks names and timing. Its queue helper at 0x3b15c is referenced by nbia_android_rvh_wakeup_success at 0x3bde8. The only located relocation to that callback was unwind metadata. No direct branch, registration or export was identified. The tests exercise the matching logic offline. Enabling forced scheduling on every wake would introduce an unverified policy.
 - Seven additional imports remain. Four serve the permission, cpuset, checked scheduler and task-work paths. The other three come from scheduler class support and sorting. The reference's early affinity hook, sched_set_normal and strncpy are absent. The candidate uses bounded parsing. The full comparison must continue to report differences.
 
-## Next device evidence
+## Gaming capture and queued work
 
-An active read-only snapshot of the three attributes while a game is launching or leaving Game Space would help distinguish populated rules from idle defaults. Pair it with uname -r. A stock OS capture is most informative. Keep the raw output outside Git. No writes, tracing changes or flashing are required.
+The 90-second OP-WILD poll yielded 45 complete samples. All 135 readouts matched the reconstructed initial state. The first four affinity and priority slots stayed zero and the persistence file reported zero for both fields. The two- or three-second intervals can miss short changes. Neither the remaining 96 slots nor game activity are reported by this poll. These results do not establish stock runtime behavior or rule out other performance controls.
+
+A reconstruction-specific safeguard rechecks the selected priority slot when deferred child work starts. Deletion, replacement and clearing followed by reuse invalidate the queued generation. This does not cancel a scheduler call already in progress. Host tests cover these cases along with permission denial and valid restoration. No scheduling defaults changed.
+
+To compare a local capture made with the three-file polling command, pass its path as the only argument. The raw file stays outside Git.
+
+```bash
+bash nx809j/qcom/perf/test.sh /path/to/NX809J-gaming-scheduler.txt
+```
+
+After host tests pass, the comparison returns 0 for the empty baseline, 1 for changed readouts and 2 for an incomplete polling record. A synthetic single-field change and a truncated final record exercised the two nonzero cases. An active record calls for review and does not by itself indicate a driver failure.
