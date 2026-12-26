@@ -27,3 +27,5 @@ python3 nx809j/check-pmic.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers" "
 ```
 
 GCC host tests with undefined behavior sanitization exercise extracted callbacks against synthetic inputs and mock registers. Coverage includes 10,240 interrupt configurations, revision handling, 16,896 storage ranges including read-only bytes, ECID formatting, default and unknown modes, power-on register masks and all eight restart commands. No real identifier was collected. No modules were installed, no device storage was written and no reboot was requested.
+
+Continue with [PMIC I/O and power telemetry](PMIC-IO.md).

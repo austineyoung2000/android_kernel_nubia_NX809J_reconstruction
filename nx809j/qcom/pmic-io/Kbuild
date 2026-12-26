@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-only
+NOSTDINC_FLAGS += -I$(src)/include
+ccflags-y += -I$(srctree) -DCONFIG_IPC_LOGGING_MODULE=1 -DCONFIG_QCOM_POWER_TELEMETRY_FRAMEWORK_MODULE=1
+ccflags-y += -DCONFIG_QCOM_SPMI_ADC5_GEN3_MODULE=1
+obj-m += qcom-spmi-adc5-gen3.o
+qcom-spmi-adc5-gen3-y := drivers/iio/adc/qcom-spmi-adc5-gen3.o
+obj-m += qcom-vadc-common.o
+qcom-vadc-common-y := drivers/iio/adc/qcom-vadc-common.o
+obj-m += pinctrl-spmi-gpio.o
+pinctrl-spmi-gpio-y := drivers/pinctrl/qcom/pinctrl-spmi-gpio.o
+obj-m += pinctrl-spmi-mpp.o
+pinctrl-spmi-mpp-y := drivers/pinctrl/qcom/pinctrl-spmi-mpp.o
+obj-m += qti-ocp-notifier.o
+qti-ocp-notifier-y := drivers/regulator/qti-ocp-notifier.o
+obj-m += spmi-pmic-arb-debug.o
+spmi-pmic-arb-debug-y := drivers/spmi/spmi-pmic-arb-debug.o
+obj-m += qptf.o
+qptf-y := drivers/powercap/qcom/qptf.o

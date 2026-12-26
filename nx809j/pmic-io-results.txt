@@ -1,0 +1,14 @@
+pinctrl-spmi-gpio.ko matching imports 41 exports 0 executable sections 2 of 3
+Matching data relocations 104 resolved .text differences ['pmic_gpio_probe']
+pinctrl-spmi-mpp.ko matching imports 39 exports 0 executable sections 2 of 3
+Matching data relocations 55 resolved .text differences ['pmic_mpp_probe']
+qcom-spmi-adc5-gen3.ko matching imports 56 exports 3 executable sections 2 of 3
+Matching data relocations 72 resolved .text differences ['adc5_gen3_exit', 'adc5_gen3_isr']
+qcom-vadc-common.ko matching imports 2 exports 11 executable sections 0 of 1
+Matching data relocations 23 resolved .text differences ['qcom_adc5_prescaling_from_dt']
+qptf.ko matching imports 29 exports 12 executable sections 1 of 1
+Matching data relocations 27 resolved .text differences []
+qti-ocp-notifier.ko matching imports 23 exports 0 executable sections 2 of 3
+Matching data relocations 4 resolved .text differences ['ocp_notifier_probe']
+spmi-pmic-arb-debug.ko matching imports 33 exports 0 executable sections 3 of 3
+Matching data relocations 6 resolved .text differences []
