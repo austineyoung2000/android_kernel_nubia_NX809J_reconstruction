@@ -1,14 +1,15 @@
 --- a/kernel/sched/walt/walt.c
 +++ b/kernel/sched/walt/walt.c
-@@ -23,6 +23,7 @@
+@@ -23,6 +23,8 @@
  #include <trace/hooks/power.h>
  #include <trace/events/power.h>
  #include "walt.h"
 +#include "nbia_demand.h"
++#include "nbia_sysfs.h"
  #include "trace.h"
  #include "sysctl_walt_stats.h"
  
-@@ -2383,6 +2384,10 @@
+@@ -2383,6 +2385,10 @@
  
  }
  
@@ -19,7 +20,7 @@
  static void update_obet_task(struct task_struct *p, struct rq *rq, u32 demand);
  /*
   * Called when new window is starting for a task, to record cpu usage over
-@@ -2450,6 +2455,9 @@
+@@ -2450,6 +2456,9 @@
  	if (walt_fair_task(p))
  		update_obet_task(p, rq, demand);
  	pred_demand_scaled = predict_and_update_buckets(p, runtime_scaled);
@@ -29,3 +30,11 @@
  	demand_scaled = scale_time_to_util(demand);
  
  	/*
+@@ -5901,6 +5910,7 @@
+ 	walt_cfs_init();
+ 	walt_halt_init();
+ 	walt_mvp_lock_ordering_init();
++	nbia_controls_init();
+ 
+ 	wait_for_completion_interruptible(&tick_sched_clock_completion);
+ 
