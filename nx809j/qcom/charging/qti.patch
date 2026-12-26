@@ -1,0 +1,175 @@
+--- a/qti_battery_charger.c
++++ b/qti_battery_charger.c
+@@ -102,6 +102,8 @@
+ 	BATT_CHG_CTRL_END_THR,
+ 	BATT_CURR_AVG,
+ 	BATT_PARALLEL_CELL_COUNT,
++	BATT_STANDARD_END,
++	NX_BATT_CHG_ENABLED = 31, NX_BATT_SCREEN_ON = 38,
+ 	BATT_PROP_MAX,
+ };
+ 
+@@ -119,6 +121,8 @@
+ 	USB_TEMP,
+ 	USB_REAL_TYPE,
+ 	USB_TYPEC_COMPLIANT,
++	USB_STANDARD_END,
++	NX_USB_OEM_TYPE = 13, NX_USB_SUSPEND, NX_USB_PRESENT,
+ 	USB_PROP_MAX,
+ };
+ 
+@@ -236,6 +240,16 @@
+ };
+ 
+ struct battery_chg_dev {
++	struct mutex zte_lock;
++	struct mutex screen_lock;
++	bool zte_stopped;
++	bool screen_on;
++	u32 last_capacity;
++	struct delayed_work update_soc_work;
++	int bank_count;
++	struct delayed_work screen_on_select_fcc_work;
++	bool charging_enabled;
++	bool battery_charging_enabled;
+ 	struct device			*dev;
+ 	struct class			battery_class;
+ 	struct pmic_glink_client	*client;
+@@ -282,6 +296,7 @@
+ };
+ 
+ static const int battery_prop_map[BATT_PROP_MAX] = {
++	[BATT_STANDARD_END ... BATT_PROP_MAX - 1] = -1,
+ 	[BATT_STATUS]		= POWER_SUPPLY_PROP_STATUS,
+ 	[BATT_HEALTH]		= POWER_SUPPLY_PROP_HEALTH,
+ 	[BATT_PRESENT]		= POWER_SUPPLY_PROP_PRESENT,
+@@ -310,6 +325,7 @@
+ };
+ 
+ static const int usb_prop_map[USB_PROP_MAX] = {
++	[USB_STANDARD_END ... USB_PROP_MAX - 1] = -1,
+ 	[USB_ONLINE]		= POWER_SUPPLY_PROP_ONLINE,
+ 	[USB_VOLT_NOW]		= POWER_SUPPLY_PROP_VOLTAGE_NOW,
+ 	[USB_VOLT_MAX]		= POWER_SUPPLY_PROP_VOLTAGE_MAX,
+@@ -1288,6 +1304,10 @@
+ 	return rc;
+ }
+ 
++#include "thermal-banks.h"
++int charger_100W(void);
++int charger_80W(void);
++
+ static int battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
+ 					int val)
+ {
+@@ -1310,6 +1330,20 @@
+ 	else
+ 		fcc_ua = bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_CHG_CTRL_LIM_MAX]
+ 				- (bcdev->thermal_fcc_step * val);
++
++	if (bcdev->bank_count && val) {
++		struct psy_state *wls = &bcdev->psy_list[PSY_TYPE_WLS];
++		bool wireless = false;
++
++		if (bcdev->bank_count == 40) {
++			rc = read_property_id(bcdev, wls, WLS_ONLINE);
++			if (rc)
++				return rc;
++			wireless = !!wls->prop[WLS_ONLINE];
++		}
++		fcc_ua = nx_bank_limit(bcdev->bank_count, val, bcdev->screen_on,
++				       wireless, fcc_ua);
++	}
+ 
+ 	prev_fcc_ua = bcdev->thermal_fcc_ua;
+ 	bcdev->thermal_fcc_ua = fcc_ua;
+@@ -1442,6 +1476,8 @@
+ 	.property_is_writeable	= battery_psy_prop_is_writeable,
+ };
+ 
++#include "qti.h"
++
+ static int battery_chg_init_psy(struct battery_chg_dev *bcdev)
+ {
+ 	struct power_supply_config psy_cfg = {};
+@@ -1477,7 +1513,7 @@
+ 		return rc;
+ 	}
+ 
+-	return 0;
++	return nx_register_supplies(bcdev, &psy_cfg);
+ }
+ 
+ static void battery_chg_subsys_up_work(struct work_struct *work)
+@@ -2379,6 +2415,12 @@
+ 			pr_err("Error in reading qcom,thermal-mitigation, rc=%d\n", rc);
+ 			return rc;
+ 		}
++		if (charger_100W()) {
++			if (len == ARRAY_SIZE(array_100w))
++				bcdev->bank_count = len;
++		} else if (charger_80W() && len == ARRAY_SIZE(array_80w)) {
++			bcdev->bank_count = len;
++		}
+ 	}
+ 
+ 	bcdev->num_thermal_levels = len;
+@@ -2513,6 +2555,11 @@
+ {
+ 	struct battery_chg_dev *bcdev = tcd->devdata;
+ 
++	guard(mutex)(&bcdev->zte_lock);
++	if (bcdev->zte_stopped)
++		return -ENODEV;
++	if (state > INT_MAX)
++		return -EINVAL;
+ 	return battery_psy_set_charge_current(bcdev, (int)state);
+ }
+ 
+@@ -2534,6 +2581,14 @@
+ 	bcdev = devm_kzalloc(&pdev->dev, sizeof(*bcdev), GFP_KERNEL);
+ 	if (!bcdev)
+ 		return -ENOMEM;
++
++	mutex_init(&bcdev->zte_lock);
++	bcdev->screen_on = true;
++	INIT_DELAYED_WORK(&bcdev->update_soc_work, battery_chg_update_soc_work);
++	INIT_DELAYED_WORK(&bcdev->screen_on_select_fcc_work, battery_chg_screen_on_select_fcc_work);
++	mutex_init(&bcdev->screen_lock);
++	bcdev->charging_enabled = true;
++	bcdev->battery_charging_enabled = true;
+ 
+ 	bcdev->psy_list[PSY_TYPE_BATTERY].map = battery_prop_map;
+ 	bcdev->psy_list[PSY_TYPE_BATTERY].prop_count = BATT_PROP_MAX;
+@@ -2641,6 +2696,15 @@
+ 		goto error;
+ 	}
+ 
++	queue_delayed_work(system_wq, &bcdev->update_soc_work, msecs_to_jiffies(10000));
++	rc = zte_misc_register_callback(&screen_on_node, bcdev);
++	if (!rc)
++		rc = zte_misc_register_callback(&oem_charger_type_node, bcdev);
++	if (rc) {
++		class_unregister(&bcdev->battery_class);
++		goto error;
++	}
++
+ 	bcdev->wls_fw_update_time_ms = WLS_FW_UPDATE_TIME_MS;
+ 	battery_chg_add_debugfs(bcdev);
+ 	bcdev->notify_en = false;
+@@ -2654,6 +2718,7 @@
+ 
+ 	return 0;
+ error:
++	nx_stop_supplies(bcdev);
+ 	down_write(&bcdev->state_sem);
+ 	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
+ 	bcdev->initialized = false;
+@@ -2675,6 +2740,7 @@
+ {
+ 	struct battery_chg_dev *bcdev = platform_get_drvdata(pdev);
+ 
++	nx_stop_supplies(bcdev);
+ 	down_write(&bcdev->state_sem);
+ 	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
+ 	bcdev->initialized = false;

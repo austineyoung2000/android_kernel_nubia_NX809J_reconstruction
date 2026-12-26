@@ -1,0 +1,22 @@
+imports matching 76 stock 81 trial 83
+missing ['get_random_bytes', 'kobject_uevent_env', 'ktime_get_with_offset', 'ns_to_timespec64', 'snprintf'] extra ['__of_parse_phandle_with_args', 'kernel_power_off', 'nx_zte_detach_callbacks', 'of_count_phandle_with_args', 'of_device_is_compatible', 'of_drm_find_panel', 'panel_event_notifier_register'] changed []
+exports matching 3 stock 3 trial 3
+missing [] extra [] changed []
+Selected metadata matches True
+zte_batt_psy_desc matches True
+zte_battery_props matches True
+zte_battery_psy_get_prop matches True
+zte_battery_psy_set_prop matches True
+zte_battery_psy_prop_is_writeable matches True
+zte_usb_psy_desc matches True
+zte_usb_props matches True
+zte_usb_psy_get_prop matches True
+zte_usb_psy_set_prop matches True
+zte_usb_psy_prop_is_writeable matches True
+screen_on_node matches True
+battery_chg_set_screen_on matches True
+battery_chg_get_screen_on matches True
+oem_charger_type_node matches True
+battery_chg_get_oem_charger_type matches True
+array_100w matches True
+array_80w matches True

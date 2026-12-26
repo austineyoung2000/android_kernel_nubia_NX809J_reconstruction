@@ -8,8 +8,8 @@ export sections matching 3 stock 3 trial 4
 Selected metadata matches True
 Parameter modes matching 39 of 39
 Callback node order matches True nodes 36
-zte_power_supply.ko imports matching 66 stock 66 trial 70
-missing [] extra ['get_device', 'memset', 'of_find_property', 'sysfs_emit'] changed []
+zte_power_supply.ko imports matching 66 stock 66 trial 73
+missing [] extra ['__srcu_read_lock', '__srcu_read_unlock', 'get_device', 'memset', 'of_find_property', 'synchronize_srcu', 'sysfs_emit'] changed []
 zte_power_supply.ko exports matching 28 stock 28 trial 28
 missing [] extra [] changed []
 KCFI matching 26 stock 26 trial 26

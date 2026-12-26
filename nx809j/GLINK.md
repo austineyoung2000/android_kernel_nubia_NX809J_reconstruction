@@ -57,7 +57,7 @@ The earlier Nubia [supply header](https://github.com/nubia-8550-kernel/kernel_pl
 
 Single and array lookups now match the parent device node. The array helper enumerates supplies under one referenced parent, retains a device reference for each successful result and stops at the caller's capacity. Explicit references keep the existing put path balanced.
 
-The trial matches all 66 stock supply imports, 28 export versions and 19 property slots. The sysfs table uses 88-byte records with inline names. Visibility uses the descriptor before the supply is fully registered. The strict check still exits 1. Four supply imports differ by addition, and all 28 supply exports retain their GPL-only restriction where stock uses ordinary exports. The misc lookup uses strcmp without a separate strlen call.
+The trial matches all 66 stock supply imports, 28 export versions and 19 property slots. The sysfs table uses 88-byte records with inline names. Visibility uses the descriptor before the supply is fully registered. The strict check still exits 1. Seven additional imports support supply lifetime, lookup and formatting, and all 28 supply exports retain their GPL-only restriction where stock uses ordinary exports. The misc lookup uses strcmp without a separate strlen call.
 
 The policy worker now unwinds failed registrations before retrying. Removal joins probe work, unregisters the notifier, detaches this owner's callbacks, waits for readers and drains the alarm and timeout worker before freeing resources. The additional GPL-only nx_zte_detach_callbacks export means the trial consumers require the rebuilt misc module. All 40 stock policy imports match. The delay checker recognizes a branch to a shared queue call in the ARM64 output.
 
@@ -83,3 +83,32 @@ python3 nx809j/check-hardware.py "$BOOT_MODULES" "$HARDWARE"
 The [older Nubia lookup declaration](https://github.com/anrui2032/android_kernel_nubia_sm8150/blob/eeecda0c5784acc8985dcb050c030c4e3495e57f/drivers/nubia_hw_version/nubia_hw_version.c) and [GPIO record names](https://github.com/ztemt/NX531J_M_kernel/blob/e64b5e1d14e4cbfbb9cc74abc98a5fb6eedaec22/drivers/power/ztemt_hw_version.h) helped identify the RF interface. Board and RF values come from the phone's nubia_hw_version.ko, whose digest matches the 20260709 dump. Five PCB records and five regional records differed in the original trial. The sysfs RF lookup now selects by both GPIO fields. The patch leaves the 80 W and 100 W predicates unchanged. These report hardware capability and do not set a charging limit.
 
 The [hardware comparison](hardware-results.txt) passes all 25 imports, five exports, three executable section hashes, both board tables, the device match table and 379 normalized code relocations. It compares string contents, named object targets and the lookup arrays referenced by this build. The unpatched source fails the RF export, both board tables and code comparisons. Object placement, writable data, module signatures, GPIO sampling on hardware and actual power negotiation are outside this check. All four trial drivers remain excluded from the regular build.
+
+## NX809J Qualcomm charger comparison
+
+This separate trial builds on the unmodified GLINK client stage. It requires the matching rebuilt ZTE modules and hardware provider. No boot image, default build or module installation list changes. **Do not flash or load the trial.**
+
+The [ARM64 comparison](qti-results.txt) pins the same vendor_boot charger as check-charging.py. It matches 76 of 81 stock imports, all three export versions and selected metadata. Both 96-byte descriptors, the property arrays and both 40-byte callback records match after checking relocation targets by name. The nine function comparisons use the four bytes preceding each entry point (KCFI type), which cannot establish equivalent behavior.
+
+| Stock path | Evidence and trial behavior |
+| --- | --- |
+| zte_battery | Offsets 0x33e0–0x3550. Property 3 uses the existing USB ICL helper with -1 or 49000. Property 4 writes battery ID 31 with UINT_MAX or zero. The trial rejects nonbinary values and updates cached flags only when the helper returns success. The generic GLINK helper can return success while offline. |
+| zte_usb | Offsets 0x3554–0x368c. Properties 17 and 18 read USB IDs 14 and 15 as booleans. Suspend advertises write access but its setter rejects the operation. Unknown IDs return EINVAL. |
+| charge_type_oem | Offset 0x33c. Read USB ID 13 and report decimal with newline. |
+| screen_on | Offsets 0x1dc and 0x30c. Starts on. Battery ID 38. Reapply current thermal level after 70 seconds on or 1 second off. Request a capacity refresh after 50 ms on wake. The trial checks the write before scheduling work. |
+| Capacity | Offset 0x1f64. Poll battery ID 4 after 10 seconds, then every 10 seconds on or 600 seconds off. Notify on change from a nonzero previous sample. Preserve the previous sample on read errors. Optional property masks start at zero. Their runtime controls and extra polling are absent. |
+| Thermal | Probe near 0xa58 and selection at 0x2c64. Both complete tables compare byte for byte. The trial requires the matching hardware predicate and an exact 20 or 40 element device-tree array. It uses the smaller of the original validated limit and the matching bank entry. Level zero retains the firmware limit. Higher levels stop at the last entry of a ten-element bank. An unsuccessful wireless read returns an error. These bounds differ from stock. |
+
+Supply property dispatch and change notifications now use SRCU. Unregister marks a supply as removing and drains existing readers before releasing its driver's managed data. The charger shuts down both delayed workers and detaches its callbacks before transport teardown. Real device removal, concurrent thermal updates and GLINK reconnection still require validation.
+
+Five missing imports trace to fast-capacity reporting. The stock property worker uses a random byte and boot time, the fast-capacity worker also reads boot time, and send_capacity_event formats a capacity=%d change event. No synthetic capacity values are generated here. Seven extra imports remain from the generic panel, shutdown and device-tree paths and the new callback cleanup helper. The strict checker exits 1 while differences remain.
+
+Use the output directories printed by glink-clients.sh, transport.sh, display.sh, charging/compare.sh, the provider build and charging/hardware.sh. Set QTI to the new comparison directory before running the two checks.
+
+```bash
+bash nx809j/qcom/charging/qti.sh "$CLIENTS" "$TRANSPORT" "$DISPLAY" "$CHARGING" "$NX_PROVIDERS" "$HARDWARE"
+bash nx809j/qcom/charging/test-qti.sh "$QTI"
+python3 nx809j/check-qti.py "$BOOT_MODULES" "$QTI"
+```
+
+The UBSan host test extracts the staged callbacks and works with mocked GLINK, timers and locks. It checks property IDs, cache behavior on failures, scheduling, stop handling, bank indexing and lower limits. It cannot measure charge current or validate the board configuration.

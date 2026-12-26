@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include <assert.h>
+#include <stdbool.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,6 +11,7 @@ struct desc {
 	void (*external_power_changed)(struct zte_power_supply *);
 };
 struct zte_power_supply {
+	bool removing;
 	struct desc *desc;
 	const char **supplied_from, **supplied_to;
 	size_t num_supplies, num_supplicants;
@@ -39,6 +41,8 @@ static struct zte_misc_ops node_ops_list[] = { { .node_name = "policy_enable" } 
 #include "mock-registry.h"
 #define guard(t) (void)
 #define policy_readers node_readers
+#define supply_readers node_readers
+#define READ_ONCE(x) (x)
 #define policy_data power_supply_get_drvdata
 #define smp_load_acquire(p) (*(p))
 #include "policy.h"
@@ -93,6 +97,12 @@ int main(void)
 	_zte_power_supply_changed_work(&dev, &source);
 	assert(notices == 1);
 	from[0] = "usb";
+	_zte_power_supply_changed_work(&dev, &source);
+	assert(notices == 2);
+	sink.removing = true;
+	_zte_power_supply_changed_work(&dev, &source);
+	sink.removing = false;
+	source.removing = true;
 	_zte_power_supply_changed_work(&dev, &source);
 	assert(notices == 2);
 

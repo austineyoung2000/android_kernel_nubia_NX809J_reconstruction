@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include <assert.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "ids.h"
+#include "properties.h"
+
+typedef uint32_t u32;
+#define min(a,b) ((a) < (b) ? (a) : (b))
+#include "thermal-banks.h"
+
+enum { PSY_TYPE_BATTERY, PSY_TYPE_USB, PAGE_SIZE = 4096 };
+struct work_struct { int unused; };
+struct delayed_work { struct work_struct work; int delay; };
+struct psy_state { u32 prop[BATT_PROP_MAX]; int psy; };
+struct battery_chg_dev {
+	int zte_lock, screen_lock, curr_thermal_level;
+	bool screen_on, zte_stopped, charging_enabled, battery_charging_enabled;
+	u32 last_capacity;
+	struct psy_state psy_list[2];
+	struct delayed_work screen_on_select_fcc_work, update_soc_work;
+};
+struct zte_power_supply { struct battery_chg_dev *bc; };
+union power_supply_propval { int intval; };
+#define zte_power_supply_get_drvdata(p) ((p)->bc)
+#define mutex_lock(p) ((void)(p))
+#define mutex_unlock(p) ((void)(p))
+#define guard(t) (void)
+#define scoped_guard(t,l) if ((l) != NULL)
+#define container_of(p,t,m) ((t *)((char *)(p) - offsetof(t,m)))
+#define to_delayed_work(p) container_of(p, struct delayed_work, work)
+#define scnprintf snprintf
+#define msecs_to_jiffies(x) (((x) + 3) / 4)
+#define cancel_delayed_work(w) ((w)->delay = 0)
+#define cancel_delayed_work_sync(w) cancel_delayed_work(w)
+#define queue_delayed_work(q,w,d) ((w)->delay = (d))
+static int rc, id, notices, detached, applied;
+static u32 payload;
+#define power_supply_changed(p) (++notices)
+#define nx_zte_detach_callbacks(p) (++detached)
+#define battery_psy_set_charge_current(b,l) (applied = (l))
+static int kstrtobool(const char *s, bool *on)
+{
+	if (strcmp(s, "1") && strcmp(s, "0"))
+		return -EINVAL;
+	*on = *s == '1';
+	return 0;
+}
+static int read_property_id(struct battery_chg_dev *b, struct psy_state *p, int prop)
+{
+	assert(p == &b->psy_list[prop == BATT_CAPACITY ? PSY_TYPE_BATTERY : PSY_TYPE_USB]);
+	id = prop;
+	return rc;
+}
+static int write_property_id(struct battery_chg_dev *b, struct psy_state *p, int prop, u32 v)
+{
+	assert(p == &b->psy_list[PSY_TYPE_BATTERY]);
+	id = prop;
+	payload = v;
+	return rc;
+}
+static int usb_psy_set_icl(struct battery_chg_dev *b, int prop, int v)
+{
+	id = prop;
+	payload = v;
+	return rc;
+}
+#include "handlers.h"
+
+int main(void)
+{
+	struct battery_chg_dev b = { .curr_thermal_level = 3 };
+	struct zte_power_supply p = { &b };
+	union power_supply_propval v = { 1 };
+	char buf[PAGE_SIZE];
+
+	assert(USB_PROP_MAX == 16 && BATT_PROP_MAX == 39 && BATT_CAPACITY == 4);
+	assert(zte_battery_psy_prop_is_writeable(&p, 3));
+	assert(zte_battery_psy_prop_is_writeable(&p, 4));
+	assert(!zte_battery_psy_set_prop(&p, 3, &v) && id == 5 && payload == UINT_MAX);
+	assert(!zte_battery_psy_set_prop(&p, 4, &v) && id == 31 && payload == UINT_MAX);
+	v.intval = 0;
+	rc = -ETIMEDOUT;
+	assert(zte_battery_psy_set_prop(&p, 4, &v) == rc);
+	assert(!zte_battery_psy_get_prop(&p, 4, &v) && v.intval == 1);
+	assert(zte_usb_psy_get_prop(&p, 17, &v) == rc && v.intval == 1);
+	rc = 0;
+	v.intval = 0;
+	assert(!zte_battery_psy_set_prop(&p, 3, &v) && payload == 49000);
+	assert(!zte_battery_psy_set_prop(&p, 4, &v) && payload == 0);
+	v.intval = 2;
+	assert(zte_battery_psy_set_prop(&p, 3, &v) == -EINVAL);
+	assert(zte_usb_psy_prop_is_writeable(&p, 17) && !zte_usb_psy_prop_is_writeable(&p, 18));
+	assert(zte_usb_psy_set_prop(&p, 17, &v) == -EINVAL);
+	b.psy_list[1].prop[15] = 7;
+	assert(!zte_usb_psy_get_prop(&p, 17, &v) && id == 14 && !v.intval);
+	assert(!zte_usb_psy_get_prop(&p, 18, &v) && id == 15 && v.intval == 1);
+	b.psy_list[1].prop[13] = 8;
+	assert(battery_chg_get_oem_charger_type(buf, &b) == 2 && !strcmp(buf, "8\n"));
+	assert(battery_chg_set_screen_on("bad", &b) == -EINVAL);
+	assert(!battery_chg_set_screen_on("1", &b) && id == 38 && payload == 1);
+	assert(battery_chg_get_screen_on(buf, &b) == 2 && !strcmp(buf, "1\n"));
+	assert(b.screen_on_select_fcc_work.delay == 17500 && b.update_soc_work.delay == 13);
+	battery_chg_screen_on_select_fcc_work(&b.screen_on_select_fcc_work.work);
+	assert(applied == 3);
+	b.psy_list[0].prop[4] = 5010;
+	battery_chg_update_soc_work(&b.update_soc_work.work);
+	assert(!notices && b.update_soc_work.delay == 2500);
+	assert(!battery_chg_set_screen_on("0", &b) && b.screen_on_select_fcc_work.delay == 250);
+	b.psy_list[0].prop[4]++;
+	rc = -ETIMEDOUT;
+	battery_chg_update_soc_work(&b.update_soc_work.work);
+	assert(!notices && b.last_capacity == 5010);
+	rc = 0;
+	battery_chg_update_soc_work(&b.update_soc_work.work);
+	assert(notices == 1 && b.update_soc_work.delay == 150000);
+	nx_stop_supplies(&b);
+	battery_chg_update_soc_work(&b.update_soc_work.work);
+	assert(detached == 1 && !b.update_soc_work.delay && !b.screen_on_select_fcc_work.delay);
+	assert(battery_chg_set_screen_on("1", &b) == -ENODEV);
+	assert(zte_battery_psy_get_prop(&p, 4, &v) == -ENODEV);
+	for (int n = 20; n <= 40; n += 20)
+		for (int i = 0; i < n; i++) {
+			u32 expect = n == 40 ? array_100w[i] : array_80w[i];
+			assert(nx_bank_limit(n, i % 10 + 1, (i / 10) % 2, i >= 20, UINT_MAX) == expect);
+			assert(nx_bank_limit(n, i % 10 + 1, (i / 10) % 2, i >= 20, 500000) == 500000);
+		}
+	assert(nx_bank_limit(40, 0, true, true, 123) == 123);
+	assert(nx_bank_limit(40, 40, true, true, UINT_MAX) == array_100w[39]);
+	assert(nx_bank_limit(19, 1, true, true, 123) == 123);
+	puts("QTI properties, error paths, screen and SOC work, shutdown and 60 thermal entries passed");
+}

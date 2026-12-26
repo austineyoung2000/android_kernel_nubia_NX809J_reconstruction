@@ -19,6 +19,7 @@ git apply --no-index "$here/policy.patch"
 git apply --no-index "$here/battery.patch"
 git apply --no-index "$here/providers.patch"
 git apply --no-index "$here/lifetime.patch"
+git apply --no-index "$here/drain.patch"
 cp "$here"/{battery,callbacks,properties,supply,pack,registry,cleanup}.h .
 echo 'obj-m += zte_power_supply.o zte_charger_policy.o zte_misc.o' >Kbuild
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
