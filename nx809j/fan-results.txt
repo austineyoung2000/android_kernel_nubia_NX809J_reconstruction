@@ -1,0 +1,9 @@
+imports matching 32 stock 41 trial 48
+missing ['_printk', 'gpio_request', 'gpiod_get_raw_value', 'of_get_property', 'regulator_get', 'regulator_is_enabled', 'request_threaded_irq', 'sprintf', 'sscanf'] extra ['_dev_warn', 'devm_gpio_request', 'devm_gpio_request_one', 'devm_pinctrl_put', 'devm_regulator_get', 'devm_request_threaded_irq', 'gpiod_get_raw_value_cansleep', 'hrtimer_cancel', 'kobject_put', 'kstrtoint', 'kstrtouint', 'of_property_read_string', 'pwm_apply_might_sleep', 'synchronize_irq', 'sysfs_emit', 'usleep_range_state'] changed []
+exports matching 0 stock 0 trial 0
+missing [] extra [] changed []
+Selected metadata matches True
+fan_enable 0o664 mode and callback types match True
+fan_speed_level 0o664 mode and callback types match True
+fan_speed_pwm 0o664 mode and callback types match True
+fan_speed_count 0o664 mode and callback types match True
