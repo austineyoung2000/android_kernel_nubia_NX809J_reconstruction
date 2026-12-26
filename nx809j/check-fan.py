@@ -4,6 +4,9 @@ import sys
 from elftools.elf.elffile import ELFFile
 from module_versions import inspect, module_metadata
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "qcom" / "fan"))
+from fan_profile import select
+
 
 def controls(path):
     with path.open("rb") as stream:
@@ -47,7 +50,18 @@ def controls(path):
 if len(sys.argv) != 3:
     sys.exit("check-fan.py BOOT_MODULES FAN_STAGE")
 ref, trial = [Path(d) / "soc_fan.ko" for d in sys.argv[1:]]
-a = inspect(ref, "4da6fb10051f99abf84552f6f0dd7ef2dc21f331871ec9988ce2e922e0012793")
+step = select(ref)
+with ref.open("rb") as stream:
+    elf = ELFFile(stream)
+    text = elf.get_section_by_name(".text").data()
+    if int.from_bytes(text[0xe38:0xe3c], "little") != 0x52800009 | (step << 5):
+        raise ValueError("Reference level step instruction changed")
+with trial.open("rb") as stream:
+    fields = ELFFile(stream).get_section_by_name(".modinfo").data().split(b"\0")
+    if f"nx_fan_step_ns={step}U".encode() not in fields:
+        raise ValueError("Wrong fan profile")
+print("Reference and trial level step", step, "ns")
+a = inspect(ref)
 b = inspect(trial)
 for label, x, y in zip(("imports", "exports"), a, b):
     print(label, "matching", len(x.items() & y.items()), "stock", len(x), "trial", len(y))

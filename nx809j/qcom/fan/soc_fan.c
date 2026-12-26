@@ -346,3 +346,4 @@ MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("NX809J fan comparison");
 MODULE_SOFTDEP("pre: leds-qcom-lpg");
 MODULE_IMPORT_NS(PWM);
+MODULE_INFO(nx_fan_step_ns, __stringify(FAN_STEP_NS));

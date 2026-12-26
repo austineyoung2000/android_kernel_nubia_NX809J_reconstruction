@@ -42,7 +42,7 @@ int main(void)
 	fail_pwm = 0;
 	for (unsigned int i = 1; i <= 4; i++) {
 		assert(!fan_level_set(&f, i) && f.level == i && rail == 1 && gate == 1);
-		assert(last.period == 40000 && last.duty_cycle == i * 8000 && last.enabled);
+		assert(last.period == 40000 && last.duty_cycle == i * FAN_STEP_NS && last.enabled);
 	}
 	assert(!fan_level_set(&f, 5) && gate == 0 && !last.enabled && last.period == 45000);
 	fail_pwm = 1;

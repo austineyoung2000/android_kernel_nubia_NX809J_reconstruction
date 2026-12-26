@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+#include "selected.h"
 /* Pure NX809J fan decisions. No GPIO or regulator operations in this file. */
 #define FAN_PERIOD_NS 40000U
 #define FAN_LEVEL_MAX 5U
@@ -23,7 +24,7 @@ static inline int fan_profile(unsigned int value, bool raw, unsigned int dt_peri
 	} else {
 		*out = (struct fan_output){
 			.period_ns = FAN_PERIOD_NS,
-			.duty_ns = value * (raw ? 400U : 8000U),
+			.duty_ns = value * (raw ? 400U : FAN_STEP_NS),
 			.pwm_on = raw || value != 0,
 			.gpio_high = true,
 		};
