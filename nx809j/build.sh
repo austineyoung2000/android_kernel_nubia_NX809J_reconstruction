@@ -8,6 +8,7 @@ case "$out" in "$src"|"$src"/*|"$here"|"$here"/*|/) echo 'Use a separate output 
 case "${1:-check}" in check|full) ;; *) echo 'Use check or full' >&2; exit 2;; esac
 mkdir -p "$out/ir/tests"
 export ARCH=arm64 LLVM=1
+export KBUILD_GENDWARFKSYMS_STABLE=1
 kmake() { make -C "$src" O="$out" -j"${JOBS:-8}" "$@"; }
 python3 "$here/lists.py" "$src" "$out"
 kmake gki_defconfig

@@ -38,7 +38,7 @@ git -C "$p" archive "$platform" include/linux/{clk/qcom.h,soc/qcom/msm_mmrm.h,gh
     'include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h' | tar -x -C "$tmp"
 cp -R "$root/vendor/qcom/opensource/mm-drivers/hw_fence/"{include,src} "$tmp/fence/"
 cp "$here/Kbuild" "$tmp/"
-make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 M="$tmp" \
+make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 M="$tmp" \
     -j"${JOBS:-8}" msm-mmrm.o ipclite.o synx-driver.o msm_hw_fence.o
 if [[ -n ${NX_REFERENCES:-} ]]; then
     python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
