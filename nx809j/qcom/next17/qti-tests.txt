@@ -1,0 +1,3 @@
+Fast capacity gate, timeout, delay bounds, rounding, disconnect, expiry and full passed
+10,201 display/gauge pairs, transition timing, full, restart and gauge isolation passed
+QTI properties, error paths, screen and SOC work, shutdown and 60 thermal entries passed

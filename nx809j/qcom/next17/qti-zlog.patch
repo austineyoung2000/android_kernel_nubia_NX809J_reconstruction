@@ -1,0 +1,94 @@
+--- a/qti_battery_charger.c
++++ b/qti_battery_charger.c
+@@ -22,6 +22,7 @@
+ #include <linux/soc/qcom/qti_pmic_glink.h>
+ #include <linux/soc/qcom/battery_charger.h>
+ #include <linux/soc/qcom/panel_event_notifier.h>
++#include <vendor/comdef/zlog_common_base.h>
+ 
+ #define MSG_OWNER_BC			32778
+ #define MSG_TYPE_REQ_RESP		1
+@@ -249,6 +250,7 @@
+ static_assert(sizeof(struct nx_short_msg) == 16);
+ 
+ struct battery_chg_dev {
++	struct zlog_client *zlog_chg_client;
+ 	u32 resistance_id, adsp_debug, poll_mask[2];
+ 	struct mutex zte_lock;
+ 	struct mutex screen_lock;
+@@ -644,6 +646,37 @@
+ 	return true;
+ }
+ 
++/* Older Nubia source and NX809J opcode 0x101: diagnostic-only. */
++#define NX_BC_DEBUG_MSG 0x101
++#define NX_BC_DEBUG_MSG_SIZE 0x110
++#define NX_ZLOG_SCAN_SIZE 128
++static struct zlog_mod_info zlog_chg_dev = {
++	.module_no = ZLOG_MODULE_CHG,
++	.name = "PMU",
++	.device_name = "qcom_pmu",
++	.ic_name = "pmu8450",
++	.module_name = "QCOM",
++};
++
++static void zte_log_chg_err(struct zlog_client *client, const char *msg)
++{
++	if (!client)
++		return;
++
++	if (strnstr(msg, "BATTMNGR_DRV_BATT_OV_EVENT", NX_ZLOG_SCAN_SIZE)) {
++		zlog_client_record(client, "BATTMNGR_DRV_BATT_OV_EVENT");
++		zlog_client_notify(client, ZLOG_CHG_VBAT_OVP);
++	}
++	if (strnstr(msg, "Hardreset", NX_ZLOG_SCAN_SIZE)) {
++		zlog_client_record(client, "Servicing Hardreset");
++		zlog_client_notify(client, ZLOG_CHG_HARD_RESET);
++	}
++	if (strnstr(msg, "Softreset", NX_ZLOG_SCAN_SIZE)) {
++		zlog_client_record(client, "Servicing Softreset");
++		zlog_client_notify(client, ZLOG_CHG_SOFT_RESET);
++	}
++}
++
+ #define MODEL_DEBUG_BOARD	"Debug_Board"
+ static void handle_message(struct battery_chg_dev *bcdev, void *data,
+ 				size_t len)
+@@ -658,6 +691,16 @@
+ 	bool ack_set = false;
+ 
+ 	switch (resp_msg->hdr.opcode) {
++	case NX_BC_DEBUG_MSG:
++		if (len == NX_BC_DEBUG_MSG_SIZE) {
++			const char *msg = (const char *)data + sizeof(struct pmic_glink_hdr);
++
++			/* Do not assume that a fixed-size firmware message is NUL terminated. */
++			pr_info("BC_DEBUG_MSG: %.*s\n", NX_ZLOG_SCAN_SIZE, msg);
++			zte_log_chg_err(bcdev->zlog_chg_client, msg);
++		}
++		break;
++
+ 	case NX_RESISTANCE:
+ 	case NX_ADSP_DEBUG:
+ 		if (len == sizeof(struct nx_short_msg)) {
+@@ -949,6 +992,9 @@
+ {
+ 	struct pmic_glink_hdr *hdr = data;
+ 	struct battery_chg_dev *bcdev = priv;
++
++	if (!data || len < sizeof(*hdr))
++		return -EINVAL;
+ 
+ 	pr_debug("owner: %u type: %u opcode: %#x len: %zu\n", hdr->owner,
+ 		hdr->type, hdr->opcode, len);
+@@ -2522,6 +2568,10 @@
+ 	if (!bcdev)
+ 		return -ENOMEM;
+ 
++	/* Provider owns this persistent named client; no driver callbacks registered.
++	 * Like stock, do not unregister a potentially shared named entry.
++	 */
++	bcdev->zlog_chg_client = zlog_register_client(&zlog_chg_dev);
+ 	mutex_init(&bcdev->zte_lock);
+ 	bcdev->screen_on = true;
+ 	INIT_DELAYED_WORK(&bcdev->update_soc_work, battery_chg_update_soc_work);

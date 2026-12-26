@@ -1,0 +1,194 @@
+--- a/st54spi.c
++++ b/st54spi.c
+@@ -147,7 +147,7 @@
+ module_param(bufsiz, uint, 0444);
+ MODULE_PARM_DESC(bufsiz, "data bytes in biggest supported SPI message");
+ 
+-static bool debug_enabled = false;
++static bool debug_enabled = true;
+ #define VERBOSE 1
+ 
+ #define DEV (st54spi->spi ? &st54spi->spi->dev : &st54spi->spi_reset->dev)
+@@ -443,7 +443,6 @@
+ 
+ static void st54spi_power_off(struct st54spi_data *st54spi)
+ {
+-	int ret;
+ 
+ 	if (debug_enabled)
+ 		dev_info(DEV, "%s\n", __func__);
+@@ -459,18 +458,6 @@
+ 	}
+ 
+ 	// Set NSS pin as highZ (ST54H and ST54J).
+-
+-	if (st54spi->power_or_nreset_gpio_mode == POWER_MODE_ST54H) {
+-		// Change NSS polarity to have NSS low.
+-		ret = pinctrl_select_state(st54spi->pctrl,
+-					   st54spi->pctrl_mode_idle);
+-
+-		if (ret < 0) {
+-			dev_err(DEV,
+-				"%s : change CSB management to High Z failed!\n",
+-				__func__);
+-		}
+-	}
+ 
+ 	st54spi->se_is_poweron = 0;
+ }
+@@ -507,7 +494,6 @@
+ 
+ static void st54spi_power_on(struct st54spi_data *st54spi)
+ {
+-	int ret;
+ 
+ 	if (debug_enabled)
+ 		dev_info(DEV, "%s\n", __func__);
+@@ -526,21 +512,6 @@
+ 	}
+ 
+ 	// if ST54H, we need to use pinctrl for the NSS polarity. For 54J, no special requirement.
+-	if (st54spi->power_or_nreset_gpio_mode == POWER_MODE_ST54H) {
+-		if (st54spi->power_or_nreset_gpio) {
+-			usleep_range(1000, 1500);
+-		}
+-		// Set NSS pin for the SPI function.
+-		ret = pinctrl_select_state(st54spi->pctrl,
+-					   st54spi->pctrl_mode_spi);
+-
+-		if (ret < 0) {
+-			dev_err(DEV,
+-				"%s : change NSS management to SPI failed!\n",
+-				__func__);
+-		}
+-	}
+-
+ 	st54spi->se_is_poweron = 1;
+ }
+ 
+@@ -1002,7 +973,7 @@
+ 	.compat_ioctl = st54spi_compat_ioctl,
+ 	.open = st54spi_open,
+ 	.release = st54spi_release,
+-	.llseek = no_llseek,
++	.llseek = noop_llseek,
+ };
+ 
+ /*-------------------------------------------------------------------------*/
+@@ -1019,44 +990,6 @@
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, st54spi_dt_ids);
+-
+-#ifndef CONFIG_ACPI
+-
+-/* Dummy SPI devices not to be used in production systems */
+-#define SPIDEV_ACPI_DUMMY 1
+-
+-static const struct acpi_device_id st54spi_acpi_ids[] = {
+-    /*
+-     * The ACPI SPT000* devices are only meant for development and
+-     * testing. Systems used in production should have a proper ACPI
+-     * description of the connected peripheral and they should also use
+-     * a proper driver instead of poking directly to the SPI bus.
+-     */
+-	{ "SPT0001", SPIDEV_ACPI_DUMMY },
+-	{ "SPT0002", SPIDEV_ACPI_DUMMY },
+-	{ "SPT0003", SPIDEV_ACPI_DUMMY },
+-	{},
+-};
+-MODULE_DEVICE_TABLE(acpi, st54spi_acpi_ids);
+-
+-static void st54spi_probe_acpi(struct spi_device *spi)
+-{
+-	const struct acpi_device_id *id;
+-
+-    pr_info("st54spi_probe_acpi enter\n");  // test lijunwen
+-	if (!has_acpi_companion(&spi->dev))
+-		return;
+-
+-	id = acpi_match_device(st54spi_acpi_ids, &spi->dev);
+-	if (WARN_ON(!id))
+-		return;
+-}
+-#else
+-static inline void st54spi_probe_acpi(struct spi_device *spi)
+-{
+-    pr_info("st54spi_probe_acpi enter2\n");  // test lijunwen
+-}
+-#endif
+ 
+ /*-------------------------------------------------------------------------*/
+ 
+@@ -1088,15 +1021,15 @@
+ 		// Read power mode.
+ 		power_mode = of_get_property(np, "power_mode", NULL);
+ 		if (!power_mode) {
+-			dev_info(dev, "%s: Default power mode: ST54H\n",
++			dev_info(dev, "%s: Default power mode: ST54J (and newer)\n",
+ 				 __FILE__);
+-			pdata->power_or_nreset_gpio_mode = POWER_MODE_ST54H;
++			pdata->power_or_nreset_gpio_mode = POWER_MODE_ST54J;
+ 		} else if (!strcmp(power_mode, "ST54J") || !strcmp(power_mode, "ST54L")) {
+ 			dev_info(dev, "%s: Power mode: ST54J (and newer)\n", __FILE__);
+ 			pdata->power_or_nreset_gpio_mode = POWER_MODE_ST54J;
+ 		} else if (!strcmp(power_mode, "ST54H")) {
+-			dev_info(dev, "%s: Power mode: ST54H\n", __FILE__);
+-			pdata->power_or_nreset_gpio_mode = POWER_MODE_ST54H;
++			dev_err(dev, "%s: ST54H is not supported\n", __FILE__);
++			return -EOPNOTSUPP;
+ 		} else if (!strcmp(power_mode, "none")) {
+ 			dev_info(dev, "%s: Power mode: none\n", __FILE__);
+ 			pdata->power_or_nreset_gpio_mode = POWER_MODE_NONE;
+@@ -1108,35 +1041,6 @@
+ 	} else {
+ 		dev_info(dev, "%s : get num err.\n", __func__);
+ 		return -EINVAL;
+-	}
+-
+-	// We need to use pinmux to control NSS
+-	if (pdata->power_or_nreset_gpio_mode == POWER_MODE_ST54H) {
+-		pdata->pctrl = devm_pinctrl_get(dev);
+-		if (IS_ERR(pdata->pctrl)) {
+-			dev_err(dev, "%s: Unable to allocate pinctrl: %d\n",
+-				__FILE__, PTR_ERR(pdata->pctrl));
+-			return -EINVAL;
+-		}
+-
+-		pdata->pctrl_mode_spi = pinctrl_lookup_state(
+-			pdata->pctrl, "qupv3_se8_spi_active");
+-		if (IS_ERR(pdata->pctrl_mode_spi)) {
+-			dev_err(dev,
+-				"%s: Unable to find qupv3_se8_spi_active: %d\n",
+-				__FILE__, PTR_ERR(pdata->pctrl_mode_spi));
+-			return -EINVAL;
+-		}
+-
+-		pdata->pctrl_mode_idle = pinctrl_lookup_state(
+-			pdata->pctrl, "qupv3_se8_spi_sleep");
+-		if (IS_ERR(pdata->pctrl_mode_idle)) {
+-			dev_err(dev,
+-				"%s: Unable to find qupv3_se8_spi_sleep: %d\n",
+-				__FILE__, PTR_ERR(pdata->pctrl_mode_idle));
+-			return -EINVAL;
+-		}
+-		dev_info(dev, "[dsc]%s : pinctrl initialized\n", __func__);
+ 	}
+ 
+ 	dev_info(dev, "[dsc]%s : get power_or_nreset_gpio[%d]\n", __func__,
+@@ -1221,7 +1125,6 @@
+ 	 * rather than a description of the hardware.
+ 	 */
+     pr_info("st54spi_probe enter\n");  // test lijunwen
+-	st54spi_probe_acpi(spi);
+ 
+ 	/* Allocate driver data */
+ 	st54spi = kzalloc(sizeof(*st54spi), GFP_KERNEL);
+@@ -1381,7 +1284,6 @@
+ 		{
+ 			.name = "st54spi",
+ 			.of_match_table = of_match_ptr(st54spi_dt_ids),
+-			.acpi_match_table = ACPI_PTR(st54spi_acpi_ids),
+ 		},
+ 	.probe = st54spi_probe,
+ 	.remove = st54spi_remove,

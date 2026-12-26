@@ -1,0 +1,88 @@
+--- a/st21nfc.c
++++ b/st21nfc.c
+@@ -32,6 +32,7 @@
+ #include <linux/gpio/consumer.h>
+ #include <net/nfc/nci.h>
+ #include <linux/clk.h>
++#include <vendor/comdef/zlog_common_base.h>
+ #else
+ #include <linux/gpio.h>
+ #include <linux/of.h>
+@@ -117,6 +118,7 @@
+  * IRQF_TRIGGER_HIGH
+  */
+ struct st21nfc_device {
++	struct zlog_client *zlog_client;
+ 	wait_queue_head_t read_wq;
+ 	struct mutex read_mutex;
+ 	struct mutex pidle_mutex;
+@@ -468,6 +470,23 @@
+ }
+ #endif
+ 
++/* NX809J stock diagnostic identity and I2C error IDs, no bus changes. */
++static struct zlog_mod_info zlog_st21nfc_dev = {
++	.module_no = ZLOG_MODULE_NFC,
++	.name = "NFC",
++	.device_name = "st21nfc_nfc",
++	.ic_name = "st54j",
++	.module_name = "ST",
++};
++
++static void st21nfc_log_read_error(struct st21nfc_device *dev, int ret)
++{
++	if (!dev->zlog_client)
++		return;
++	zlog_client_record(dev->zlog_client, "stn21fc i2c master receive error ret=%d", ret);
++	zlog_client_notify(dev->zlog_client, 2);
++}
++
+ static ssize_t st21nfc_dev_read(struct file *filp, char __user *buf,
+ 				size_t count, loff_t *offset)
+ {
+@@ -504,6 +523,7 @@
+ 	ret = i2c_master_recv(st21nfc_dev->client, st21nfc_dev->buffer, count);
+ #ifdef ST54J_PWRSTATS
+ 	if (ret < 0) {
++		st21nfc_log_read_error(st21nfc_dev, ret);
+ 		pr_err("%s: i2c_master_recv returned %d\n", __func__, ret);
+ 		mutex_unlock(&st21nfc_dev->read_mutex);
+ 		return ret;
+@@ -534,6 +554,7 @@
+ 	mutex_unlock(&st21nfc_dev->read_mutex);
+ 
+ 	if (ret < 0) {
++		st21nfc_log_read_error(st21nfc_dev, ret);
+ 		pr_err("%s: i2c_master_recv returned %d\n", __func__, ret);
+ 		return ret;
+ 	}
+@@ -596,6 +617,11 @@
+ 	/* Write data */
+ 	ret = i2c_master_send(st21nfc_dev->client, tmp, count);
+ 	if (ret != count) {
++		if (st21nfc_dev->zlog_client) {
++			zlog_client_record(st21nfc_dev->zlog_client,
++					   "st21nfc i2c master send error ret=%d", ret);
++			zlog_client_notify(st21nfc_dev->zlog_client, 1);
++		}
+ 		pr_err("%s : i2c_master_send returned %d\n", __func__, ret);
+ 		ret = -EIO;
+ 	}
+@@ -1047,7 +1073,7 @@
+ #endif // WITH_PING_DURING_PROBE
+ static const struct file_operations st21nfc_dev_fops = {
+ 	.owner = THIS_MODULE,
+-	.llseek = no_llseek,
++	.llseek = noop_llseek,
+ 	.read = st21nfc_dev_read,
+ 	.write = st21nfc_dev_write,
+ 	.open = st21nfc_dev_open,
+@@ -1425,6 +1451,8 @@
+ 	st21nfc_dev->st21nfc_device.parent = dev;
+ 
+ 	i2c_set_clientdata(client, st21nfc_dev);
++	/* The provider owns the named client; no callbacks into this driver. */
++	st21nfc_dev->zlog_client = zlog_register_client(&zlog_st21nfc_dev);
+ 	ret = misc_register(&st21nfc_dev->st21nfc_device);
+ 	if (ret) {
+ 		pr_err("%s : misc_register failed\n", __func__);

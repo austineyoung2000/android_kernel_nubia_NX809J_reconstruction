@@ -1,0 +1,4 @@
+Supply lookup ownership, property failures, status and table tests passed
+Battery DT, lookup, allocation rollback and pack tests passed
+Supply notifications, policy status matrix, setter scheduling and callback registration tests passed
+In-flight detach, 11 probe failures, retries and repeated teardown passed

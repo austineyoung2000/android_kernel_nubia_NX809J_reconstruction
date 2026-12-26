@@ -1,0 +1,27 @@
+--- a/registry.h
++++ b/registry.h
+@@ -5,12 +5,20 @@
+ 
+ static struct zte_misc_ops *find_node(const char *name)
+ {
++	size_t len;
+ 	int i;
+ 
+-	if (name && *name)
+-		for (i = 0; i < NODE_OPS_COUNT; i++)
+-			if (!strcmp(node_ops_list[i].node_name, name))
+-				return &node_ops_list[i];
++	if (!name || !*name)
++		return NULL;
++
++	/* Preserve the stock exact-length lookup without changing slot lifetime. */
++	len = strlen(name);
++	for (i = 0; i < NODE_OPS_COUNT; i++) {
++		const char *key = node_ops_list[i].node_name;
++
++		if (strlen(key) == len && !strncmp(key, name, len))
++			return &node_ops_list[i];
++	}
+ 	return NULL;
+ }
+ 
