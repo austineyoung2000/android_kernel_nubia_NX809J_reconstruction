@@ -68,3 +68,20 @@ The next ten callbacks add 1,598 cases. The tests compare the extracted C with t
 - The cooling and sensor disconnect callbacks clear every connection flag for all 511 initial patterns per module across lists of zero to eight entries. These synthetic lists exercise forward traversal only. A scratch change that forced sensor flags on after disconnect failed the comparison.
 
 Hardware IRQ delivery, asynchronous work, concurrent list changes and actual suspend cycles remain untested.
+
+### Register writes, battery evaluation and QMI requests
+
+The [I/O report](thermal-io.txt) adds 16,544 cases across ten functions. Together the two suites cover 49 entry points and 24,280 cases. Run the second suite with the same staged source directories and Python dependencies.
+
+```bash
+bash nx809j/qcom/thermal/compare-io.sh "$BOOT_MODULES" "$THERMAL" "$THERMAL_CONTROL" "$QMI_THERMAL"
+```
+
+The three PMIC trip setters execute their underlying helpers in both the compiled C and stock ARM64 paths. Separate direct calls exercise the helpers with a simulated held lock. The comparison includes register offsets, bytes, read/write order, cached thresholds and error results. The Lite lookup tables require the stock module's .rodata.cst32 section.
+
+- DAC rounds down in 625 millidegree steps. A scratch mutation adding one millidegree before conversion failed at 80,624 m°C. Lite preserves bits outside the threshold field and skips hardware writes for the middle software trip.
+- Gen2 revisions 1, 2, 0x100 and 0x101 retain stage 2 shutdown in the tested cases.
+- Battery evaluation notifies after releasing the lock when depletion reaches or exceeds the configured threshold with monitoring enabled and a successful read. The tests include an absent zone and read errors.
+- The QMI tests check trip notification, current versus threshold requests, sentinel handling, transaction setup, cancellation on send error, timeout and remote failure. The message uses a fixed synthetic sensor name.
+
+Register access, battery services, zone notifications and QMI transport are simulated. These checks do not verify physical temperatures, firmware responses, workqueue timing or an assembled kernel.

@@ -1,0 +1,11 @@
+qcom-spmi-temp-alarm qpnp_tm_set_temp_dac_thresh 3870
+qcom-spmi-temp-alarm qpnp_tm_set_temp_lite_thresh 1080
+qcom-spmi-temp-alarm qpnp_tm_update_critical_trip_temp 1056
+qcom-spmi-temp-alarm qpnp_tm_set_temp_dac_trip_temp 250
+qcom-spmi-temp-alarm qpnp_tm_set_temp_lite_trip_temp 1080
+qcom-spmi-temp-alarm qpnp_tm_set_trip_temp 4224
+bcl_soc bcl_evaluate_soc 4848
+qti_qmi_sensor_v2 qmi_ts_thresh_notify 1
+qti_qmi_sensor_v2 qmi_ts_request 90
+qti_qmi_sensor_v2 qmi_ts_send_request 45
+Matching stock and extracted-source cases 16544

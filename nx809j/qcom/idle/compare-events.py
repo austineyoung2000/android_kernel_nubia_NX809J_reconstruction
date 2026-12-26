@@ -52,7 +52,7 @@ class Module:
         bases = {}
         table = elf.get_section_by_name(".symtab")
         for i, section in enumerate(elf.iter_sections()):
-            if section.name in (".text", ".data", ".bss", ".rodata", ".rodata.str1.1",
+            if section.name in (".text", ".data", ".bss", ".rodata", ".rodata.str1.1", ".rodata.cst32",
                                 ".codetag.alloc_tags", "__tracepoints", ".data..percpu"):
                 addr = TEXT + len(bases)*0x10000
                 require(section.data_size < 0x10000, section.name)
