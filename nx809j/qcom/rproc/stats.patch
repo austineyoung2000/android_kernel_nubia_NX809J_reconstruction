@@ -1,0 +1,139 @@
+--- a/drivers/soc/qcom/sysmon_subsystem_stats.c
++++ b/drivers/soc/qcom/sysmon_subsystem_stats.c
+@@ -10,6 +10,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/soc/qcom/smem.h>
+ #include <linux/debugfs.h>
++#include <linux/proc_fs.h>
+ #include <linux/delay.h>
+ #include <linux/cdev.h>
+ #include <linux/soc/qcom/sysmon_subsystem_stats.h>
+@@ -1448,6 +1449,8 @@
+ 
+ 	if (!g_sysmon_stats.smem_init_adsp)
+ 		sysmon_smem_init_adsp();
++	if (!g_sysmon_stats.smem_init_adsp)
++		return 0;
+ 
+ 	if (g_sysmon_stats.sysmon_event_stats_adsp) {
+ 		events_ptr = g_sysmon_stats.sysmon_event_stats_adsp;
+@@ -1570,6 +1573,8 @@
+ 
+ 	if (!g_sysmon_stats.smem_init_cdsp)
+ 		sysmon_smem_init_cdsp();
++	if (!g_sysmon_stats.smem_init_cdsp)
++		return 0;
+ 
+ 	if (g_sysmon_stats.sysmon_event_stats_cdsp) {
+ 		events_ptr = g_sysmon_stats.sysmon_event_stats_cdsp;
+@@ -1789,17 +1794,32 @@
+ 	.unlocked_ioctl = dsp_utilization_stats_ioctl,
+ };
+ 
+-static int  __init sysmon_stats_init(void)
++
++static const struct proc_ops master_cdsp_stats_proc_ops = {
++	.proc_open = master_cdsp_stats_open,
++	.proc_read = seq_read,
++	.proc_lseek = seq_lseek,
++	.proc_release = single_release,
++};
++
++static const struct proc_ops master_adsp_stats_proc_ops = {
++	.proc_open = master_adsp_stats_open,
++	.proc_read = seq_read,
++	.proc_lseek = seq_lseek,
++	.proc_release = single_release,
++};
++
++static int __init sysmon_stats_init(void)
+ {
+ 
+-	u32 ret;
++	int ret;
+ 	struct subsystem_stats *me = &g_subsystem_stats;
+ 
+ 	g_sysmon_stats.debugfs_dir = debugfs_create_dir("sysmon_subsystem_stats", NULL);
+ 
+ 	if (!g_sysmon_stats.debugfs_dir) {
+ 		pr_err("Failed to create debugfs directory for sysmon_subsystem_stats\n");
+-		goto debugfs_bail;
++		return -ENOMEM;
+ 	}
+ 
+ 	g_sysmon_stats.debugfs_master_adsp_stats =
+@@ -1816,6 +1836,20 @@
+ 	if (!g_sysmon_stats.debugfs_master_cdsp_stats)
+ 		pr_err("Failed to create debugfs file for CDSP master stats\n");
+ 
++	if (!proc_create("master_cdsp_stats", 0, NULL, &master_cdsp_stats_proc_ops)) {
++		pr_err("Failed to create /proc/master_cdsp_stats\n");
++		ret = -ENOMEM;
++		goto cdsp_proc_fail;
++	}
++	pr_info("Created /proc/master_cdsp_stats\n");
++
++	if (!proc_create("master_adsp_stats", 0, NULL, &master_adsp_stats_proc_ops)) {
++		pr_err("Failed to create /proc/master_adsp_stats\n");
++		ret = -ENOMEM;
++		goto adsp_proc_fail;
++	}
++	pr_info("Created /proc/master_adsp_stats\n");
++
+ 	ret = alloc_chrdev_region(&me->devno, 0, 1, SUBSYSTEMSTATS_DEVICE_NAME_LOCAL);
+ 
+ 	if (ret != 0) {
+@@ -1826,7 +1860,8 @@
+ 	cdev_init(&me->sysmon_cdev, &sysmon_fops);
+ 	me->sysmon_cdev.owner = THIS_MODULE;
+ 
+-	if ((cdev_add(&me->sysmon_cdev, MKDEV(MAJOR(me->devno), 0), 1)) != 0) {
++	ret = cdev_add(&me->sysmon_cdev, MKDEV(MAJOR(me->devno), 0), 1);
++	if (ret) {
+ 		pr_err("Cannot add the subsystem stats device to the system\n");
+ 		goto cdev_add_fail;
+ 	}
+@@ -1835,14 +1870,15 @@
+ 
+ 	if (IS_ERR(me->dev_class)) {
+ 		pr_err("Cannot create the subsystem stats class\n");
++		ret = PTR_ERR(me->dev_class);
+ 		goto class_bail;
+ 	}
+ 
+-	if (IS_ERR(device_create(me->dev_class, NULL,
+-						MKDEV(MAJOR(me->devno), 0),
+-						NULL,
+-						SUBSYSTEMSTATS_DEVICE_NAME_LOCAL))) {
++	me->dev = device_create(me->dev_class, NULL, me->devno, NULL,
++				SUBSYSTEMSTATS_DEVICE_NAME_LOCAL);
++	if (IS_ERR(me->dev)) {
+ 		pr_err("Cannot create subsystem stats Device\n");
++		ret = PTR_ERR(me->dev);
+ 		goto device_bail;
+ 	}
+ 
+@@ -1855,14 +1891,21 @@
+ cdev_add_fail:
+ 	unregister_chrdev_region(me->devno, 1);
+ chardev_region_fail:
++	remove_proc_entry("master_adsp_stats", NULL);
++adsp_proc_fail:
++	remove_proc_entry("master_cdsp_stats", NULL);
++cdsp_proc_fail:
+ 	debugfs_remove_recursive(g_sysmon_stats.debugfs_dir);
+-debugfs_bail:
+-	return 0;
++	return ret;
+ }
+ 
+ static void __exit sysmon_stats_exit(void)
+ {
+ 	debugfs_remove_recursive(g_sysmon_stats.debugfs_dir);
++	remove_proc_entry("master_cdsp_stats", NULL);
++	pr_info("Removed /proc/master_cdsp_stats\n");
++	remove_proc_entry("master_adsp_stats", NULL);
++	pr_info("Removed /proc/master_adsp_stats\n");
+ 	device_destroy(g_subsystem_stats.dev_class, g_subsystem_stats.sysmon_cdev.dev);
+ 	class_destroy(g_subsystem_stats.dev_class);
+ 	cdev_del(&g_subsystem_stats.sysmon_cdev);

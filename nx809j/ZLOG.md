@@ -16,6 +16,7 @@ Use the prepared ARM64 kernel output, platform object directory and provider sta
 bash nx809j/qcom/zlog/build.sh "$NUBIA_SOURCE"
 bash nx809j/qcom/rproc/sysmon.sh "$OBJECTS" "$TRANSPORT" "$POWER" "$ZLOG"
 bash nx809j/qcom/rproc/test.sh "$ZLOG" "$SYSMON"
+bash nx809j/qcom/rproc/test-lifecycle.sh "$SYSMON"
 python3 nx809j/check-zlog.py "$NX_REFERENCES" "$BOOT_MODULES" "$DEVICE_DIR" \
     "$ZLOG" "$SYSMON" "$NX_OUT/Module.symvers" "$OBJECTS" \
     "$DISPLAY/Module.symvers" "$POWER/Module.symvers" "$PERF/Module.symvers" \
@@ -54,3 +55,21 @@ The registration checker maps the moved duplicate-client block from 0x38c to 0x4
 The host test uses GCC with undefined behavior sanitization, the staged ZLOG registration functions, the patched wait function and mocked kernel services. It checks 1,792 timeout and recovery pairs, six subsystem names, unknown and missing names, modem-only routing, duplicate lookup across every slot, allocation failure and a full table.
 
 The PAS source trial matches 142 imports, one export and 164 aliases. Six function bodies differ, including probe, removal, power transitions, handover and panic handling. Investigate those paths before considering integration. The static checks cannot establish hardware behavior or full binary equivalence.
+
+### Shutdown and PAS verification
+
+The [offline checker](rproc_compare.py) resolves local ARM64 direct calls by function name, compares external calls with their ELF targets, and resolves string pointers by content. The Q6V5 stop routine matches after accounting for the acknowledged branch described above. A modified stop instruction and an altered Canoe modem resource were each rejected in separate scratch tests.
+
+PAS matches all 24,032 bytes in .data and .rodata and all 407 relocations in those sections. This covers the Canoe ADSP, CDSP, modem and SOCCP resource tables and their firmware names. The referenced firmware itself was not tested. The adsp_stop and rproc_panic_handler instruction differences disappear after resolving calls. Four .text functions still differ. Probe has a different block order, and start, removal and handover have different power domain loop instructions. Matching direct call counts cannot establish ordering or timing. The PAS source remains unmodified.
+
+The [host lifecycle test](qcom/rproc/test-lifecycle.sh) extracts the staged C functions. It exercises all eight combinations of acknowledgement, running state and completion, checking the 1,250 tick timeout and stop bit cleanup. Power tests cover zero to three domains, a preattached domain and rollback at each attach and runtime power failure. They cover the helpers used by the four PAS paths. They do not execute the complete probe or exercise real regulators.
+
+### Microdump and DSP statistics
+
+Supply microdump_collector.ko and sysmon_subsystem_stats.ko from the pinned vendor_boot set in BOOT_MODULES. The collector matches 14 imports, all three executable sections and the checked data and relocations. No dump was requested or collected.
+
+The reference creates /proc/master_cdsp_stats then /proc/master_adsp_stats with mode zero, which the kernel maps to 0444. The trial restores the existing debugfs readers through read-only proc operations. Both return empty output if shared memory initialization still fails. The stock checks are at .text+0x2828 and .text+0x236c. Access policy and debugfs controls are unchanged.
+
+The trial deliberately unwinds partial registration and propagates errors. In particular the stock second proc creation failure can return without removing the first entry. Host tests verify normal teardown and seven injected failures, including both proc entries. The trial matches all 28 imports, seven exports, 984 data bytes and 20 data relocations. Initialization differs. After direct call resolution, copy_powerstats and the two statistics readers still differ in .text. Check values and concurrent reads on hardware before integration.
+
+The strict comparison continues to report raw byte differences. No module is added to the installation list.

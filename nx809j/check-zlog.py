@@ -6,6 +6,7 @@ import sys
 from elftools.elf.elffile import ELFFile
 from module_versions import inspect, add, module_metadata
 from q6_compare import check_registration, callback_data, diagnostic_targets
+from rproc_compare import check_stop, compare_paths
 
 
 def functions(path):
@@ -39,8 +40,9 @@ for cmd in obj.rglob("*.cmd"):
         add(versions, name, int(value, 16))
 providers = {}
 failed = False
-for name in ("zlog_exception.ko", "zlog_common.ko", "qcom_sysmon.ko", "qcom_pil_info.ko", "qcom_ramdump.ko"):
-    if name.startswith("qcom_"):
+for name in ("zlog_exception.ko", "zlog_common.ko", "qcom_sysmon.ko", "qcom_pil_info.ko", "qcom_ramdump.ko",
+             "microdump_collector.ko", "sysmon_subsystem_stats.ko"):
+    if not name.startswith("zlog_"):
         ref, built = boot/name, sysmon/name
     else:
         ref, built = refs/name, stage/name
@@ -59,6 +61,8 @@ for name in ("zlog_exception.ko", "zlog_common.ko", "qcom_sysmon.ko", "qcom_pil_
     print("Different function bytes", sorted(k for k in left.keys() | right.keys()
                                               if left.get(k) != right.get(k)))
     failed |= not metadata or a[2] != b[2]
+    if name in ("microdump_collector.ko", "sysmon_subsystem_stats.ko"):
+        compare_paths(ref, built)
 check_registration(refs/"zlog_common.ko", stage/"zlog_common.ko")
 print("Registration block mapping, relocation targets and slot checks passed")
 for name in ("zte_led.ko", "qcom_q6v5.ko"):
@@ -90,6 +94,8 @@ print("Matched diagnostic relocation targets", len(targets))
 failed |= a != b or not metadata
 if not b[0].items() <= versions.items():
     raise ValueError("Missing build dependencies for " + name)
+check_stop(device/name, sysmon/name)
+print("Q6V5 stop path matches after accounting for the shared zero return")
 name = "qcom_q6v5_pas.ko"
 req = inspect(device/name, july[name])[0]
 before = len(req.items() & versions.items())
@@ -110,5 +116,6 @@ print("Selected PAS metadata matches", stock == built, "stock aliases", len(stoc
 left, right = functions(device/name), functions(sysmon/name)
 print("Different PAS functions", sorted(k for k in left.keys() | right.keys()
                                          if left.get(k) != right.get(k)))
+compare_paths(device/name, sysmon/name)
 failed |= a != b or stock != built
 sys.exit(int(failed))

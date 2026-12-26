@@ -18,6 +18,20 @@ qcom_ramdump.ko imports matching 35 stock 35 trial 35
 qcom_ramdump.ko exports matching 6 stock 6 trial 6
 Selected metadata matches True executable sections match True
 Different function bytes []
+microdump_collector.ko imports matching 14 stock 14 trial 14
+microdump_collector.ko exports matching 0 stock 0 trial 0
+Selected metadata matches True executable sections match True
+Different function bytes []
+microdump_collector.ko matching data bytes 672 matching data relocations 3
+After resolving direct calls and relocations, differing .text functions []
+Different direct call counts by target []
+sysmon_subsystem_stats.ko imports matching 28 stock 28 trial 28
+sysmon_subsystem_stats.ko exports matching 7 stock 7 trial 7
+Selected metadata matches True executable sections match False
+Different function bytes ['copy_powerstats', 'dsp_utilization_stats_ioctl', 'init_module', 'master_adsp_stats_show', 'master_cdsp_stats_show', 'sysmon_smem_init_cdsp', 'sysmon_stats_query_power_residency', 'sysmon_stats_query_q6_load', 'sysmon_stats_query_q6_votes', 'sysmon_stats_query_sleep']
+sysmon_subsystem_stats.ko matching data bytes 984 matching data relocations 20
+After resolving direct calls and relocations, differing .text functions ['copy_powerstats', 'master_adsp_stats_show', 'master_cdsp_stats_show']
+Different direct call counts by target []
 Registration block mapping, relocation targets and slot checks passed
 zte_led.ko ZLOG versions 3 of 3 combined coverage 62 of 62
 Unresolved []
@@ -31,9 +45,13 @@ Different Q6V5 functions ['qcom_q6v5_request_stop']
 Selected Q6V5 metadata matches True executable sections match False
 Panic accessors, name helper, type words and static client data match
 Matched diagnostic relocation targets 245
+Q6V5 stop path matches after accounting for the shared zero return
 qcom_q6v5_pas.ko before Q6V5 131 after 142 of 142
 Unresolved []
 qcom_q6v5_pas.ko source imports matching 142 of 142 trial 142
 qcom_q6v5_pas.ko source exports matching 1 of 1 trial 1
 Selected PAS metadata matches True stock aliases 164 executable sections match False
 Different PAS functions ['adsp_probe', 'adsp_remove', 'adsp_start', 'adsp_stop', 'qcom_pas_handover', 'rproc_panic_handler']
+qcom_q6v5_pas.ko matching data bytes 24032 matching data relocations 407
+After resolving direct calls and relocations, differing .text functions ['adsp_probe', 'adsp_remove', 'adsp_start', 'qcom_pas_handover']
+Different direct call counts by target []

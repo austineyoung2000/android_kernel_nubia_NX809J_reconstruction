@@ -18,9 +18,12 @@ zlog=$(realpath "${4:?Pass the built ZLOG directory}")
 dest=$(mktemp -d "${NX_SYSMON_TMP:-$out}/sysmon.XXXXXXXX")
 echo "Isolated SYSMON comparison: $dest"
 git -C "$repo" archive "$rev" drivers/remoteproc/{qcom_sysmon.c,qcom_common.h,qcom_q6v5.c,qcom_q6v5.h,qcom_q6v5_pas.c} \
+    drivers/soc/qcom/{microdump_collector,sysmon_subsystem_stats}.c \
+    include/linux/soc/qcom/sysmon_subsystem_stats.h include/uapi/misc/sysmon_subsystem_stats_ioctl.h \
     drivers/remoteproc/qcom_pil_info.{c,h} drivers/soc/qcom/qcom_ramdump.c include/soc/qcom/qcom_ramdump.h \
     include/trace/events/rproc_qcom.h include/linux/{remoteproc/qcom_rproc.h,rpmsg/qcom_glink.h} | tar -x -C "$dest"
 patch -d "$dest" -p1 --fuzz=0 <"$here/q6.patch"
+patch -d "$dest" -p1 --fuzz=0 <"$here/stats.patch"
 cp "$here/diagnostics.h" "$dest/drivers/remoteproc/"
 cat >"$dest/Kbuild" <<'KBUILD'
 obj-m += qcom_sysmon.o qcom_q6v5.o
@@ -39,6 +42,12 @@ rproc_headers := -include $(TRANSPORT)/include/linux/soc/qcom/qmi.h
 rproc_headers += -include $(src)/include/linux/remoteproc/qcom_rproc.h -include $(src)/include/linux/rpmsg/qcom_glink.h
 CFLAGS_drivers/remoteproc/qcom_sysmon.o += $(rproc_headers)
 CFLAGS_drivers/remoteproc/qcom_q6v5.o += $(rproc_headers) -include $(TRANSPORT)/include/linux/soc/qcom/smem.h
+obj-m += microdump_collector.o sysmon_subsystem_stats.o
+microdump_collector-y := drivers/soc/qcom/microdump_collector.o
+sysmon_subsystem_stats-y := drivers/soc/qcom/sysmon_subsystem_stats.o
+smem_flags := -DCONFIG_QCOM_SMEM_MODULE=1 -include linux/types.h -include $(TRANSPORT)/include/linux/soc/qcom/smem.h
+CFLAGS_drivers/soc/qcom/microdump_collector.o += $(smem_flags) -DCONFIG_QCOM_RAMDUMP_MODULE=1 -include $(src)/include/linux/remoteproc/qcom_rproc.h
+CFLAGS_drivers/soc/qcom/sysmon_subsystem_stats.o += $(smem_flags)
 obj-m += qcom_q6v5_pas.o
 qcom_q6v5_pas-y := drivers/remoteproc/qcom_q6v5_pas.o
 CFLAGS_drivers/remoteproc/qcom_q6v5_pas.o += $(rproc_headers) -DCONFIG_QCOM_RAMDUMP_MODULE=1 -DCONFIG_QCOM_MDT_LOADER_MODULE=1 -DCONFIG_QCOM_SECURE_BUFFER_MODULE=1 -DCONFIG_QCOM_SCM_MODULE=1 -DCONFIG_QCOM_AOSS_QMP_MODULE=1 -DCONFIG_QCOM_SMEM_MODULE=1 -include $(TRANSPORT)/include/linux/soc/qcom/smem.h -include $(TRANSPORT)/include/linux/firmware/qcom/qcom_scm.h -include $(TRANSPORT)/include/linux/soc/qcom/mdt_loader.h
