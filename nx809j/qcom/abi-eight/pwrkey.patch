@@ -1,0 +1,182 @@
+--- a/drivers/input/misc/pm8941-pwrkey.c
++++ b/drivers/input/misc/pm8941-pwrkey.c
+@@ -19,6 +19,13 @@
+ #include <linux/reboot.h>
+ #include <linux/regmap.h>
+ #include <linux/suspend.h>
++#include <linux/of_gpio.h>
++#include <linux/gpio.h>
++#include <linux/gpio/consumer.h>
++#include <linux/timer.h>
++#include <linux/workqueue.h>
++#include <linux/jiffies.h>
++#include <linux/string.h>
+ 
+ #define PON_REV2			0x01
+ 
+@@ -85,7 +92,104 @@
+ 	bool last_status;
+ 	bool pull_up;
+ 	const struct pm8941_data *data;
+-};
++	struct timer_list longpress_timer;
++	struct work_struct longpress_work;
++	unsigned long longpress_deadline;
++	int volume_up_gpio;
++	bool longpress_enabled;
++	bool longpress_pressed;
++};
++
++extern int socinfo_get_ftm_flag(void);
++extern int is_s2_warm_reset(void);
++
++/* Only an explicitly opted-in board can enable the reconstructed path. */
++static int pm8941_volume_up_gpio(void)
++{
++	struct device_node *parent, *child;
++	int gpio = -ENOENT;
++
++	parent = of_find_compatible_node(NULL, NULL, "gpio-keys");
++	if (!parent)
++		return -ENOENT;
++	for_each_available_child_of_node(parent, child) {
++		if (!strcmp(child->name, "vol_up")) {
++			gpio = of_get_named_gpio(child, "gpios", 0);
++			of_node_put(child);
++			break;
++		}
++	}
++	of_node_put(parent);
++	return gpio;
++}
++
++static void pm8941_longpress_work(struct work_struct *work)
++{
++	struct pm8941_pwrkey *p = container_of(work, struct pm8941_pwrkey, longpress_work);
++	unsigned int status;
++	struct gpio_desc *volume_desc;
++	int volume;
++
++	if (!READ_ONCE(p->longpress_enabled) || !READ_ONCE(p->longpress_pressed) ||
++	    time_before(jiffies, READ_ONCE(p->longpress_deadline)))
++		return;
++	if (regmap_read(p->regmap, p->baseaddr + PON_RT_STS, &status) ||
++	    !(status & p->data->status_bit))
++		return;
++	/* Raw-active-low volume up is the stock special-combo gate. Do not
++	 * change PMIC reset registers or trigger a panic on this path. */
++	volume_desc = gpio_to_desc(p->volume_up_gpio);
++	if (!volume_desc)
++		return;
++	volume = gpiod_get_raw_value_cansleep(volume_desc);
++	if (volume <= 0 || is_s2_warm_reset())
++		return;
++	if (READ_ONCE(p->longpress_enabled) && READ_ONCE(p->longpress_pressed) &&
++	    !time_before(jiffies, READ_ONCE(p->longpress_deadline)))
++		kernel_restart("LONGPRESS");
++}
++
++static void pm8941_longpress_timer(struct timer_list *timer)
++{
++	struct pm8941_pwrkey *p = from_timer(p, timer, longpress_timer);
++
++	if (READ_ONCE(p->longpress_enabled))
++		schedule_work(&p->longpress_work);
++}
++
++static void pm8941_longpress_event(struct pm8941_pwrkey *p, bool pressed)
++{
++	unsigned long expires;
++	bool ftm;
++
++	if (!READ_ONCE(p->longpress_enabled))
++		return;
++	if (!pressed) {
++		WRITE_ONCE(p->longpress_pressed, false);
++		timer_delete(&p->longpress_timer);
++		return;
++	}
++	if (READ_ONCE(p->longpress_pressed))
++		return;
++	ftm = socinfo_get_ftm_flag() != 0;
++	expires = jiffies + (ftm ? 3 : 10) * HZ;
++	dev_info(p->dev, "%s mode, power key restart after %d seconds\n",
++		 ftm ? "FTM" : "Normal", ftm ? 3 : 10);
++	WRITE_ONCE(p->longpress_deadline, expires);
++	WRITE_ONCE(p->longpress_pressed, true);
++	mod_timer(&p->longpress_timer, expires);
++}
++
++static void pm8941_longpress_cleanup(void *arg)
++{
++	struct pm8941_pwrkey *p = arg;
++
++	WRITE_ONCE(p->longpress_enabled, false);
++	WRITE_ONCE(p->longpress_pressed, false);
++	timer_shutdown_sync(&p->longpress_timer);
++	cancel_work_sync(&p->longpress_work);
++}
++
+ 
+ static int pm8941_reboot_notify(struct notifier_block *nb,
+ 				unsigned long code, void *unused)
+@@ -186,6 +290,7 @@
+ 
+ 	input_report_key(pwrkey->input, pwrkey->code, sts);
+ 	input_sync(pwrkey->input);
++	pm8941_longpress_event(pwrkey, !!sts);
+ 
+ 	return IRQ_HANDLED;
+ }
+@@ -342,6 +447,7 @@
+ {
+ 	struct pm8941_pwrkey *pwrkey;
+ 	bool pull_up;
++	bool enable_longpress = false;
+ 	struct device *parent;
+ 	struct device_node *regmap_node;
+ 	const __be32 *addr;
+@@ -450,6 +556,24 @@
+ 	if (error)
+ 		return error;
+ 
++	/* Do not introduce a new restart action on an unvalidated board. */
++	timer_setup(&pwrkey->longpress_timer, pm8941_longpress_timer, 0);
++	INIT_WORK(&pwrkey->longpress_work, pm8941_longpress_work);
++	error = devm_add_action_or_reset(&pdev->dev, pm8941_longpress_cleanup, pwrkey);
++	if (error)
++		return error;
++	if (pwrkey->code == KEY_POWER && strcmp(pwrkey->data->name, "pmic_resin") &&
++	    of_property_read_bool(pdev->dev.of_node, "zte,experimental-longpress-restart")) {
++		pwrkey->volume_up_gpio = pm8941_volume_up_gpio();
++		if (pwrkey->volume_up_gpio == -EPROBE_DEFER)
++			return -EPROBE_DEFER;
++		if (gpio_is_valid(pwrkey->volume_up_gpio) &&
++		    gpio_to_desc(pwrkey->volume_up_gpio) && !is_s2_warm_reset())
++			enable_longpress = true;
++		else
++			dev_warn(&pdev->dev, "long-press restart unavailable: volume GPIO or warm reset policy\n");
++	}
++
+ 	error = devm_request_threaded_irq(&pdev->dev, pwrkey->irq,
+ 					  NULL, pm8941_pwrkey_irq,
+ 					  IRQF_ONESHOT,
+@@ -478,6 +602,7 @@
+ 
+ 	platform_set_drvdata(pdev, pwrkey);
+ 	device_init_wakeup(&pdev->dev, 1);
++	WRITE_ONCE(pwrkey->longpress_enabled, enable_longpress);
+ 
+ 	return 0;
+ }
+@@ -486,6 +611,10 @@
+ {
+ 	struct pm8941_pwrkey *pwrkey = platform_get_drvdata(pdev);
+ 
++	WRITE_ONCE(pwrkey->longpress_enabled, false);
++	synchronize_irq(pwrkey->irq);
++	timer_shutdown_sync(&pwrkey->longpress_timer);
++	cancel_work_sync(&pwrkey->longpress_work);
+ 	if (pwrkey->data->supports_ps_hold_poff_config)
+ 		unregister_reboot_notifier(&pwrkey->reboot_notifier);
+ }

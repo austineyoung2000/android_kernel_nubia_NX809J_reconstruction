@@ -1,0 +1,73 @@
+symbol	pointer	length	compiler_crc	stock_crc	match
+trial_00	unsigned char *	int	0x478f535b	0x202c6005	0
+trial_01	unsigned char *	unsigned int	0xe433dfff	0x202c6005	0
+trial_02	unsigned char *	u32	0x5608c752	0x202c6005	0
+trial_03	unsigned char *	s32	0x60155cb8	0x202c6005	0
+trial_04	unsigned char *	__u32	0x8d1f1673	0x202c6005	0
+trial_05	unsigned char *	__s32	0x3e3ec007	0x202c6005	0
+trial_06	unsigned char *	uint32_t	0xd17a07e0	0x202c6005	0
+trial_07	unsigned char *	int32_t	0xf01d0527	0x202c6005	0
+trial_08	char *	int	0xaec1d288	0x202c6005	0
+trial_09	char *	unsigned int	0x73576329	0x202c6005	0
+trial_10	char *	u32	0x5053d2d4	0x202c6005	0
+trial_11	char *	s32	0xcd743c74	0x202c6005	0
+trial_12	char *	__u32	0xff3dc450	0x202c6005	0
+trial_13	char *	__s32	0x84556dad	0x202c6005	0
+trial_14	char *	uint32_t	0x842e8da9	0x202c6005	0
+trial_15	char *	int32_t	0x40428f5e	0x202c6005	0
+trial_16	signed char *	int	0xc43d73bc	0x202c6005	0
+trial_17	signed char *	unsigned int	0x6cdc6974	0x202c6005	0
+trial_18	signed char *	u32	0xec1f846b	0x202c6005	0
+trial_19	signed char *	s32	0x54f7dd91	0x202c6005	0
+trial_20	signed char *	__u32	0x070671ff	0x202c6005	0
+trial_21	signed char *	__s32	0x02a04bae	0x202c6005	0
+trial_22	signed char *	uint32_t	0x63562a99	0x202c6005	0
+trial_23	signed char *	int32_t	0x99cb67ac	0x202c6005	0
+trial_24	u8 *	int	0xc14867bb	0x202c6005	0
+trial_25	u8 *	unsigned int	0x1ed15553	0x202c6005	0
+trial_26	u8 *	u32	0xddd0fa47	0x202c6005	0
+trial_27	u8 *	s32	0x206c8e1c	0x202c6005	0
+trial_28	u8 *	__u32	0x1a0d2bac	0x202c6005	0
+trial_29	u8 *	__s32	0x0f2b27be	0x202c6005	0
+trial_30	u8 *	uint32_t	0x976e4806	0x202c6005	0
+trial_31	u8 *	int32_t	0x8c48958f	0x202c6005	0
+trial_32	s8 *	int	0x4bdab7f2	0x202c6005	0
+trial_33	s8 *	unsigned int	0xad81c6b8	0x202c6005	0
+trial_34	s8 *	u32	0xf2477577	0x202c6005	0
+trial_35	s8 *	s32	0xba1c4af4	0x202c6005	0
+trial_36	s8 *	__u32	0x3eef7964	0x202c6005	0
+trial_37	s8 *	__s32	0x1c08d115	0x202c6005	0
+trial_38	s8 *	uint32_t	0x8ab79753	0x202c6005	0
+trial_39	s8 *	int32_t	0x735d04c4	0x202c6005	0
+trial_40	__u8 *	int	0xa9f7d365	0x202c6005	0
+trial_41	__u8 *	unsigned int	0xa232a5db	0x202c6005	0
+trial_42	__u8 *	u32	0x8c11087a	0x202c6005	0
+trial_43	__u8 *	s32	0x33c6da10	0x202c6005	0
+trial_44	__u8 *	__u32	0xdd9211e0	0x202c6005	0
+trial_45	__u8 *	__s32	0xcf05b2a5	0x202c6005	0
+trial_46	__u8 *	uint32_t	0x319a44cf	0x202c6005	0
+trial_47	__u8 *	int32_t	0x1f9e1e22	0x202c6005	0
+trial_48	__s8 *	int	0x6191594f	0x202c6005	0
+trial_49	__s8 *	unsigned int	0x62cbd1f2	0x202c6005	0
+trial_50	__s8 *	u32	0x0cf69462	0x202c6005	0
+trial_51	__s8 *	s32	0x1e543334	0x202c6005	0
+trial_52	__s8 *	__u32	0x0d65517b	0x202c6005	0
+trial_53	__s8 *	__s32	0xaef7dbda	0x202c6005	0
+trial_54	__s8 *	uint32_t	0x43550928	0x202c6005	0
+trial_55	__s8 *	int32_t	0x0fb396ff	0x202c6005	0
+trial_56	uint8_t *	int	0x6d881c7d	0x202c6005	0
+trial_57	uint8_t *	unsigned int	0x86f5ec49	0x202c6005	0
+trial_58	uint8_t *	u32	0xa9f3670d	0x202c6005	0
+trial_59	uint8_t *	s32	0x05cf12e4	0x202c6005	0
+trial_60	uint8_t *	__u32	0xa563fa7a	0x202c6005	0
+trial_61	uint8_t *	__s32	0xe3cbf30f	0x202c6005	0
+trial_62	uint8_t *	uint32_t	0x341e734c	0x202c6005	0
+trial_63	uint8_t *	int32_t	0x6b268fb0	0x202c6005	0
+trial_64	int8_t *	int	0xb2017c68	0x202c6005	0
+trial_65	int8_t *	unsigned int	0x4eaf4a17	0x202c6005	0
+trial_66	int8_t *	u32	0xe4e4c72e	0x202c6005	0
+trial_67	int8_t *	s32	0xbb20dd60	0x202c6005	0
+trial_68	int8_t *	__u32	0x44cabc48	0x202c6005	0
+trial_69	int8_t *	__s32	0x718ca375	0x202c6005	0
+trial_70	int8_t *	uint32_t	0x84b70871	0x202c6005	0
+trial_71	int8_t *	int32_t	0x6a4de963	0x202c6005	0

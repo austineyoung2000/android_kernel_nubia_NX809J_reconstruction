@@ -1,0 +1,134 @@
+module	previous_state	selected_abi_exact	new_status	stock_records_covered	disposition
+arm_smmu	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+arm_smmu_pmu	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+aw86320	linked-followup-stock-abi-match	1	unchanged	1	later OEM assembly+C, section inputs; no hardware validation
+aw9620x	linked-followup-stock-abi-match	1	unchanged	1	later OEM assembly+C; removed duplicate generated alias
+awp1921	source-not-located	0	held-partial	0	stock six-attempt I2C write retry restored; default binding disabled; raw writes blocked
+cdsprm	linked-followup-stock-abi-match	1	unchanged	1	stock /proc/dcvs_clients entry and safe teardown
+cfg80211	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+charger_ulog_glink	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_csr	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_cti	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_dummy	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_funnel	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_qmi	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_remote_etm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_replicator	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_stm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_tgu	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_tmc	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_tmc_sec	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_tpda	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_tpdm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_trace_noc	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+coresight_uetm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+cqhci	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+dcc_v2	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+dmesg_dumper	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+eud	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+f_fs_ipc_log	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+fp_goodix	linked-followup-stock-abi-match	1	unchanged	1	relinked with earlier stock-ABI ZLOG source provider
+ftmmod	linked-followup-stock-abi-match	1	unchanged	1	later OEM C; actual kmparam and SCM providers
+gh_ctrl	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gh_panic_notifier	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gh_rm_booster	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gh_tlmm_vm_mem_access	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gh_vcpu_mgr	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gic_intr_routing	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+glink_pkt	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+glink_probe	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+gpio_keys_nubia	linked-reconstruction	1	unchanged	1	unchanged previous candidate
+gunyah_trace	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+haptic_86938	linked-followup-stock-abi-differs	0	held-partial	0	stock manually gpio_free on devm ownership; keep safer devres teardown
+heap_mem_ext_v01	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+hung_task_enh	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+hvc_gunyah	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+iommu_logger	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+kmparam	linked-followup-stock-abi-match	1	unchanged	1	older Nubia source, corrected exit annotation; executable hash matches
+leds_qcom_flash	linked-followup-stock-abi-match	1	unchanged	1	strict link using alternate QTI candidate
+ledtrig_pattern	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+llcc_heuristics	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+lt9611uxc	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mac80211	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mem_buf	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mem_buf_msgq	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mem_hooks	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mem_offline	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+memory_dump_v2	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mhi	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mhi_dev_satellite	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+mhi_dev_uci	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+msm_memshare	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+msm_qmp	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+msm_sharedmem	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+nb7vpq904m	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+nubia_hw_version	linked-followup-stock-abi-match	1	unchanged	1	exact prior source and charging hardware patch
+pci_msm_drv	linked-followup-stock-abi-differs	0	held-partial	0	three MSI export CRCs differ; type graph not established; all three MSI KCFI prefixes independently equal stock; CRC graph unresolved
+pcie_pdc	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+pm8941_pwrkey	linked-candidate-stock-abi-differs	0	held-partial	0	45/48 stock imports; selected metadata exact; opt-in normal-mode longpress; raw GPIO API replaced; PMIC writes and panic omitted
+pm_debug	linked-followup-stock-abi-differs	1	exact-selected-ABI	1	stock packet/time/atomic/RCU diagnostics restored; map and runtime unvalidated
+pmic_glink_debug	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_cpu_vendor_hooks	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_dload_mode	linked-candidate-stock-abi-differs	0	held-partial	0	stock kernel-log boot policy gate; crash and watchdog injection omitted
+qcom_dynamic_ramoops	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_edac	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_glink_spss	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_ice	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_iommu_debug	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_logbuf_boot_log	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_logbuf_vendor_hooks	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_pd_mapper	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_scmi_vendor	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_sdei	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_soc_wdt	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_spss	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qcom_wdt_core	linked-candidate-stock-abi-differs	0	held-partial	0	stock trigger deliberately stops watchdog pet; persistence provider CRC differs
+qpace_drv	linked-followup-stock-abi-match	1	unchanged	1	older published four-argument event-ring implementation
+qrtr	linked-candidate-stock-abi-differs	0	full-stock-coverage-with-extras	1	stock records complete; four safe trace cleanup imports
+qrtr_gunyah	linked-candidate-stock-abi-differs	1	exact-selected-ABI	1	matched against rebuilt QRTR
+qrtr_mhi	linked-candidate-stock-abi-differs	1	exact-selected-ABI	1	matched against rebuilt QRTR
+qrtr_smd	linked-candidate-stock-abi-differs	1	exact-selected-ABI	1	matched against rebuilt QRTR
+qsee_ipc_irq_bridge	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qti_battery_charger	linked-followup-stock-abi-differs	0	full-stock-coverage-with-extras	1	stock supply + bounded OEM ZLOG diagnostic; two safety imports
+qti_battery_debug	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qti_fixed_regulator	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+qti_glink_adc	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+rdbg	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+sdhci_msm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+sg	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+slim_qcom_ngd_ctrl	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+slimbus	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+smmu_proxy_dlkm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+snd_usb_audio_qmi	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+sps_drv	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+st54jese	linked-followup-stock-abi-differs	1	exact-selected-ABI	1	newer ST source; NX809J OF-only, no ST54H; runtime unverified
+st54jnfc	linked-followup-stock-abi-differs	0	full-stock-coverage-with-extras	1	newer ST source; ZLOG restored; optional clock path remains different
+stm_console	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+stm_core	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+stm_ftrace	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+stm_heartbeat	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+stm_p_ost	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+sys_pm_vx	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+tmecom_intf_dlkm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+tz_log_dlkm	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+ucsi_qti_glink	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+ufs_qcom	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+ufshcd_crypto_qti	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+usb_f_ccid	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+usb_f_cdev	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+usb_f_gsi	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+usb_f_qdss	linked-candidate-stock-abi-match	1	unchanged	1	unchanged previous candidate
+zlog_test	linked-followup-stock-abi-match	1	unchanged	1	relinked with stock-ABI ZLOG and recovered misc exports
+zram	linked-followup-stock-abi-match	1	unchanged	1	Qualcomm QPACE source with stock filp_open_block API
+zsmalloc	linked-followup-stock-abi-match	1	unchanged	1	Qualcomm platform allocator, both missing exports restored
+zte_charger_policy	linked-reconstruction	0	full-stock-coverage-with-extras	1	exact historical source plus existing lifetime guards
+zte_fingerprint	linked-followup-stock-abi-match	1	unchanged	1	relinked with earlier stock-ABI ZLOG source provider
+zte_imem_info	linked-reconstruction	1	unchanged	1	unchanged previous candidate
+zte_led	linked-followup-stock-abi-match	1	unchanged	1	relinked with earlier stock-ABI ZLOG source provider
+zte_misc	linked-followup-stock-abi-differs	0	full-stock-coverage-with-extras	1	exact-length stock lookup restored; SRCU and detach retained
+zte_power_supply	linked-reconstruction	0	full-stock-coverage-with-extras	1	exact historical source plus previous safety patches
+zte_ramdisk_reboot	linked-reconstruction	0	held-partial	0	72 real compiler type trials; none match stock; KCFI matches; no CRC override
+zte_reboot_ext	linked-reconstruction	1	unchanged	1	unchanged previous candidate
+zte_sensor_sensitivity	linked-reconstruction	1	unchanged	1	unchanged previous candidate
+zte_stats_info	linked-reconstruction	1	unchanged	1	unchanged previous candidate
+zte_tpd	held-strict-diagnostics	0	held-partial	0	published historical typed touch signatures match stock KCFI; real UFP callback export CRC restored; two export graphs unresolved
