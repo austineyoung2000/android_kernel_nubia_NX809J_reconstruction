@@ -48,14 +48,21 @@ bool cgroup_freezing(struct task_struct *task)
 	return freezing;
 }
 
-static noinline bool cgroup_is_cgroup2_freezing(struct task_struct *task)
+/* Caller holds rcu_read_lock across the css_set and cgroup reads. */
+bool cgroup_is_cgroup2_freezing(struct task_struct *task);
+noinline bool cgroup_is_cgroup2_freezing(struct task_struct *task)
 {
-	struct cgroup *cg;
+	struct cgroup *cg = task_dfl_cgroup(task);
+
+	return cg && READ_ONCE(cg->freezer.freeze);
+}
+
+static inline bool unified_freezing(struct task_struct *task)
+{
 	bool freezing;
 
 	rcu_read_lock();
-	cg = task_dfl_cgroup(task);
-	freezing = cg && READ_ONCE(cg->freezer.freeze);
+	freezing = cgroup_is_cgroup2_freezing(task);
 	rcu_read_unlock();
 	return freezing;
 }
@@ -99,14 +106,18 @@ static __always_inline void queue_unfreeze(const char *reason, unsigned int uid,
 	queue_work(unfreeze_eventqueue, &e->work);
 }
 
-static noinline void send_unfreeze_event_withpid(const char *reason,
-						unsigned int uid, unsigned int pid)
+/* Match the vendor KCFI prototypes. Neither helper modifies the reason. */
+void send_unfreeze_event_withpid(char *reason, unsigned int uid, unsigned int pid);
+void send_unfreeze_event(char *reason, unsigned int uid);
+
+void send_unfreeze_event_withpid(char *reason,
+				 unsigned int uid, unsigned int pid)
 {
 	pr_info("Need send event uid is %u, reason is %s\n", uid, reason);
 	queue_unfreeze(reason, uid, pid);
 }
 
-static noinline void send_unfreeze_event(const char *reason, unsigned int uid)
+void send_unfreeze_event(char *reason, unsigned int uid)
 {
 	queue_unfreeze(reason, uid, 0);
 }
@@ -121,7 +132,7 @@ static void signal_catch_for_freeze(void *data, int sig, struct task_struct *kil
 			send_unfreeze_event_withpid("KILL", task_uid(dst).val, dst->pid);
 			pr_warn("send_unfreeze_event signal = %d  %d  %d \n",
 				sig, task_uid(dst).val, dst->pid);
-		} else if (cgroup_is_cgroup2_freezing(dst)) {
+		} else if (unified_freezing(dst)) {
 			send_unfreeze_event("KILL", task_uid(dst).val);
 			pr_warn("send_unfreeze_event cgroup2 signal = %d  %d  %d\n",
 				sig, task_uid(dst).val, dst->pid);
@@ -137,7 +148,7 @@ static void binder_catch_for_freeze_notify(void *data, struct binder_proc *proc,
 		bool pending_async, bool sync)
 {
 	if (proc && proc->tsk && task_uid(proc->tsk).val > 10000 && sync &&
-	    (cgroup_is_cgroup2_freezing(proc->tsk) || cgroup_freezing(proc->tsk)))
+	    (unified_freezing(proc->tsk) || cgroup_freezing(proc->tsk)))
 		send_unfreeze_event("BINDER", task_uid(proc->tsk).val);
 }
 
@@ -149,7 +160,7 @@ static void binder_trans_for_freeze_notify(void *data, struct binder_proc *targe
 
 	if (!target || !target->tsk || !tr || task_uid(target->tsk).val <= 10000 ||
 	    !(tr->flags & TF_ONE_WAY) ||
-	    !(cgroup_is_cgroup2_freezing(target->tsk) || cgroup_freezing(target->tsk)))
+	    !(unified_freezing(target->tsk) || cgroup_freezing(target->tsk)))
 		return;
 	space = READ_ONCE(target->alloc.free_async_space);
 	if (space <= 51200) {
@@ -162,13 +173,17 @@ static void binder_trans_for_freeze_notify(void *data, struct binder_proc *targe
 static ssize_t send(struct device *device, struct device_attribute *attr,
 		    const char *buf, size_t count)
 {
+	int enabled;
+	char *env[2];
 	char msg[100] = {};
-	char *env[] = { msg, NULL };
 
 	snprintf(msg, sizeof(msg), "UID=%s", buf);
-	if (READ_ONCE(state)) {
+	enabled = READ_ONCE(state);
+	env[0] = msg;
+	env[1] = NULL;
+	if (enabled) {
 		send_unfreeze_event("KILL", 1000);
-		kobject_uevent_env(&device->kobj, KOBJ_CHANGE, env);
+		kobject_uevent_env(&dev->kobj, KOBJ_CHANGE, env);
 	} else {
 		pr_err("cgroup event module state is %d, not send uevent!!!\n", 0);
 	}

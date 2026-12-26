@@ -101,7 +101,38 @@ int main(void)
             expect(app&&(j&2)&&j<16?"BINDERUID=10001":NULL);
         }
     }
+    /* Null and partially constructed Binder targets must be ignored. */
+    struct binder_proc empty={0};
+    binder_catch_for_freeze_notify(NULL,NULL,NULL,NULL,false,true);
+    binder_catch_for_freeze_notify(NULL,&empty,NULL,NULL,false,true);
+    binder_trans_for_freeze_notify(NULL,&empty,NULL,NULL,&tr);
+    binder_trans_for_freeze_notify(NULL,&p,NULL,NULL,NULL);
+    signal_catch_for_freeze(NULL,9,NULL,NULL);
+    expect(NULL);
+    /* Legacy UID-only fallback when PID is zero. */
+    t.pid=0;
+    signal_catch_for_freeze(NULL,9,NULL,&t);
+    expect("KILLUID=10001");
+    t.pid=74;
+    /* Keep both payloads alive across a state change, then drain in reverse. */
+    signal_catch_for_freeze(NULL,6,NULL,&t);
+    t.uid.val=10002;
+    binder_catch_for_freeze_notify(NULL,&p,NULL,NULL,false,true);
+    assert(n==2 && jobs[0]!=jobs[1]);
+    assert(unfreeze_set_state(dev,NULL,"0",1)==1);
+    struct work_struct *last=jobs[--n];
+    last->fn(last);
+    assert(!strcmp(msg,"BINDERUID=10002"));
+    msg[0]=0;
+    expect("KILLUID=10001:74");
+    assert(unfreeze_set_state(dev,NULL,"-1",2)==2);
+    assert(unfreeze_show_state(dev,NULL,buf)==3 && !strcmp(buf,"-1\n"));
+    binder_catch_for_freeze_notify(NULL,&p,NULL,NULL,false,true);
+    expect("BINDERUID=10002");
+    assert(unfreeze_set_state(dev,NULL,"2147483647",10)==10);
+    assert(unfreeze_show_state(dev,NULL,buf)==9 && !strcmp(buf,"214748364"));
     oom=1;
+    binder_catch_for_freeze_notify(NULL,&p,NULL,NULL,false,true);
     signal_catch_for_freeze(NULL,9,NULL,&t);
     expect(NULL);
     oom=0;
@@ -112,6 +143,13 @@ int main(void)
     expect(NULL);
     assert(unfreeze_set_state(dev,NULL,"1",1)==1);
     assert(send(dev,NULL,"13\n",3)==3 && !strcmp(msg,"UID=13\n"));
+    msg[0]=0;
+    expect("KILLUID=1000");
+    char long_input[130];
+    memset(long_input,'7',129);
+    long_input[129]=0;
+    assert(send(dev,NULL,long_input,129)==129);
+    assert(strlen(msg)==99 && !strncmp(msg,"UID=",4));
     msg[0]=0;
     expect("KILLUID=1000");
     puts("Freezer signal, Binder, state, allocation and event checks passed");

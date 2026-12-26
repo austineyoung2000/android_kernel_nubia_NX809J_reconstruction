@@ -20,7 +20,27 @@ The [resume patch](qcom/idle/thermal.patch) restores the stock debug mask defaul
 
 ## Freezer reconstruction
 
-The [private implementation](qcom/idle/freezer.h) restores the 11 missing functions from the pinned ARM64 module. The trial now covers 41/41 stock imports with matching versions, 14/14 tracked data relocations and the full function name set. Only cgroup_freezing of the eleven matches the resolved stock code exactly. Ten still differ. The stock binary remains the reference.
+The [private implementation](qcom/idle/freezer.h) restores the 11 missing functions from the pinned ARM64 module. The trial now covers 41/41 stock imports with matching versions, 14/14 tracked data relocations and the full function name set. Both cgroup helpers now match the resolved stock code exactly. Nine functions still differ in the original comparison. The [additional checks](idle_evidence.py) account for two of those nine without suppressing the raw differences.
+
+All 11 freezer functions have the same four-byte ARM64 KCFI type prefixes as the pinned stock module. The cgroup v2 helper and both event senders use stock-style external linkage within the module, with no new exported symbols. The sender reason parameter matches the vendor type and remains read-only in use. The unified_freezing wrapper holds RCU across the cgroup read. A separate throwaway copy with one altered prefix was rejected with status 2.
+
+| Functions | Comparison |
+| --- | --- |
+| sendevent_handler | All 61 instructions agree after resolving the BSS address of dev by name and size. |
+| send | After resolving dev, only the order of the state load and stack-local environment stores differs. The checker verifies the exact swap. |
+| signal_catch_for_freeze and both Binder hooks | Retain protected task credential and cgroup reads and null handling. Instruction differences remain. |
+| Both send_unfreeze_event variants | Each allocation remains local to its producer. The stock global wsdata assignment is absent. The zero PID case is explicit. |
+| unfreeze_show_state and unfreeze_set_state | Keep a bounded return length, one read snapshot and a checked parse followed by WRITE_ONCE. Invalid writes preserve state and return the input count. |
+
+Additional tests cover missing targets, zero PID, two outstanding events drained in reverse after disabling, nonzero signed state, maximum signed state display, allocation failures and long test messages. The tests use mock kernel interfaces. They do not execute vendor machine code.
+
+## Other driver comparisons
+
+The same relocation check accounts for both s2idle callbacks, msm_show_resume_irqs and an interior text reference in readl_relaxed. Probe and removal still differ. The original fingerprints remain enforced for the current trial.
+
+For memlat_update_work, 509 of 510 resolved operations agree. The remaining pair zero-extends the same low 32 bits via AND or a W register move. For bwmon_update_cur_freq, 534 of 537 agree. Two differences form the same masked argument before the indirect call, though the scratch register can differ in its high bits. The third is another zero extension. The checker verifies the specific instruction pairs and positions. No frequency policy was changed.
+
+## Stock interface
 
 | Stock path | Recovered trigger and effect |
 | --- | --- |

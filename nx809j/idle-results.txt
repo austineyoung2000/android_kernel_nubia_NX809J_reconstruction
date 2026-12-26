@@ -1,15 +1,21 @@
+bwmon_update_cur_freq verified register-width differences at instruction indices [264, 265, 394]
 bwmon.ko matching imports 65 of 65 exports 0 executable sections 2 of 3
 Matching data relocations 141 of 141 changed shared .text functions ['bwmon_jiffies_update_cb', 'bwmon_update_cur_freq', 'store_max_low_power_cluster_freqs']
+memlat_update_work verified register-width differences at instruction indices [356]
 Matching memory latency attribute callbacks 39
 memlat.ko matching imports 60 of 60 exports 0 executable sections 2 of 3
 Matching data relocations 114 of 114 changed shared .text functions ['memlat_hrtimer_handler', 'memlat_update_work', 'qcom_memlat_probe']
 msm_show_epoch.ko matching imports 5 of 5 exports 0 executable sections 2 of 2
 Matching data relocations 0 of 0 changed shared .text functions []
+Matching freezer KCFI prefixes 11
+Only symbol placement differs ['gic_s2idle_enter', 'gic_s2idle_exit', 'msm_show_resume_irqs', 'readl_relaxed', 'sendevent_handler']
+send matches after resolving dev and checking one instruction swap
+Other freezer differences ['binder_catch_for_freeze_notify', 'binder_trans_for_freeze_notify', 'send_unfreeze_event', 'send_unfreeze_event_withpid', 'signal_catch_for_freeze', 'unfreeze_set_state', 'unfreeze_show_state']
 Missing stock imports []
 Additional teardown imports ['destroy_workqueue', 'synchronize_rcu', 'synchronize_srcu', 'sysfs_remove_group', 'tracepoint_srcu']
 Missing stock functions []
 msm_show_resume_irq.ko matching imports 41 of 41 exports 0 executable sections 2 of 3
-Matching data relocations 14 of 14 changed shared .text functions ['binder_catch_for_freeze_notify', 'binder_trans_for_freeze_notify', 'cgroup_is_cgroup2_freezing', 'gic_s2idle_enter', 'gic_s2idle_exit', 'msm_show_resume_irqs', 'msm_show_resume_probe', 'msm_show_resume_remove', 'readl_relaxed', 'send', 'send_unfreeze_event', 'send_unfreeze_event_withpid', 'sendevent_handler', 'signal_catch_for_freeze', 'unfreeze_set_state', 'unfreeze_show_state']
+Matching data relocations 14 of 14 changed shared .text functions ['binder_catch_for_freeze_notify', 'binder_trans_for_freeze_notify', 'gic_s2idle_enter', 'gic_s2idle_exit', 'msm_show_resume_irqs', 'msm_show_resume_probe', 'msm_show_resume_remove', 'readl_relaxed', 'send', 'send_unfreeze_event', 'send_unfreeze_event_withpid', 'sendevent_handler', 'signal_catch_for_freeze', 'unfreeze_set_state', 'unfreeze_show_state']
 qcom_lpm.ko matching imports 73 of 73 exports 0 executable sections 0 of 2
 Matching data relocations 117 of 117 changed shared .text functions ['cluster_power_down', 'lpm_select']
 qcom_lpm_monitor.ko matching imports 34 of 34 exports 1 executable sections 3 of 3

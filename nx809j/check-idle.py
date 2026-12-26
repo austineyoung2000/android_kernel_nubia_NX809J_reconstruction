@@ -4,6 +4,7 @@ from pathlib import Path
 import runpy
 import sys
 
+from idle_evidence import check_resume, check_widths
 from module_versions import add, inspect, module_metadata
 from rproc_compare import by_object
 from hashlib import sha256
@@ -25,38 +26,36 @@ pending = {
         "4519f01e6f0029c00132fe0fd3331837ce173e5aeb2e814a8310c0ec94d4768f",
     ('memlat.ko', 'memlat_hrtimer_handler'):
         "a207d11530b5998c0c8fa69bdf1699752ca1c7a56832b988709f3c48ba0ec06c",
+    ('msm_show_resume_irq.ko', 'sendevent_handler'):
+        "cc14178657802cc57cb80f34df93a033f66849d420670dab1e9a827960f536ad",
     ('msm_show_resume_irq.ko', 'msm_show_resume_probe'):
-        "92e66fb22e014efe080cd12b73c970e0624a9c3fcd5f2c62de0f537d5506e80f",
+        "2e783cfb5402e6cac11c12c45cc4ba3d0e2a2a81818e7b522e16c4c3b13f20c1",
     ('msm_show_resume_irq.ko', 'signal_catch_for_freeze'):
-        "948ce8da4db2595a65e18aaea41594ebf07c0bb06f98cec4adb1875243c4617c",
+        "d53bbb9c213d9c75f7ef385934456a087eddeb81687970e01bb51b5314a15964",
     ('msm_show_resume_irq.ko', 'binder_catch_for_freeze_notify'):
-        "e426b6f2456945dd938b1cecfb371d5bde18520e0fdbe24511c5de89cab453f1",
+        "b672006c539fab750fccf4ceef3d1344d3d563b13e56cdcf839288f2fa742a68",
     ('msm_show_resume_irq.ko', 'binder_trans_for_freeze_notify'):
-        "222377350dee4385424f7c4b8674855f383f9187f23f86f848ebe9f9a1c8a6ca",
+        "fecd2d342f3c48d7a9f815e50d1288babc94de2d7a7adc348303d8b1aa04fd8d",
     ('msm_show_resume_irq.ko', 'gic_s2idle_enter'):
         "0b3985e0f34a41ea8be2d6667b33d46feec487f34600eceea6a3157ebaa17b45",
     ('msm_show_resume_irq.ko', 'gic_s2idle_exit'):
         "81713d201ce392f02638a93fab5f73aa39a9a852fe826222df3fe5533d81b68a",
     ('msm_show_resume_irq.ko', 'msm_show_resume_remove'):
-        "4f76e95e8d8cb151c9f811e3143e043ec203624f7afdf79f929d0b6cf4ecf06c",
-    ('msm_show_resume_irq.ko', 'cgroup_is_cgroup2_freezing'):
-        "6bcf8d8050fa98576ed6354abcdcb8c5e47b79aaa7b0eea55c03b1e6c704f75b",
-    ('msm_show_resume_irq.ko', 'send_unfreeze_event_withpid'):
-        "4dae38ab5251e3b8d0f3e42d24c726ef6d7629acb053183dd4ff811422d2acc6",
-    ('msm_show_resume_irq.ko', 'send_unfreeze_event'):
-        "3b98c33fd4daa677390c27787e1cd9f174140b13dee050d4e67e72a03b80ab20",
+        "e5d150935854d418f81e9557ae3d3f54a59e2a60d57301e5680796e0972a89bd",
     ('msm_show_resume_irq.ko', 'msm_show_resume_irqs'):
-        "c24c5cc102ce02973fb677299db5fb4e5c2aa9ac4490f082ddd196a17d24b5b7",
+        "a6680c337e070262e9c8171fd6c3b621b1fe89713988c4f241fa7649d5849a3b",
     ('msm_show_resume_irq.ko', 'send'):
-        "6d2d52efd4882336ddbd1530591373d42fa120744279b01f9dc1e782fdfe4ea4",
-    ('msm_show_resume_irq.ko', 'sendevent_handler'):
-        "cc14178657802cc57cb80f34df93a033f66849d420670dab1e9a827960f536ad",
+        "1be5ea31b4b6f556b8e3dca2972510b54675a97d8c98150b9fb081b4ace372dd",
     ('msm_show_resume_irq.ko', 'unfreeze_show_state'):
         "7142ac616e594bd95ea720ca7f03feed053b3e6202440bc464ee5773cb92536f",
     ('msm_show_resume_irq.ko', 'unfreeze_set_state'):
         "629fcc9483c756eea69dd484c24e9dcbe22d0d80d8b03ca9d39994991ad1e2a9",
     ('msm_show_resume_irq.ko', 'readl_relaxed'):
-        "217f7cc37b96da66559d5bfd1ea995b09e27907b109cc7e0e872a3893b5a1d5c",
+        "9d5285d6a48fc90875110684ec213d1e11052a13722f2299c7caec3cfa62503c",
+    ('msm_show_resume_irq.ko', 'send_unfreeze_event_withpid'):
+        "9251b177f7ceaece3e9f1f2fbba87bee05971ac86f417508305fbf40db63b25b",
+    ('msm_show_resume_irq.ko', 'send_unfreeze_event'):
+        "41bd9f82e57ad96d9fad63df11f333d4f455bc06fcbb4a77ee0b8df51666b2d5",
     ('qcom_lpm.ko', 'cluster_power_down'):
         "a2d89734c54fc1ba64dec9cb8fbe275fd9650e5a40c870f28d2c855c3efa323c",
     ('qcom_lpm.ko', 'lpm_select'):
@@ -104,7 +103,9 @@ def main(boot, stage, kernel, perf, power, transport):
         for k in changed:
             if sha256(repr(y[2][k]).encode()).hexdigest() != pending.get((name,k)):
                 raise ValueError("Unexpected change in " + k)
+        check_widths(module, x[2], y[2])
         if irq:
+            check_resume(stock, trial, x[2], y[2])
             callback = "zte_thermal_pm_notify_suspend"
             if callback not in y[2] or callback in changed:
                 raise ValueError("Thermal suspend callback differs")
