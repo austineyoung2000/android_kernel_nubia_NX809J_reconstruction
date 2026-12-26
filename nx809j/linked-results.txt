@@ -1,0 +1,35 @@
+smem.ko 24 / 24 required 8 / 8 exports
+qcom_smd.ko 66 / 66 required 2 / 2 exports
+qcom_glink.ko 81 / 81 required 16 / 16 exports
+qcom_glink_smem.ko 35 / 35 required 4 / 4 exports
+qcom_ipc_logging.ko 49 / 49 required 20 / 20 exports
+clk-qcom.ko 171 / 171 required 141 / 141 exports
+crm-v2.ko 65 / 65 required 8 / 8 exports
+icc-clk.ko 19 / 19 required 3 / 3 exports
+gh_arm_drv.ko 10 / 10 required 5 / 5 exports
+gh_dbl.ko 19 / 19 required 10 / 10 exports
+gh_msgq.ko 24 / 24 required 7 / 7 exports
+gh_rm_drv.ko 85 / 85 required 67 / 67 exports
+debug-regulator.ko 56 / 56 required 4 / 4 exports
+proxy-consumer.ko 24 / 24 required 5 / 5 exports
+gdsc-regulator.ko 70 / 70 required 1 / 1 exports
+qcom-scm.ko 93 / 93 required 98 / 98 exports
+qcom_tzmem.ko 26 / 26 required 7 / 7 exports
+minidump.ko 124 / 124 required 14 / 14 exports
+debug_symbol.ko 10 / 10 required 2 / 2 exports
+mem-prot.ko 38 / 38 required 2 / 2 exports
+gh_irq_lend.ko 21 / 21 required 10 / 10 exports
+gh_mem_notifier.ko 6 / 6 required 2 / 2 exports
+gh_rm_heap_manager.ko 19 / 19 required 4 / 4 exports
+secure_buffer.ko 39 / 39 required 3 / 3 exports
+deferred-free-helper.ko 18 / 18 required 1 / 1 exports
+msm_dma_iommu_mapping.ko 28 / 28 required 4 / 4 exports
+mem_buf_dev.ko 104 / 104 required 67 / 67 exports
+qcom_dma_heaps.ko 114 / 114 required 21 / 21 exports
+additional imports ['cancel_delayed_work_sync']
+rproc_qcom_common.ko 82 / 82 required 22 / 22 exports
+ipclite.ko 50 / 50 required 22 / 22 exports
+msm-mmrm.ko 44 / 44 required 7 / 7 exports
+synx-driver.ko 105 / 105 required 28 / 28 exports
+msm_hw_fence.ko 108 / 108 required 22 / 22 exports
+32 of 33 identical version tables

@@ -1,5 +1,7 @@
 # NX809J kernel reconstruction
 
+[Current Qualcomm build and checks](QUALCOMM.md)
+
 [July device modules, Synx verification and USB build](DEVICE-MODULES.md)
 
 [Live device comparison and remoteproc results](LIVE-CHECK.md)
@@ -28,7 +30,7 @@ bash nx809j/qcom/build.sh
 
 For the additional remoteproc object, run `NX_RPROC=1 bash nx809j/qcom/build.sh` after the kernel build. When checking against references, include rproc_qcom_common.ko in NX_REFERENCES. Both comparison tools include this object automatically when the output directory contains rproc/.
 
-The default check runs the host harness under ASan and UBSan and compiles the ARM64 IR object. Full builds request Image, in-tree modules and the IR module through normal modpost. The optional Qualcomm script creates a fresh directory under NX_OUT and prints its location. It downloads only fixed revisions to an isolated Git cache unless NX_MODULES_REPO and NX_PLATFORM_REPO point to existing clones with the required history. It also links ipclite.ko when the full kernel symbol table exists. The other three candidates stop at relocatable objects. The full provider graph is incomplete. Do not load objects or use a build as a phone update.
+The default check runs the host harness under ASan and UBSan and compiles the ARM64 IR object. Full builds request Image, in-tree modules and the IR module through normal modpost. The optional Qualcomm script creates a fresh directory under NX_OUT and prints its location. It downloads only fixed revisions to an isolated Git cache unless NX_MODULES_REPO and NX_PLATFORM_REPO point to existing clones with the required history. It also links ipclite.ko when the full kernel symbol table exists. Without NX_PROVIDERS=1 the other three candidates stop at relocatable objects. See QUALCOMM.md for the linked build. Do not load objects or use a build as a phone update.
 
 ## Read-only evidence
 

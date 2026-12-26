@@ -1,0 +1,94 @@
+--- a/drivers/clk/qcom/clk-debug.c
++++ b/drivers/clk/qcom/clk-debug.c
+@@ -25,6 +25,22 @@
+ 
+ static struct clk_hw *measure;
+ static bool debug_suspend;
++static bool suspend_probe_registered;
++
++void debug_suspend_enabled(void);
++void debug_suspend_disable(void);
++
++void debug_suspend_enabled(void)
++{
++	WRITE_ONCE(debug_suspend, true);
++}
++EXPORT_SYMBOL(debug_suspend_enabled);
++
++void debug_suspend_disable(void)
++{
++	WRITE_ONCE(debug_suspend, false);
++}
++EXPORT_SYMBOL(debug_suspend_disable);
+ static bool debug_suspend_atomic;
+ static bool qcom_clk_debug_inited;
+ static struct dentry *clk_debugfs_suspend;
+@@ -983,39 +999,21 @@
+ static void clk_debug_suspend_trace_probe(void *unused,
+ 					const char *action, int val, bool start)
+ {
+-	if (start && val > 0 && !strcmp("machine_suspend", action)) {
++	if (start && val > 0 && READ_ONCE(debug_suspend) && !strcmp("machine_suspend", action)) {
+ 		clock_debug_print_enabled_clocks(NULL);
+ 	}
+ }
+ 
+ static int clk_debug_suspend_enable_get(void *data, u64 *val)
+ {
+-	*val = debug_suspend;
++	*val = READ_ONCE(debug_suspend);
+ 
+ 	return 0;
+ }
+ 
+ static int clk_debug_suspend_enable_set(void *data, u64 val)
+ {
+-	int ret;
+-
+-	val = !!val;
+-	if (val == debug_suspend)
+-		return 0;
+-
+-	if (val)
+-		ret = register_trace_suspend_resume(
+-			clk_debug_suspend_trace_probe, NULL);
+-	else
+-		ret = unregister_trace_suspend_resume(
+-			clk_debug_suspend_trace_probe, NULL);
+-	if (ret) {
+-		pr_err("%s: Failed to %sregister suspend trace callback, ret=%d\n",
+-			__func__, val ? "" : "un", ret);
+-		return ret;
+-	}
+-	debug_suspend = val;
+-
++	WRITE_ONCE(debug_suspend, !!val);
+ 	return 0;
+ }
+ DEFINE_DEBUGFS_ATTRIBUTE(clk_debug_suspend_enable_fops,
+@@ -1114,6 +1112,11 @@
+ 	static struct dentry *rootdir;
+ 	int ret = 0;
+ 
++	ret = register_trace_suspend_resume(clk_debug_suspend_trace_probe, NULL);
++	if (ret)
++		return ret;
++	suspend_probe_registered = true;
++
+ 	rootdir = debugfs_lookup("clk", NULL);
+ 	if (IS_ERR_OR_NULL(rootdir)) {
+ 		ret = PTR_ERR(rootdir);
+@@ -1156,9 +1159,10 @@
+ {
+ 	debugfs_remove(clk_debugfs_suspend);
+ 	debugfs_remove(clk_debugfs_suspend_atomic);
+-	if (debug_suspend)
+-		unregister_trace_suspend_resume(
+-				clk_debug_suspend_trace_probe, NULL);
++	if (suspend_probe_registered) {
++		unregister_trace_suspend_resume(clk_debug_suspend_trace_probe, NULL);
++		suspend_probe_registered = false;
++	}
+ 
+ 	clk_debug_unregister();
+ }

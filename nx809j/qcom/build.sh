@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile four candidate objects in a fresh directory. No boot integration.
+# Compile isolated Qualcomm candidates. No boot integration.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -25,6 +25,13 @@ m=${NX_MODULES_REPO:-$cache/modules.git}
 p=${NX_PLATFORM_REPO:-$cache/platform.git}
 if [[ -z ${NX_MODULES_REPO:-} ]]; then fetch "$m" android_kernel_qcom_sm8850-modules "$mods" 101; fi
 if [[ -z ${NX_PLATFORM_REPO:-} ]]; then fetch "$p" android_kernel_qcom_sm8850 "$platform" 1; fi
+providers=d0285f465f51504f74cdda503ceb405bbb389b95
+if [[ ${NX_PROVIDERS:-0} == 1 ]]; then
+    test -s "$out/Module.symvers" || { echo 'Full build required' >&2; exit 1; }
+    NX_RPROC=1
+    src=${NX_PROVIDER_REPO:-$cache/providers.git}
+    if [[ -z ${NX_PROVIDER_REPO:-} ]]; then fetch "$src" android_kernel_qcom_sm8850 "$providers" 1; fi
+fi
 tmp=$(mktemp -d "$out/qcom.XXXXXXXX")
 echo "Objects: $tmp"
 mkdir -p "$tmp"/{synx,mmrm,fence}
@@ -61,7 +68,21 @@ fi
 if [[ -n ${NX_REFERENCES:-} ]]; then
     python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
 fi
-if [[ -s "$out/Module.symvers" ]]; then
+if [[ ${NX_PROVIDERS:-0} == 1 ]]; then
+    dest="$tmp/providers"
+    mkdir "$dest"
+    git -C "$src" archive "$providers" drivers/{rpmsg,soc/qcom,clk/qcom,virt/gunyah,firmware/qcom,regulator,dma-buf/heaps,iommu} \
+        drivers/interconnect/icc-clk.c include kernel/trace arch/arm64/{gunyah,include/asm/gunyah} | tar -x -C "$dest"
+    cp "$here/providers/"{Kbuild,scm-headers.h} "$dest/"
+    git -C "$dest" apply --no-index "$here/providers/clock.patch"
+    build=(make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 -j"${JOBS:-8}")
+    "${build[@]}" M="$dest" modules
+    "${build[@]}" M="$tmp/rproc" KBUILD_EXTRA_SYMBOLS="$dest/Module.symvers" modules
+    "${build[@]}" M="$tmp" KBUILD_EXTRA_SYMBOLS="$dest/Module.symvers $tmp/rproc/Module.symvers" modules
+    if [[ -n ${NX_REFERENCES:-} ]]; then
+        python3 "$here/../check-linked.py" "$NX_REFERENCES" "$tmp"
+    fi
+elif [[ -s "$out/Module.symvers" ]]; then
     make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 \
         KBUILD_GENDWARFKSYMS_STABLE=1 M="$tmp" -j"${JOBS:-8}" ipclite.ko
 fi

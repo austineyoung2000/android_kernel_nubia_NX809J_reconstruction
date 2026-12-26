@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/include -I$(srctree) -DCONFIG_QCOM_SMEM_MODULE=1 -DCONFIG_RPMSG_QCOM_SMD_MODULE=1
+ccflags-y += -DCONFIG_RPMSG_QCOM_GLINK_MODULE=1 -DCONFIG_RPMSG_QCOM_GLINK_SMEM_MODULE=1 -DCONFIG_IPC_LOGGING_MODULE=1
+CFLAGS_drivers/rpmsg/qcom_glink_smem.o += -include $(src)/include/linux/rpmsg/qcom_glink.h -include $(src)/include/linux/soc/qcom/smem.h
+obj-m += smem.o qcom_smd.o qcom_glink.o qcom_glink_smem.o qcom_ipc_logging.o
+smem-y := drivers/soc/qcom/smem.o
+qcom_smd-y := drivers/rpmsg/qcom_smd.o
+qcom_glink-y := drivers/rpmsg/qcom_glink_memshare.o drivers/rpmsg/qcom_glink_native.o drivers/rpmsg/qcom_glink_ssr.o
+qcom_glink_smem-y := drivers/rpmsg/qcom_glink_smem.o
+qcom_ipc_logging-y := kernel/trace/ipc_logging.o kernel/trace/ipc_logging_debug.o
+ccflags-y += -DCONFIG_IPC_LOG_MINIDUMP_BUFFERS=16 -DCONFIG_QCOM_MINIDUMP_MODULE=1
+ccflags-y += -DCONFIG_COMMON_CLK_QCOM_MODULE=1 -DCONFIG_QCOM_GDSC=1 -DCONFIG_INTERCONNECT_CLK_MODULE=1 -DCONFIG_QCOM_CRM_V2_MODULE=1 -DCONFIG_QCOM_GDSC_REGULATOR_MODULE=1
+ccflags-y += -I$(src)/drivers/clk/qcom -I$(src)/drivers/virt/gunyah -I$(src)/arch/arm64/gunyah
+ccflags-y += -DCONFIG_GH_DBL_MODULE=1 -DCONFIG_GH_RM_DRV_MODULE=1 -DCONFIG_GH_MSGQ_MODULE=1 -DCONFIG_GH_ARM64_DRV_MODULE=1
+obj-m += clk-qcom.o crm-v2.o icc-clk.o
+crm-v2-y := drivers/soc/qcom/crm-v2.o
+icc-clk-y := drivers/interconnect/icc-clk.o
+obj-m += gh_arm_drv.o gh_dbl.o gh_msgq.o gh_rm_drv.o
+gh_arm_drv-y := arch/arm64/gunyah/gh_arm.o arch/arm64/gunyah/irq.o arch/arm64/gunyah/reset.o
+gh_dbl-y := drivers/virt/gunyah/gh_dbl.o
+gh_msgq-y := drivers/virt/gunyah/gh_msgq.o
+gh_rm_drv-y := drivers/virt/gunyah/gh_rm_core.o drivers/virt/gunyah/gh_rm_iface.o
+clk-qcom-y := $(addprefix drivers/clk/qcom/,clk-alpha-pll.o clk-branch.o clk-debug.o clk-hfpll.o clk-opp.o clk-pll.o clk-pm.o clk-rcg.o clk-rcg2.o clk-regmap-divider.o clk-regmap-mux-div.o clk-regmap-mux.o clk-regmap-phy-mux.o clk-regmap.o common.o reset.o vdd-class.o gdsc.o gdsc-debug.o)
+CFLAGS_drivers/rpmsg/qcom_glink_ssr.o += -include $(src)/include/linux/rpmsg/qcom_glink.h
+CFLAGS_drivers/rpmsg/qcom_smd.o += -include linux/types.h -include $(src)/include/linux/soc/qcom/smem.h
+CFLAGS_drivers/soc/qcom/smem.o += -include linux/types.h -include $(src)/include/linux/soc/qcom/smem.h
+CFLAGS_drivers/virt/gunyah/gh_rm_iface.o += -include $(src)/include/linux/firmware/qcom/qcom_scm.h
+ccflags-y += -I$(src)/arch/arm64/include -I$(src)/drivers/soc/qcom -DCONFIG_QCOM_MINIDUMP_CLK=1
+ccflags-y += -DCONFIG_QTVM_WITH_AVF=1 -DCONFIG_QCOM_RPMH_TIMEOUT=5000
+obj-m += debug-regulator.o proxy-consumer.o gdsc-regulator.o
+debug-regulator-y := drivers/regulator/debug-regulator.o
+proxy-consumer-y := drivers/regulator/proxy-consumer.o
+gdsc-regulator-y := drivers/clk/qcom/gdsc-regulator.o
+ccflags-y += -DCONFIG_REGULATOR_DEBUG_CONTROL_MODULE=1 -DCONFIG_REGULATOR_PROXY_CONSUMER_MODULE=1
+obj-m += qcom-scm.o qcom_tzmem.o
+qcom-scm-y := drivers/firmware/qcom/qcom_scm-legacy.o drivers/firmware/qcom/qcom_scm-smc.o drivers/firmware/qcom/qcom_scm.o drivers/firmware/qcom/qtee_shmbridge.o
+qcom_tzmem-y := drivers/firmware/qcom/qcom_tzmem.o
+ccflags-y += -DCONFIG_QCOM_SCM_MODULE=1 -DCONFIG_QCOM_TZMEM_MODULE=1 -DCONFIG_QTEE_SHM_BRIDGE=1 -DCONFIG_QCOM_TZMEM_MODE_GENERIC=1
+obj-m += minidump.o debug_symbol.o
+debug_symbol-y := drivers/soc/qcom/debug_symbol.o
+minidump-y := drivers/soc/qcom/minidump_log.o drivers/soc/qcom/msm_minidump.o drivers/soc/qcom/minidump_memory.o drivers/soc/qcom/minidump_smem.o
+ccflags-y += -DCONFIG_QCOM_MINIDUMP_SMEM=1 -DCONFIG_MINIDUMP_MAX_ENTRIES=200 -DCONFIG_QCOM_DEBUG_SYMBOL_MODULE=1
+ccflags-y += -DCONFIG_QCOM_MINIDUMP_PANIC_MEMORY_INFO=1 -DCONFIG_QCOM_MINIDUMP_PANIC_DUMP=1 -DCONFIG_QCOM_MINIDUMP_PANIC_CPUFREQ_INFO=1 -DCONFIG_QCOM_MINIDUMP_PANIC_CPU_CONTEXT=1 -DCONFIG_QCOM_MINIDUMP_PANIC_KTASK_STACK=1 -DCONFIG_QCOM_MINIDUMP_PSTORE=1 -DCONFIG_QCOM_MINIDUMP_FTRACE=1
+scm_headers := -include $(src)/scm-headers.h
+CFLAGS_drivers/firmware/qcom/qcom_scm.o += $(scm_headers)
+CFLAGS_drivers/firmware/qcom/qcom_scm-legacy.o += -include $(src)/include/linux/firmware/qcom/qcom_scm.h
+CFLAGS_drivers/firmware/qcom/qcom_scm-smc.o += -include $(src)/include/linux/firmware/qcom/qcom_scm.h
+CFLAGS_drivers/firmware/qcom/qcom_tzmem.o += -include $(src)/include/linux/firmware/qcom/qcom_tzmem.h
+CFLAGS_drivers/soc/qcom/minidump_log.o += -DCONFIG_SCHED_WALT_MODULE=1 -DCONFIG_SCHED_WALT_NR_CPUS=8
+CFLAGS_drivers/firmware/qcom/qtee_shmbridge.o += $(scm_headers) -I$(src)/include/uapi
+obj-m += mem-prot.o gh_irq_lend.o gh_mem_notifier.o gh_rm_heap_manager.o secure_buffer.o
+obj-m += deferred-free-helper.o msm_dma_iommu_mapping.o mem_buf_dev.o qcom_dma_heaps.o
+mem-prot-y := drivers/soc/qcom/mem-prot.o
+gh_irq_lend-y := drivers/virt/gunyah/gh_irq_lend.o
+gh_mem_notifier-y := drivers/virt/gunyah/gh_mem_notifier.o
+gh_rm_heap_manager-y := drivers/virt/gunyah/gh_rm_heap_manager.o
+secure_buffer-y := drivers/soc/qcom/secure_buffer.o
+deferred-free-helper-y := drivers/dma-buf/heaps/deferred-free-helper.o
+msm_dma_iommu_mapping-y := drivers/iommu/msm_dma_iommu_mapping.o
+mem_buf_dev-y := $(addprefix drivers/soc/qcom/mem_buf/,mem-buf-dev.o mem-buf-ids.o mem_buf_dma_buf.o mem-buf-dev-gh.o)
+qcom_dma_heaps-y := $(addprefix drivers/dma-buf/heaps/,qcom_dma_heap.o qcom_dt_parser.o qcom_sg_ops.o qcom_system_heap.o qcom_dynamic_page_pool.o qcom_secure_system_heap.o qcom_dma_heap_secure_utils.o qcom_cma_heap.o qcom_carveout_heap.o)
+dma_flags := -I$(src)/include/uapi -I$(src)/drivers/soc/qcom/mem_buf -I$(src)/drivers/dma-buf/heaps -DCONFIG_QCOM_LAZY_MAPPING_MODULE=1 -DCONFIG_QCOM_SECURE_BUFFER_MODULE=1 -DCONFIG_MEM_PROT_MODULE=1
+dma_flags += -DCONFIG_GH_IRQ_LEND_MODULE=1 -DCONFIG_GH_MEM_NOTIFIER_MODULE=1 -DCONFIG_GH_RM_HEAP_MANAGER_MODULE=1
+dma_flags += -DCONFIG_QCOM_MEM_BUF_DEV_MODULE=1 -DCONFIG_QCOM_MEM_BUF_DEV_GH=1 -DCONFIG_QCOM_MEM_BUF_GH=1
+dma_flags += -DCONFIG_QCOM_DMABUF_HEAPS_MODULE=1 -DCONFIG_QCOM_DMABUF_HEAPS_DEFERRED_FREE_MODULE=1 -DCONFIG_QCOM_DMABUF_HEAPS_SYSTEM=1 -DCONFIG_QCOM_DMABUF_HEAPS_SYSTEM_SECURE=1 -DCONFIG_QCOM_DMABUF_HEAPS_CMA=1 -DCONFIG_QCOM_DMABUF_HEAPS_CARVEOUT=1 -DCONFIG_QCOM_DMABUF_HEAPS_PAGE_POOL_REFILL=1
+dma_objects := $(mem-prot-y) $(gh_irq_lend-y) $(gh_mem_notifier-y) $(gh_rm_heap_manager-y) $(secure_buffer-y) $(deferred-free-helper-y) $(msm_dma_iommu_mapping-y) $(mem_buf_dev-y) $(qcom_dma_heaps-y)
+$(foreach file,$(dma_objects),$(eval CFLAGS_$(file) += $(dma_flags)))
+CFLAGS_drivers/virt/gunyah/gh_rm_heap_manager.o += -I$(src)/include/linux
+CFLAGS_drivers/soc/qcom/secure_buffer.o += -include $(src)/include/linux/firmware/qcom/qcom_scm.h
+CFLAGS_drivers/virt/gunyah/gh_rm_heap_manager.o += $(scm_headers)
