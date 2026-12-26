@@ -3,7 +3,7 @@ import csv
 from pathlib import Path
 import sys
 from elftools.elf.elffile import ELFFile
-from module_versions import inspect
+from module_versions import inspect, module_metadata
 
 
 def signatures(path, names):
@@ -23,6 +23,48 @@ def signatures(path, names):
                 raise ValueError(name)
             types[name] = word.hex()
     return types, sections
+
+
+def misc_layout(path):
+    with path.open("rb") as stream:
+        elf = ELFFile(stream)
+        table = elf.get_section_by_name(".symtab")
+        section = elf.get_section_by_name("__param").data()
+        params = {}
+        for sym in table.iter_symbols():
+            if sym["st_shndx"] == elf.get_section_index("__param") and sym.name.startswith("__param_"):
+                if sym["st_size"] != 40:
+                    raise ValueError("Unexpected kernel_param layout")
+                off = sym["st_value"] + 24
+                params[sym.name[8:]] = int.from_bytes(section[off:off+2], "little")
+        nodes, = table.get_symbol_by_name("node_ops_list")
+        if nodes["st_size"] != 36 * 40:
+            raise ValueError("Unexpected node table size")
+        relocs = {r["r_offset"]: r for r in elf.get_section_by_name(".rela.data").iter_relocations()}
+        names = []
+        for i in range(36):
+            r = relocs[nodes["st_value"] + i * 40]
+            sym = table.get_symbol(r["r_info_sym"])
+            start = sym["st_value"] + r["r_addend"]
+            names.append(elf.get_section(sym["st_shndx"]).data()[start:].split(b"\0")[0])
+        return params, names
+
+
+def callback_types(path):
+    with path.open("rb") as stream:
+        elf = ELFFile(stream)
+        table = elf.get_section_by_name(".symtab")
+        result = {}
+        for sym in table.iter_symbols():
+            if (sym["st_info"]["type"] != "STT_FUNC" or
+                    not sym.name.startswith("charger_policy_") or
+                    not sym.name.endswith(("_get", "_set"))):
+                continue
+            offset = sym["st_value"]
+            if offset < 4:
+                raise ValueError(sym.name)
+            result[sym.name] = elf.get_section(sym["st_shndx"]).data()[offset-4:offset]
+        return result
 
 
 def properties(path, stock):
@@ -80,7 +122,10 @@ if len(sys.argv) != 3:
 boot, stage = map(Path, sys.argv[1:])
 with Path(__file__).with_name("vendor.tsv").open() as stream:
     hashes = {r["file"]: r["sha256"] for r in csv.DictReader(stream, delimiter="\t")}
+# Same NX809J vendor_boot reference as check-glink.py, distinct from vendor.tsv.
+hashes["qti_battery_charger.ko"] = "3d7b94c0de13511cf260290c1bb1fbf3e272e86aa5cf7f8a1718fa1f6b0e0bb2"
 failed = False
+providers = {}
 for name in ("zte_misc.ko", "zte_power_supply.ko", "zte_charger_policy.ko"):
     stock = inspect(boot / name, hashes[name])
     trial = inspect(stage / name)
@@ -95,6 +140,20 @@ for name in ("zte_misc.ko", "zte_power_supply.ko", "zte_charger_policy.ko"):
         if label == "KCFI":
             print("different", sorted(k for k in a if a[k] != b.get(k)))
         failed |= a != b
+    metadata = module_metadata(boot / name) == module_metadata(stage / name)
+    print("Selected metadata matches", metadata)
+    failed |= not metadata
+    if name == "zte_misc.ko":
+        a, b = misc_layout(boot / name), misc_layout(stage / name)
+        print("Parameter modes matching", len(a[0].items() & b[0].items()), "of", len(a[0]))
+        print("Callback node order matches", a[1] == b[1], "nodes", len(a[1]))
+        failed |= a != b or len(a[0]) != 39
+    if name == "zte_charger_policy.ko":
+        a, b = callback_types(boot / name), callback_types(stage / name)
+        print("Policy callback KCFI matching", len(a.items() & b.items()), "of", len(a))
+        failed |= a != b or len(a) != 13
+    else:
+        providers.update(trial[1])
     if name == "zte_power_supply.ko":
         a, b = properties(boot / name, True), properties(stage / name, False)
         print("Vendor property names and IDs matching", sum(x == y for x, y in zip(a, b)), "of 19")
@@ -104,4 +163,14 @@ for name in ("zte_misc.ko", "zte_power_supply.ko", "zte_charger_policy.ko"):
         print("Policy property order matches", a[0] == b[0])
         print("Work delays match", a[1] == b[1], "trial ticks", b[1])
         failed |= a != b or len(a[1]) != 7
+for name, count in (("zte_charger_policy.ko", 5), ("qti_battery_charger.ko", 3)):
+    needed = inspect(boot / name, hashes[name])[0]
+    shared = sorted(k for k in needed if k.startswith(("zte_power_supply_", "zte_devm_power_supply_", "zte_misc_")))
+    if len(shared) != count:
+        raise ValueError("Unexpected stock dependencies for " + name)
+    print(name, "stock consumer versus staged providers")
+    for k in shared:
+        match = needed[k] == providers.get(k)
+        print(k, f"stock 0x{needed[k]:08x}", "version matches", match)
+        failed |= not match
 raise SystemExit(int(failed))

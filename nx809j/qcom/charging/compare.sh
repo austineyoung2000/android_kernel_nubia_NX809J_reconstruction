@@ -17,7 +17,8 @@ ec2be9fcb34d01574428ac3a3104234244886c63e2ed581093b9263974092804  zte_charger_po
 SUMS
 git apply --no-index "$here/policy.patch"
 git apply --no-index "$here/battery.patch"
-cp "$here"/{battery,callbacks,properties,pack}.h .
+git apply --no-index "$here/providers.patch"
+cp "$here"/{battery,callbacks,properties,supply,pack}.h .
 echo 'obj-m += zte_power_supply.o zte_charger_policy.o zte_misc.o' >Kbuild
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
     M="$dest" -j"${JOBS:-4}" modules

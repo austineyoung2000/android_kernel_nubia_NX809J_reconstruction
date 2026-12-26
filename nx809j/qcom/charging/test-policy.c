@@ -34,16 +34,44 @@ static int usb, queued;
 #define queue_delayed_work(q,w,d) do { assert((d) == 100); queued++; } while (0)
 #define msecs_to_jiffies(ms) (ms)
 #define pr_info(...)
-static struct zte_node_ops node_ops_list[] = { { .name = "policy_enable" } };
+static struct zte_misc_ops node_ops_list[] = { { .node_name = "policy_enable" } };
 #define NODE_OPS_COUNT 1
 #include "policy.h"
+
+static int read_policy(char *buf, const void *arg)
+{
+	const struct charger_policy *p = arg;
+
+	buf[0] = p->policy_disabled ? '0' : '1';
+	buf[1] = 0;
+	return 1;
+}
+
+static int write_policy(const char *val, const void *arg)
+{
+	struct charger_policy *p = (struct charger_policy *)arg;
+
+	if (strcmp(val, "1"))
+		return -EINVAL;
+	p->policy_disabled = 0;
+	return 0;
+}
+
+static void release_policy(void *arg)
+{
+	assert(arg != NULL);
+}
 
 int main(void)
 {
 	struct charger_policy p = {};
 	struct power_supply psy = {};
 	union power_supply_propval v = {};
-	struct zte_node_ops cb = { .name = "policy_enable", .priv = &p };
+	char buf[2];
+	struct zte_misc_ops cb = {
+		.node_name = "policy_enable", .arg = &p,
+		.get = read_policy, .set = write_policy, .free = release_policy,
+	};
 	const char *to[] = { NULL, "battery", "battery" };
 	const char *from[] = { "usb" };
 	struct desc battery = { "battery", notify }, usb_desc = { "usb", NULL };
@@ -89,9 +117,22 @@ int main(void)
 	assert(!policy_property_is_writeable(&psy, UNKNOWN));
 	assert(policy_psy_get_property(&psy, UNKNOWN, &v) == -EINVAL);
 	assert(zte_misc_register_callback(NULL, NULL) == -EINVAL);
+	cb.node_name = "policy_en";
+	assert(zte_misc_register_callback(&cb, NULL) == -EINVAL);
+	cb.node_name = "policy_enable";
 	assert(!zte_misc_register_callback(&cb, NULL));
-	assert(node_ops_list[0].priv == &p);
+	assert(node_ops_list[0].free == release_policy);
+	assert(node_ops_list[0].get(buf, node_ops_list[0].arg) == 1 && !strcmp(buf, "0"));
+	assert(node_ops_list[0].set("bad", node_ops_list[0].arg) == -EINVAL);
+	assert(!node_ops_list[0].set("1", node_ops_list[0].arg));
+	assert(node_ops_list[0].get(buf, node_ops_list[0].arg) == 1 && !strcmp(buf, "1"));
+	assert(node_ops_list[0].arg == &p);
 	assert(zte_misc_register_callback(&cb, &psy) == -EFAULT);
-	assert(node_ops_list[0].priv == &p);
+	assert(node_ops_list[0].arg == &p);
+	node_ops_list[0] = (struct zte_misc_ops){ .node_name = "policy_enable", .arg = &p };
+	assert(zte_misc_register_callback(&cb, &psy) == -EFAULT);
+	node_ops_list[0].arg = NULL;
+	assert(!zte_misc_register_callback(&cb, &psy));
+	assert(node_ops_list[0].arg == &psy);
 	puts("Supply notifications, policy status matrix, setter scheduling and callback registration tests passed");
 }

@@ -1,24 +1,40 @@
 zte_misc.ko imports matching 27 stock 27 trial 28
 missing [] extra ['kfree'] changed []
-zte_misc.ko exports matching 1 stock 3 trial 3
-missing [] extra [] changed ['zte_misc_get_node_val', 'zte_misc_register_callback']
-KCFI matching 2 stock 3 trial 3
-different ['zte_misc_register_callback']
+zte_misc.ko exports matching 3 stock 3 trial 3
+missing [] extra [] changed []
+KCFI matching 3 stock 3 trial 3
+different []
 export sections matching 3 stock 3 trial 3
-zte_power_supply.ko imports matching 63 stock 66 trial 69
-missing ['__sysfs_match_string', '_printk', 'sprintf'] extra ['__fortify_panic', 'memset', 'of_find_property', 'sized_strscpy', 'strnlen', 'sysfs_emit'] changed []
-zte_power_supply.ko exports matching 7 stock 28 trial 28
-missing [] extra [] changed ['zte_devm_power_supply_get_by_phandle', 'zte_devm_power_supply_register', 'zte_devm_power_supply_register_no_ws', 'zte_power_supply_changed', 'zte_power_supply_external_power_changed', 'zte_power_supply_find_ocv2cap_table', 'zte_power_supply_get_battery_info', 'zte_power_supply_get_by_name', 'zte_power_supply_get_by_phandle', 'zte_power_supply_get_by_phandle_array', 'zte_power_supply_get_drvdata', 'zte_power_supply_get_property', 'zte_power_supply_powers', 'zte_power_supply_property_is_writeable', 'zte_power_supply_put', 'zte_power_supply_put_battery_info', 'zte_power_supply_register', 'zte_power_supply_register_no_ws', 'zte_power_supply_set_battery_charged', 'zte_power_supply_set_property', 'zte_power_supply_unregister']
+Selected metadata matches True
+Parameter modes matching 39 of 39
+Callback node order matches True nodes 36
+zte_power_supply.ko imports matching 63 stock 66 trial 70
+missing ['__sysfs_match_string', '_printk', 'sprintf'] extra ['__fortify_panic', 'get_device', 'memset', 'of_find_property', 'sized_strscpy', 'strnlen', 'sysfs_emit'] changed []
+zte_power_supply.ko exports matching 28 stock 28 trial 28
+missing [] extra [] changed []
 KCFI matching 26 stock 26 trial 26
 different []
 export sections matching 0 stock 28 trial 28
+Selected metadata matches True
 Vendor property names and IDs matching 19 of 19
-zte_charger_policy.ko imports matching 35 stock 40 trial 40
-missing [] extra [] changed ['zte_misc_register_callback', 'zte_power_supply_get_by_name', 'zte_power_supply_get_property', 'zte_power_supply_put', 'zte_power_supply_set_property']
+zte_charger_policy.ko imports matching 40 stock 40 trial 40
+missing [] extra [] changed []
 zte_charger_policy.ko exports matching 1 stock 1 trial 1
 missing [] extra [] changed []
 KCFI matching 1 stock 1 trial 1
 different []
 export sections matching 1 stock 1 trial 1
+Selected metadata matches True
+Policy callback KCFI matching 13 of 13
 Policy property order matches True
 Work delays match True trial ticks [('charger_policy_demo_sts_set', 25), ('charger_policy_notifier_switch', 50), ('charger_policy_probe', 1250), ('charger_policy_probe_work', 25), ('charger_policy_probe_work', 1250), ('charger_policy_timeout_alarm_cb', 25), ('policy_psy_set_property', 25)]
+zte_charger_policy.ko stock consumer versus staged providers
+zte_misc_register_callback stock 0xfd820cec version matches True
+zte_power_supply_get_by_name stock 0x2442e63e version matches True
+zte_power_supply_get_property stock 0x99e4d443 version matches True
+zte_power_supply_put stock 0x37f3a7b5 version matches True
+zte_power_supply_set_property stock 0xa1d8d1c7 version matches True
+qti_battery_charger.ko stock consumer versus staged providers
+zte_devm_power_supply_register stock 0x15bfcb32 version matches True
+zte_misc_register_callback stock 0xfd820cec version matches True
+zte_power_supply_get_drvdata stock 0x327e52fb version matches True

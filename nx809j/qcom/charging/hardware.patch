@@ -1,0 +1,263 @@
+--- a/nubia_hw_version.c
++++ b/nubia_hw_version.c
+@@ -25,33 +25,31 @@
+ static int debug_value;
+ struct kobject *hw_version_kobj;
+ 
+-static const struct nubia_pcb_gpio_map hw_pcb_gpio_map[] = {
++static const struct hw_pcb_gpio_map_str hw_pcb_gpio_map[] = {
+ 	{ 0, 0, 0, "MB_A" },
+ 	{ 0, 2, 1, "MB_B" },
+ 	{ 2, 0, 2, "MB_C" },
+ 	{ 2, 2, 3, "MB_D" },
+-	{ 2, 1, 4, "MB_E" },
+-	{ 1, 2, 5, "MB_E1" },
+-	{ 1, 0, 6, "MB_F" },
+-	{ 0, 1, 7, "MB_F1" },
+-	{ 1, 1, 8, "MB_G" },
++	{ 1, 2, 4, "MB_B1" },
++	{ 2, 1, 5, "MB_C1" },
++	{ 1, 0, 6, "MB_D1" },
++	{ 0, 1, 7, "MB_E" },
++	{ 1, 1, 8, "MB_E1" },
+ 	{ 3, 3, 9, "UNKNOW" },
+ };
+ 
+-static const struct nubia_rf_band_gpio_map hw_rf_band_gpio_map[] = {
++static const struct hw_rf_band_gpio_map_str hw_rf_band_gpio_map[] = {
+ 	{ 0, 0, "COMMON" },
+ 	{ 0, 2, "CHINA" },
+-	{ 2, 0, "JAPAN" },
+-	{ 2, 2, "SAUDI" },
+-	{ 0, 1, "***" },
+-	{ 2, 1, "***" },
+-	{ 1, 0, "***" },
++	{ 2, 0, "ASIA_EUROPE" },
++	{ 2, 2, "AMERICAS" },
++	{ 0, 1, "THAILAND" },
++	{ 2, 1, "JAPAN" },
++	{ 1, 0, "SA" },
+ };
+ 
+ static const char charge_version[][4] = { "V2A", "V1A", "V1B" };
+ static const int hml_config_version[] = { 0, 2, 1 };
+-static const unsigned long rf_band_gpio1_zero[] = { 0, 1, 2 };
+-static const unsigned long rf_band_gpio1_two[] = { 3, 4, 5 };
+ 
+ int nubia_gpio_ctrl1(struct platform_device *pdev)
+ {
+@@ -117,19 +115,19 @@
+ 	return ret;
+ }
+ 
+-struct nubia_pcb_gpio_map *
+-nubia_get_pcb_table_item_by_gpio(struct nubia_pcb_gpio_map *table,
+-				 unsigned int count)
++const struct hw_pcb_gpio_map_str *
++nubia_get_pcb_table_item_by_gpio(const struct hw_pcb_gpio_map_str *pts,
++				 uint32_t tablesize)
+ {
+ 	unsigned int i;
+ 
+-	if (!table || !count)
++	if (!pts || !tablesize)
+ 		return NULL;
+ 
+-	for (i = 0; i < count; i++) {
+-		if (table[i].gpio1 == nubia_pcb_gpio1_v &&
+-		    table[i].gpio2 == nubia_pcb_gpio2_v)
+-			return &table[i];
++	for (i = 0; i < tablesize; i++) {
++		if (pts[i].gpio_A == nubia_pcb_gpio1_v &&
++		    pts[i].gpio_B == nubia_pcb_gpio2_v)
++			return &pts[i];
+ 	}
+ 
+ 	return NULL;
+@@ -137,10 +135,10 @@
+ 
+ int nubia_get_hw_id(void)
+ {
+-	struct nubia_pcb_gpio_map *item;
++	const struct hw_pcb_gpio_map_str *item;
+ 
+ 	item = nubia_get_pcb_table_item_by_gpio(
+-		(struct nubia_pcb_gpio_map *)hw_pcb_gpio_map,
++		hw_pcb_gpio_map,
+ 		ARRAY_SIZE(hw_pcb_gpio_map));
+ 	if (!item)
+ 		return 9;
+@@ -154,10 +152,10 @@
+ 
+ void nubia_get_hw_pcb_version(char *result)
+ {
+-	struct nubia_pcb_gpio_map *item;
++	const struct hw_pcb_gpio_map_str *item;
+ 
+ 	item = nubia_get_pcb_table_item_by_gpio(
+-		(struct nubia_pcb_gpio_map *)hw_pcb_gpio_map,
++		hw_pcb_gpio_map,
+ 		ARRAY_SIZE(hw_pcb_gpio_map));
+ 	if (!result)
+ 		return;
+@@ -180,18 +178,18 @@
+ }
+ EXPORT_SYMBOL(charger_80W);
+ 
+-char *nubia_get_rf_band_by_gpio(struct nubia_rf_band_gpio_map *table,
+-				unsigned int count)
++const char *nubia_get_rf_band_by_gpio(const struct hw_rf_band_gpio_map_str *pts,
++				uint32_t tablesize)
+ {
+ 	unsigned int i;
+ 
+-	if (!table || !count)
++	if (!pts || !tablesize)
+ 		return "unknow";
+ 
+-	for (i = 0; i < count; i++) {
+-		if (table[i].gpio1 == nubia_rf_gpio1_v &&
+-		    table[i].gpio2 == nubia_rf_gpio2_v)
+-			return table[i].rf_band;
++	for (i = 0; i < tablesize; i++) {
++		if (pts[i].gpio_A == nubia_rf_gpio1_v &&
++		    pts[i].gpio_B == nubia_rf_gpio2_v)
++			return pts[i].rf_band;
+ 	}
+ 
+ 	return "unknow";
+@@ -217,7 +215,7 @@
+ {
+ 	struct device_node *node;
+ 	struct gpio_desc *desc;
+-	struct nubia_pcb_gpio_map *pcb_item;
++	const struct hw_pcb_gpio_map_str *pcb_item;
+ 	int pcb_gpio1;
+ 	int pcb_gpio2 = 0;
+ 	int pcb_gpio3_value;
+@@ -358,7 +356,7 @@
+ 			nubia_pcb_gpio3_v);
+ 
+ 	pcb_item = nubia_get_pcb_table_item_by_gpio(
+-		(struct nubia_pcb_gpio_map *)hw_pcb_gpio_map,
++		hw_pcb_gpio_map,
+ 		ARRAY_SIZE(hw_pcb_gpio_map));
+ 	if (pcb_item)
+ 		pr_err("pcb version: %s", pcb_item->pcb_version);
+@@ -417,49 +415,18 @@
+ static ssize_t nubia_hw_rf_band_show(struct kobject *kobj,
+ 				     struct kobj_attribute *attr, char *buf)
+ {
+-	const char *band;
+-	const struct nubia_rf_band_gpio_map *table;
+-	u8 gpio1;
+-	long gpio2;
+-	long index;
++	const char *band = "unknow";
++	unsigned int i;
+ 
+ 	if (!buf)
+ 		return 0;
+ 
+-	gpio1 = nubia_rf_gpio1_v;
+-	gpio2 = (s8)nubia_rf_gpio2_v;
+-	if (gpio1 == 2)
+-		goto gpio1_two;
+-	if (gpio1 == 1)
+-		goto gpio1_one;
+-	if (gpio1 != 0)
+-		goto unknown;
+-	if ((unsigned long)gpio2 >= ARRAY_SIZE(rf_band_gpio1_zero))
+-		goto unknown;
+-	index = rf_band_gpio1_zero[gpio2];
+-	goto selected;
+-
+-gpio1_one:
+-	if (gpio2 != 0)
+-		goto unknown;
+-	index = 6;
+-	goto selected;
+-
+-gpio1_two:
+-	if ((unsigned long)gpio2 >= ARRAY_SIZE(rf_band_gpio1_two))
+-		goto unknown;
+-	index = rf_band_gpio1_two[gpio2];
+-	goto selected;
+-
+-unknown:
+-	band = "unknow";
+-	goto report;
+-
+-selected:
+-	table = hw_rf_band_gpio_map;
+-	band = table[index].rf_band;
+-
+-report:
++	for (i = 0; i < ARRAY_SIZE(hw_rf_band_gpio_map); i++)
++		if (hw_rf_band_gpio_map[i].gpio_A == nubia_rf_gpio1_v &&
++		    hw_rf_band_gpio_map[i].gpio_B == nubia_rf_gpio2_v)
++			break;
++	if (i < ARRAY_SIZE(hw_rf_band_gpio_map))
++		band = hw_rf_band_gpio_map[i].rf_band;
+ 	if (debug_value == 1)
+ 		pr_info("[nubia_hw_version]hw_rf_band=%s\n", band);
+ 
+--- a/nubia_hw_version.h
++++ b/nubia_hw_version.h
+@@ -15,16 +15,16 @@
+ 	struct pinctrl_state *pull_down;
+ };
+ 
+-struct nubia_pcb_gpio_map {
+-	u32 gpio1;
+-	u32 gpio2;
++struct hw_pcb_gpio_map_str {
++	int gpio_A;
++	int gpio_B;
+ 	u32 hw_id;
+ 	char pcb_version[NUBIA_VERSION_LEN];
+ };
+ 
+-struct nubia_rf_band_gpio_map {
+-	u32 gpio1;
+-	u32 gpio2;
++struct hw_rf_band_gpio_map_str {
++	int gpio_A;
++	int gpio_B;
+ 	char rf_band[NUBIA_VERSION_LEN];
+ };
+ 
+@@ -33,22 +33,22 @@
+ static_assert(offsetof(struct nubia_hw_gpio_info, pull_down) == 0x10);
+ static_assert(sizeof(struct nubia_hw_gpio_info) == 0x18);
+ 
+-static_assert(offsetof(struct nubia_pcb_gpio_map, gpio1) == 0x00);
+-static_assert(offsetof(struct nubia_pcb_gpio_map, gpio2) == 0x04);
+-static_assert(offsetof(struct nubia_pcb_gpio_map, hw_id) == 0x08);
+-static_assert(offsetof(struct nubia_pcb_gpio_map, pcb_version) == 0x0c);
+-static_assert(sizeof(struct nubia_pcb_gpio_map) == 0x18);
++static_assert(offsetof(struct hw_pcb_gpio_map_str, gpio_A) == 0x00);
++static_assert(offsetof(struct hw_pcb_gpio_map_str, gpio_B) == 0x04);
++static_assert(offsetof(struct hw_pcb_gpio_map_str, hw_id) == 0x08);
++static_assert(offsetof(struct hw_pcb_gpio_map_str, pcb_version) == 0x0c);
++static_assert(sizeof(struct hw_pcb_gpio_map_str) == 0x18);
+ 
+-static_assert(offsetof(struct nubia_rf_band_gpio_map, gpio1) == 0x00);
+-static_assert(offsetof(struct nubia_rf_band_gpio_map, gpio2) == 0x04);
+-static_assert(offsetof(struct nubia_rf_band_gpio_map, rf_band) == 0x08);
+-static_assert(sizeof(struct nubia_rf_band_gpio_map) == 0x14);
++static_assert(offsetof(struct hw_rf_band_gpio_map_str, gpio_A) == 0x00);
++static_assert(offsetof(struct hw_rf_band_gpio_map_str, gpio_B) == 0x04);
++static_assert(offsetof(struct hw_rf_band_gpio_map_str, rf_band) == 0x08);
++static_assert(sizeof(struct hw_rf_band_gpio_map_str) == 0x14);
+ 
+ int nubia_get_hw_id(void);
+ void nubia_get_hw_pcb_version(char *result);
+ int charger_100W(void);
+ int charger_80W(void);
+-char *nubia_get_rf_band_by_gpio(struct nubia_rf_band_gpio_map *table,
+-				unsigned int count);
++const char *nubia_get_rf_band_by_gpio(const struct hw_rf_band_gpio_map_str *pts,
++				uint32_t tablesize);
+ 
+ #endif /* _NUBIA_HW_VERSION_H */

@@ -31,7 +31,7 @@ The policy source defines charger_policy_get_status but does not export it. All 
 
 ### Isolated policy and lifetime fixes
 
-The comparison stage restores charger_policy_get_status as a regular export. It reads the policy supply's AUTHENTIC property, returns false on lookup or property failure and releases successful lookups. The ARM64 build matches the phone's export version 0x5e505530 and KCFI word 0x2fad8a96. The five dependency mismatches remain. The [full comparison](charging-results.txt) intentionally fails while the interfaces differ.
+The comparison stage restores charger_policy_get_status as a regular export. It reads the policy supply's AUTHENTIC property, returns false on lookup or property failure and releases successful lookups. The ARM64 build matches the phone's export version 0x5e505530 and KCFI word 0x2fad8a96. The first patch alone left five dependency mismatches. The provider changes below resolve all five. The [full comparison](charging-results.txt) intentionally fails while the interfaces differ.
 
 The original trial released a class_find_device reference before returning the supply and released it again when the caller finished. The patch transfers that reference to the caller on success. It balances failed property reads and rejects null or empty interpolation tables. Host tests exercise extracted C functions with stand-ins for device lookup and power properties. The original source fails the reference ownership test. The patched build passes. Hardware behavior and teardown under concurrency are untested.
 
@@ -43,15 +43,23 @@ The stock module's battery vendor getter zeroes its resistance buffer before att
 
 With CONFIG_HZ=250, the seven policy queue calls use 25, 50 or 1250 ticks (100 ms, 200 ms or 5 s). A separate power-supply registration call uses three ticks. The reconstructed policy lists AUTHENTIC, ONLINE and PRESENT in stock order. It advertises AUTHENTIC as writeable but returns -EINVAL and queues a refresh for that write, as seen in vendor_boot. The USB and charging paths now use the 19-entry ZTE enum. The checker reads the attribute names and indices from both ARM64 files and compares the immediate delay arguments at the seven policy call sites using llvm-objdump.
 
+### Shared ZTE interfaces
+
 | Staged module | Matching stock imports | Matching export CRCs | Matching exported function KCFI words |
 | --- | ---: | ---: | ---: |
-| zte_misc | 27/27 | 1/3 | 2/3 |
-| zte_power_supply | 63/66 | 7/28 | 26/26 |
-| zte_charger_policy | 35/40 | 1/1 | 1/1 |
+| zte_misc | 27/27 | 3/3 | 3/3 |
+| zte_power_supply | 63/66 | 28/28 | 26/26 |
+| zte_charger_policy | 40/40 | 1/1 | 1/1 |
 
-All three export name sets match. The trial retains the GPL-only supply exports from the comparison source. Stock uses regular exports for all 28. No export restrictions were relaxed. The misc module also imports kfree for cleanup. The callback registration interface now uses a common typed structure, but its KCFI word still differs. The policy still depends on incompatible versions of that registration function and four supply functions. Matching KCFI words alone cannot establish structure layout, behavior or version compatibility. Keep all three modules out of device builds.
+The ARM64 build generates all five policy dependency versions from source. The [comparison](charging-results.txt) also checks the three ZTE interfaces imported by the phone's qti_battery_charger.ko. It pins the same vendor_boot digest as check-glink.py. The three misc export versions also agree with the separate 20260709 vendor_dlkm sample. The two misc binaries have different import lists.
 
-The build asserts observed offsets in the supply and battery structures. Host tests with UBSan cover allocation rollback, malformed tables, pack conversion, supply notifications, duplicate callback registration and 54 policy flag combinations. These tests use mocks. Runtime locking, removal races, actual device-tree contents and charging hardware remain unverified.
+The earlier Nubia [supply header](https://github.com/nubia-8550-kernel/kernel_platform_msm-kernel/blob/8de9d7cd9c27d419b33569e2d0480a40911afb68/include/vendor/common/zte_power_supply.h), [supply implementation](https://github.com/nubia-8550-kernel/kernel_platform_msm-kernel/blob/8de9d7cd9c27d419b33569e2d0480a40911afb68/drivers/vendor/common/power/zte_supply/zte_power_supply_core.c) and [misc header](https://github.com/nubia-8550-kernel/kernel_platform_msm-kernel/blob/8de9d7cd9c27d419b33569e2d0480a40911afb68/include/vendor/common/zte_misc.h) provided declaration and lookup references. No board-specific limits were taken from that kernel. The public types now live in shared headers. The version generator includes the nested thermal types and formal parameter names. The build verifies the 0x4c0 supply size and observed offsets. The callback record contains a cleanup slot and a context pointer. All 13 policy callback type words agree with stock. The misc driver matches 39 parameter modes and the order of all 36 registration slots. Only three slots retain group write access. The two reporting parameters have stock mode 0644 and no setter.
+
+Single and array lookups now match the parent device node. The array helper enumerates supplies under one referenced parent, retains a device reference for each successful result and stops at the caller's capacity. Explicit references keep the existing put path balanced.
+
+The strict comparison still exits 1. All 28 supply symbols retain GPL-only exports from the comparison source. The stock module uses regular exports. The trial keeps cleanup and bounds checks, including get_device and kfree, and uses different formatting and device-tree helpers. See the report for missing and extra imports. Matching versions do not verify runtime charging or safe teardown. The inherited policy remove and retry paths can release the policy while work or callbacks still reference it. Do not install these modules.
+
+Host tests with UBSan cover allocation rollback, malformed tables, pack conversion, supply notifications, bounded parent lookup, duplicate callback registration, typed callback dispatch and 54 policy flag combinations. They use mocks. Runtime locking, actual device-tree contents and charging hardware remain unverified.
 
 The optional stage expects a directory containing the three original C files named after the modules in the table. Only those files are copied. Their SHA-256 checks must pass before patching. The script does not execute external build recipes or modify the source checkout. Set CHARGING to the printed output directory.
 
@@ -60,3 +68,16 @@ bash nx809j/qcom/charging/compare.sh "$CODING_BR_SOURCES"
 bash nx809j/qcom/charging/test.sh "$CHARGING"
 python3 nx809j/check-charging.py "$BOOT_MODULES" "$CHARGING"
 ```
+
+### Board identification and charger capability queries
+
+Use [Coding-BR's hardware driver](https://github.com/Coding-BR/zte-kernel-nx809j-drivers/blob/fddb80c06ad6b9d1b972026d1d0711d82030f191/kernel_development/drivers/reconstructed/nubia_hw_version/nubia_hw_version.c) and its adjacent header at that revision. The script verifies both inputs and applies hardware.patch in a separate scratch directory. Set HARDWARE to the directory it prints.
+
+```bash
+bash nx809j/qcom/charging/hardware.sh "$CODING_BR_HW_DIRECTORY"
+python3 nx809j/check-hardware.py "$BOOT_MODULES" "$HARDWARE"
+```
+
+The [older Nubia lookup declaration](https://github.com/anrui2032/android_kernel_nubia_sm8150/blob/eeecda0c5784acc8985dcb050c030c4e3495e57f/drivers/nubia_hw_version/nubia_hw_version.c) and [GPIO record names](https://github.com/ztemt/NX531J_M_kernel/blob/e64b5e1d14e4cbfbb9cc74abc98a5fb6eedaec22/drivers/power/ztemt_hw_version.h) helped identify the RF interface. Board and RF values come from the phone's nubia_hw_version.ko, whose digest matches the 20260709 dump. Five PCB records and five regional records differed in the original trial. The sysfs RF lookup now selects by both GPIO fields. The patch leaves the 80 W and 100 W predicates unchanged. These report hardware capability and do not set a charging limit.
+
+The [hardware comparison](hardware-results.txt) passes all 25 imports, five exports, three executable section hashes, both board tables, the device match table and 379 normalized code relocations. It compares string contents, named object targets and the lookup arrays referenced by this build. The unpatched source fails the RF export, both board tables and code comparisons. Object placement, writable data, module signatures, GPIO sampling on hardware and actual power negotiation are outside this check. All four trial drivers remain excluded from the regular build.

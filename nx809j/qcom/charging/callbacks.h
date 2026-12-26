@@ -2,13 +2,13 @@
 #ifndef NX_ZTE_CALLBACKS_H
 #define NX_ZTE_CALLBACKS_H
 
-struct zte_node_ops {
-	const char *name;
-	int (*set)(const char *buf, void *priv);
-	int (*get)(char *buf, void *priv);
-	int (*show)(char *buf, void *priv);
-	void *priv;
+struct zte_misc_ops {
+	char *node_name;
+	int (*set)(const char *val, const void *arg);
+	int (*get)(char *buffer, const void *arg);
+	void (*free)(void *arg);
+	void *arg;
 };
 
-int zte_misc_register_callback(struct zte_node_ops *cb, void *priv);
+int zte_misc_register_callback(struct zte_misc_ops *node_ops, void *arg);
 #endif

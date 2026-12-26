@@ -1,0 +1,10 @@
+imports matching 25 stock 25 trial 25
+exports matching 5 stock 5 trial 5
+executable section hashes matching 3 stock 3 trial 3
+charger_80W stock QTI import version matches True
+charger_100W stock QTI import version matches True
+Selected metadata matches True
+hw_pcb_gpio_map bytes match True
+hw_rf_band_gpio_map bytes match True
+of_match bytes match True
+Normalized executable relocations matching 379 stock 379 trial 379

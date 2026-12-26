@@ -8,6 +8,9 @@ trap 'rm -rf "$tmp"' EXIT
 sed -n -e '/^struct zte_power_supply \*zte_power_supply_get_by_name(/,/^}/p' \
     -e '/^void zte_power_supply_put(/,/^}/p' \
     -e '/^struct zte_power_supply \*zte_power_supply_get_by_phandle(/,/^}/p' \
+    -e '/^static int zte_power_supply_match_device_node(/,/^}/p' \
+    -e '/^struct nx_supply_matches {/,/^};/p' \
+    -e '/^static int nx_collect_supply(/,/^}/p' \
     -e '/^int zte_power_supply_get_by_phandle_array(/,/^}/p' \
     -e '/^int zte_power_supply_ocv2cap_simple(/,/^}/p' \
     -e '/^int zte_power_supply_temp2resist_simple(/,/^}/p' \

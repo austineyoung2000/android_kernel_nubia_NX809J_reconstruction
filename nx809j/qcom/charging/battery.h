@@ -133,14 +133,14 @@ EXPORT_SYMBOL_GPL(zte_power_supply_get_battery_info);
 
 struct power_supply_battery_ocv_table *
 zte_power_supply_find_ocv2cap_table(struct power_supply_battery_info *info,
-				    int temp, int *length)
+				    int temp, int *table_len)
 {
 	long long best = LLONG_MAX;
 	int i, index = -1;
 
-	if (!length)
+	if (!table_len)
 		return NULL;
-	*length = 0;
+	*table_len = 0;
 	if (!info || !info->ocv_table[0])
 		return NULL;
 	for (i = 0; i < POWER_SUPPLY_OCV_TEMP_MAX; i++) {
@@ -157,7 +157,7 @@ zte_power_supply_find_ocv2cap_table(struct power_supply_battery_info *info,
 	}
 	if (index < 0)
 		return NULL;
-	*length = info->ocv_table_size[index];
+	*table_len = info->ocv_table_size[index];
 	return info->ocv_table[index];
 }
 EXPORT_SYMBOL_GPL(zte_power_supply_find_ocv2cap_table);
@@ -166,9 +166,9 @@ int zte_power_supply_batinfo_ocv2cap(struct power_supply_battery_info *info,
 				     int ocv, int temp)
 {
 	struct power_supply_battery_ocv_table *table;
-	int length;
+	int table_len;
 
-	table = zte_power_supply_find_ocv2cap_table(info, temp, &length);
-	return table ? zte_power_supply_ocv2cap_simple(table, length, ocv) : -EINVAL;
+	table = zte_power_supply_find_ocv2cap_table(info, temp, &table_len);
+	return table ? zte_power_supply_ocv2cap_simple(table, table_len, ocv) : -EINVAL;
 }
 EXPORT_SYMBOL_GPL(zte_power_supply_batinfo_ocv2cap);
