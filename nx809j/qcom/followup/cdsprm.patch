@@ -1,0 +1,48 @@
+--- a/drivers/soc/qcom/cdsprm.c
++++ b/drivers/soc/qcom/cdsprm.c
+@@ -13,6 +13,7 @@
+ 
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/proc_fs.h>
+ #include <linux/slab.h>
+ #include <linux/completion.h>
+ #include <linux/string.h>
+@@ -1785,6 +1786,13 @@
+ }
+ 
+ DEFINE_SHOW_ATTRIBUTE(dcvs_clients);
++static struct proc_dir_entry *proc_entry_dcvs_clients;
++static const struct proc_ops cdsp_zte_dcvs_fops = {
++	.proc_open = dcvs_clients_open,
++	.proc_read = seq_read,
++	.proc_lseek = seq_lseek,
++	.proc_release = single_release,
++};
+ 
+ static int cdsprm_resmgr_pdkill_state_show(struct seq_file *s, void *d)
+ {
+@@ -1842,6 +1850,12 @@
+ 
+ 		if (!gcdsprm.debugfs_dcvs_clients_info)
+ 			dev_err(dev, "Failed to create dcvs_clients_show file\n");
++		else if (!proc_entry_dcvs_clients) {
++			proc_entry_dcvs_clients = proc_create("dcvs_clients", 0, NULL,
++							     &cdsp_zte_dcvs_fops);
++			if (!proc_entry_dcvs_clients)
++				dev_err(dev, "Failed to create /proc/dcvs_clients\n");
++		}
+ 
+ 	}
+ }
+@@ -2222,6 +2236,10 @@
+ 	struct sysmon_msg_tx rpmsg_msg_tx;
+ 
+ 	pr_info("Exit module called\n");
++	if (proc_entry_dcvs_clients) {
++		remove_proc_entry("dcvs_clients", NULL);
++		proc_entry_dcvs_clients = NULL;
++	}
+ 	if (gcdsprm.qos_request) {
+ 		set_qos_latency(PM_QOS_RESUME_LATENCY_DEFAULT_VALUE);
+ 		gcdsprm.latency_request = PM_QOS_RESUME_LATENCY_DEFAULT_VALUE;

@@ -1,0 +1,238 @@
+--- a/drivers/vendor/soc/qcom/kmparam/kmparam.c
++++ b/drivers/vendor/soc/qcom/kmparam/kmparam.c
+@@ -141,7 +141,7 @@
+     return 0;
+ }
+ 
+-static void __init parse_cmdline_and_export_exit(void)
++static void __exit parse_cmdline_and_export_exit(void)
+ {
+     printk("exit parse_cmdline_and_export drv!\n");
+ }   
+--- a/drivers/vendor/soc/qcom/pmlog/pm_debugging.c
++++ b/drivers/vendor/soc/qcom/pmlog/pm_debugging.c
+@@ -586,9 +586,8 @@
+ 	return 0;
+ }
+ 
+-static int  zte_pm_debug_remove(struct platform_device *pdev)
+-{
+-	return 0;
++static void zte_pm_debug_remove(struct platform_device *pdev)
++{
+ }
+ 
+ static const struct of_device_id zte_pm_debug_table[] = {
+--- a/drivers/vendor/soc/qcom/pmlog/pm_subsystems_sleep.c
++++ b/drivers/vendor/soc/qcom/pmlog/pm_subsystems_sleep.c
+@@ -631,7 +631,7 @@
+ 				}
+ 			}
+ 
+-			pr_info("[PM_V] calculate_wakepercent 1 delta=%llu subsys_delta=%llu s percent_wake=%llu name=%s Ap_sleep=%llu subsys_flag=%d, mask=%d\n",
++			pr_info("[PM_V] calculate_wakepercent 1 delta=%llu subsys_delta=%llu s percent_wake=%u name=%s Ap_sleep=%llu subsys_flag=%d, mask=%d\n",
+ 					delta, subsys_delta, percent_wake, subsystem->name,
+ 					Ap_sleepcounter_time_thistime, sleep_zswsubsys_flag, sleep_zswresumeparam_mask);
+ 
+@@ -647,14 +647,14 @@
+ 	if ((sleep_zswsubsys_flag & ZSW_MODEM_CRASH_FLAG) != 0) {
+ 		//and adsp sleep, then trigger modem dump
+ 		if ((sleep_zswsubsys_flag & ZSW_ADSP_CRASH_FLAG) == 0) {
+-			pr_info("[PM_V] calculate_wakepercent a modem crash sleep_zswsubsys_flag=%llu\n", sleep_zswsubsys_flag);
++			pr_info("[PM_V] calculate_wakepercent a modem crash sleep_zswsubsys_flag=%d\n", sleep_zswsubsys_flag);
+ 			sleep_zswsubsys_flag = 0;
+ 			sleep_zswresumeparam_mask = ZSW_MODEM_CRASH;
+ 		}
+ 
+ 		//and slpi sleep, then trigger modem dump
+ 		if ((sleep_zswsubsys_flag & ZSW_SLPI_CRASH_FLAG) == 0) {
+-			pr_info("[PM_V] calculate_wakepercent s modem crash sleep_zswsubsys_flag=%llu\n", sleep_zswsubsys_flag);
++			pr_info("[PM_V] calculate_wakepercent s modem crash sleep_zswsubsys_flag=%d\n", sleep_zswsubsys_flag);
+ 			sleep_zswsubsys_flag = 0;
+ 			sleep_zswresumeparam_mask = ZSW_MODEM_CRASH;
+ 		}
+@@ -665,7 +665,7 @@
+         //adsp not sleep, but modem sleep, then trigger adsp dump
+         if ((sleep_zswsubsys_flag & ZSW_ADSP_CRASH_FLAG) != 0) {
+             if ((sleep_zswsubsys_flag & ZSW_MODEM_CRASH_FLAG) == 0) {
+-                pr_info("[PM_V] calculate_wakepercent adsp crash sleep_zswsubsys_flag=%llu\n", sleep_zswsubsys_flag);
++                pr_info("[PM_V] calculate_wakepercent adsp crash sleep_zswsubsys_flag=%d\n", sleep_zswsubsys_flag);
+                 sleep_zswsubsys_flag = 0;
+                 sleep_zswresumeparam_mask = ZSW_ADSP_CRASH;
+             }
+@@ -674,7 +674,7 @@
+         //slpi not sleep, but modem sleep, then trigger slpi dump
+         if ((sleep_zswsubsys_flag & ZSW_SLPI_CRASH_FLAG) != 0) {
+             if ((sleep_zswsubsys_flag & ZSW_MODEM_CRASH_FLAG) == 0) {
+-                pr_info("[PM_V] calculate_wakepercent slpi crash sleep_zswsubsys_flag=%llu\n", sleep_zswsubsys_flag);
++                pr_info("[PM_V] calculate_wakepercent slpi crash sleep_zswsubsys_flag=%d\n", sleep_zswsubsys_flag);
+                 sleep_zswsubsys_flag = 0;
+                 sleep_zswresumeparam_mask = ZSW_SLPI_CRASH;
+             }
+@@ -682,7 +682,7 @@
+     }
+ 
+ 	if ((sleep_zswsubsys_flag & ZSW_CDSP_CRASH_FLAG) != 0) {
+-		pr_info("[PM_V] calculate_wakepercent cdsp crash sleep_zswsubsys_flag=%llu\n", sleep_zswsubsys_flag);
++		pr_info("[PM_V] calculate_wakepercent cdsp crash sleep_zswsubsys_flag=%d\n", sleep_zswsubsys_flag);
+ 		sleep_zswsubsys_flag = 0;
+ 		sleep_zswresumeparam_mask = ZSW_CDSP_CRASH;
+ 	}
+@@ -726,7 +726,7 @@
+ 
+ 	n_subsystems = 8;
+ 
+-    pr_info("pm_subsystems_init %d, %d\n", ARRAY_SIZE(subsystems_str_8550), ARRAY_SIZE(subsystems_str_default));
++    pr_info("pm_subsystems_init %zu, %zu\n", ARRAY_SIZE(subsystems_str_8550), ARRAY_SIZE(subsystems_str_default));
+ 
+ 	for (i = 0; i < n_subsystems; i++) {
+ 
+--- a/drivers/nfc/st54j/st21nfc.c
++++ b/drivers/nfc/st54j/st21nfc.c
+@@ -795,7 +795,7 @@
+ 
+ static const struct file_operations st21nfc_dev_fops = {
+ 	.owner = THIS_MODULE,
+-	.llseek = no_llseek,
++	.llseek = noop_llseek,
+ 	.read = st21nfc_dev_read,
+ 	.write = st21nfc_dev_write,
+ 	.open = st21nfc_dev_open,
+@@ -1086,8 +1086,7 @@
+ 	return ret;
+ }
+ 
+-static int st21nfc_probe(struct i2c_client *client,
+-						 const struct i2c_device_id *id)
++static int st21nfc_probe(struct i2c_client *client)
+ {
+ 	int ret;
+ 	struct st21nfc_device *st21nfc_dev;
+@@ -1255,7 +1254,7 @@
+ 	return ret;
+ }
+ 
+-static int st21nfc_remove(struct i2c_client *client)
++static void st21nfc_remove(struct i2c_client *client)
+ {
+ 	struct st21nfc_device *st21nfc_dev = i2c_get_clientdata(client);
+ 
+@@ -1270,8 +1269,6 @@
+ 	sysfs_remove_group(&client->dev.kobj, &st21nfc_attr_grp);
+ 	mutex_destroy(&st21nfc_dev->read_mutex);
+ 	acpi_dev_remove_driver_gpios(ACPI_COMPANION(&client->dev));
+-
+-	return 0;
+ }
+ 
+ static int st21nfc_suspend(struct device *device)
+--- a/drivers/nfc/st54j/st54spi.c
++++ b/drivers/nfc/st54j/st54spi.c
+@@ -202,7 +202,7 @@
+ 	st54spi = filp->private_data;
+ 
+ 	if (debug_enabled)
+-		dev_info(DEV, "st54spi Read: %d bytes\n", count);
++		dev_info(DEV, "st54spi Read: %zu bytes\n", count);
+ 
+ 	mutex_lock(&st54spi->buf_lock);
+ 	status = st54spi_sync_read(st54spi, count);
+@@ -218,7 +218,7 @@
+ 	mutex_unlock(&st54spi->buf_lock);
+ 
+ 	if (debug_enabled)
+-		dev_info(DEV, "st54spi Read: status: %d\n", status);
++		dev_info(DEV, "st54spi Read: status: %zd\n", status);
+ 
+ 	return status;
+ }
+@@ -238,7 +238,7 @@
+ 	st54spi = filp->private_data;
+ 
+ 	if (debug_enabled)
+-		dev_info(DEV, "st54spi Write: %d bytes\n", count);
++		dev_info(DEV, "st54spi Write: %zu bytes\n", count);
+ 
+ 	mutex_lock(&st54spi->buf_lock);
+ 	missing = copy_from_user(st54spi->tx_buffer, buf, count);
+@@ -249,7 +249,7 @@
+ 	mutex_unlock(&st54spi->buf_lock);
+ 
+ 	if (debug_enabled)
+-		dev_info(DEV, "st54spi Write: status: %d\n", status);
++		dev_info(DEV, "st54spi Write: status: %zd\n", status);
+ 
+ 	return status;
+ }
+@@ -820,7 +820,7 @@
+ 
+ 	// Authorize only 1 process to open the device.
+ 	if (st54spi->users > 0) {
+-		dev_err(DEV, "%d: already open\n");
++		dev_err(DEV, "%d: already open\n", iminor(inode));
+ 		mutex_unlock(&device_list_lock);
+ 		return -EBUSY;
+ 	}
+@@ -905,7 +905,7 @@
+ 	.compat_ioctl = st54spi_compat_ioctl,
+ 	.open = st54spi_open,
+ 	.release = st54spi_release,
+-	.llseek = no_llseek,
++	.llseek = noop_llseek,
+ };
+ 
+ /*-------------------------------------------------------------------------*/
+@@ -1016,7 +1016,7 @@
+ 	if (pdata->power_or_nreset_gpio_mode == POWER_MODE_ST54H) {
+ 		pdata->pctrl = devm_pinctrl_get(dev);
+ 		if (IS_ERR(pdata->pctrl)) {
+-			dev_err(dev, "%s: Unable to allocate pinctrl: %d\n",
++			dev_err(dev, "%s: Unable to allocate pinctrl: %ld\n",
+ 				__FILE__, PTR_ERR(pdata->pctrl));
+ 			return -EINVAL;
+ 		}
+@@ -1025,7 +1025,7 @@
+ 			pdata->pctrl, "qupv3_se8_spi_active");
+ 		if (IS_ERR(pdata->pctrl_mode_spi)) {
+ 			dev_err(dev,
+-				"%s: Unable to find qupv3_se8_spi_active: %d\n",
++				"%s: Unable to find qupv3_se8_spi_active: %ld\n",
+ 				__FILE__, PTR_ERR(pdata->pctrl_mode_spi));
+ 			return -EINVAL;
+ 		}
+@@ -1034,7 +1034,7 @@
+ 			pdata->pctrl, "qupv3_se8_spi_sleep");
+ 		if (IS_ERR(pdata->pctrl_mode_idle)) {
+ 			dev_err(dev,
+-				"%s: Unable to find qupv3_se8_spi_sleep: %d\n",
++				"%s: Unable to find qupv3_se8_spi_sleep: %ld\n",
+ 				__FILE__, PTR_ERR(pdata->pctrl_mode_idle));
+ 			return -EINVAL;
+ 		}
+@@ -1244,7 +1244,7 @@
+ 	return status;
+ }
+ 
+-static int st54spi_remove(struct spi_device *spi)
++static void st54spi_remove(struct spi_device *spi)
+ {
+ 	struct st54spi_data *st54spi = spi_get_drvdata(spi);
+ 
+@@ -1270,8 +1270,6 @@
+ 		kfree(st54spi);
+ 
+ 	mutex_unlock(&device_list_lock);
+-
+-	return 0;
+ }
+ 
+ static struct spi_driver st54spi_spi_driver = {
+@@ -1308,7 +1306,7 @@
+ 		__register_chrdev(0, 0, N_SPI_MINORS, "spi", &st54spi_fops);
+ 	pr_info("Loading st54spi driver, major: %d\n", spidev_major);
+ 
+-	st54spi_class = class_create(THIS_MODULE, "st54spi");
++	st54spi_class = class_create("st54spi");
+ 	if (IS_ERR(st54spi_class)) {
+ 		unregister_chrdev(spidev_major, st54spi_spi_driver.driver.name);
+ 		return PTR_ERR(st54spi_class);

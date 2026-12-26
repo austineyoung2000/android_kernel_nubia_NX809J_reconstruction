@@ -1,0 +1,29 @@
+--- a/aw9620x/aw9620x_metadata.c
++++ b/aw9620x/aw9620x_metadata.c
+@@ -3,6 +3,5 @@
+ #include <linux/module.h>
+ 
+ /* The stock device-id bytes and __mod_i2c alias are preserved in assembly. */
+-MODULE_ALIAS("i2c:aw9620x_sar");
+ MODULE_DESCRIPTION("aw9620x SAR Driver");
+ MODULE_LICENSE("GPL v2");
+--- a/ftmmod/ftmmod.c
++++ b/ftmmod/ftmmod.c
+@@ -27,7 +27,7 @@
+ static void __iomem *ftm_sysdev_priv_data_2 __asm__("ftm_sysdev_priv_data.2");
+ 
+ /* The target kmparam binary confirms the caller passes the sysfs device in x0. */
+-extern int is_secboot_device(struct device *dev);
++extern int is_secboot_device(void);
+ 
+ static void ftm_remove(struct platform_device *pdev);
+ static ssize_t show_secboot_status(struct device *dev,
+@@ -94,7 +94,7 @@
+ 				   struct device_attribute *attr, char *buf)
+ {
+ 	(void)attr;
+-	return snprintf(buf, 0x1000, "%d\n", is_secboot_device(dev));
++	return snprintf(buf, 0x1000, "%d\n", is_secboot_device());
+ }
+ 
+ static ssize_t show_simlock_status(struct device *dev,

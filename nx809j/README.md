@@ -1,6 +1,8 @@
 # NX809J kernel reconstruction
 
 [Platform batch, source checks and 335-module inventory](qcom/bulk/README.md)
+[Follow-up: 131 of 133 candidates linked, 114 ABI matches](qcom/followup/README.md)
+
 [Remaining 133-module bulk compile and stock comparison](qcom/remaining/README.md)
 
 

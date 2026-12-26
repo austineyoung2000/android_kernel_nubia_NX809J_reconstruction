@@ -1,0 +1,34 @@
+module	baseline_state	baseline_abi_match	candidate_state	candidate_abi_match	stock_imports	candidate_imports	matching_import_crcs	stock_exports	candidate_exports	matching_export_crcs	metadata_match	code_hash_match	candidate_sha256	disposition
+aw86320	source-not-located	-	linked-followup-stock-abi-match	1	46	46	46	0	0	0	1	0	9c87da9011500df826fd84d8cbdebbd678a7652e29eafb21602f544fd107fee9	later OEM assembly+C, section inputs; no hardware validation
+aw9620x	source-not-located	-	linked-followup-stock-abi-match	1	63	63	63	0	0	0	1	0	831ddf5953321d3448ef2cd0fdb450abf0c168d1a09698ac243d141226dda3ae	later OEM assembly+C; removed duplicate generated alias
+awp1921	source-not-located	-	source-not-located	-	-	-	-	-	-	-	-	-	-	no usable source located; do not guess pump register protocol
+cdsprm	linked-candidate-stock-abi-differs	0	linked-followup-stock-abi-match	1	68	68	68	10	10	10	1	0	ab50e49a048619a0c3262ca6cee16ed880722b52f8551e576d073ad7b01fde1f	stock /proc/dcvs_clients entry and safe teardown
+fp_goodix	linked-reconstruction	0	linked-followup-stock-abi-match	1	74	74	74	0	0	0	1	0	b0ee3ab68012a7fe0ded68c4861297492e8fffdbd02313e6b4ea359ab3e32773	relinked with earlier stock-ABI ZLOG source provider
+ftmmod	source-not-located	-	linked-followup-stock-abi-match	1	16	16	16	0	0	0	1	1	0128babe6fc49919eea6fe6524c0145f81fec339fee1540788f9fd15d29679b9	later OEM C; actual kmparam and SCM providers
+haptic_86938	source-not-located	-	linked-followup-stock-abi-differs	0	86	94	85	0	0	0	1	0	e1ed95d9a4920f3c73b0689ee8e924597d0d3959a8e724b549430fb98d6c043a	mixed assembly/C; concurrency/firmware behavior incomplete
+kmparam	source-not-located	-	linked-followup-stock-abi-match	1	6	6	6	11	11	11	1	1	fce8499e14b24c1e3078e922b3ef4e5834b65e3da5e8af3cd16179c0371af896	older Nubia source, corrected exit annotation; executable hash matches
+leds_qcom_flash	relocatable	-	linked-followup-stock-abi-match	1	26	26	26	1	1	1	1	0	c7c3a06a7b2747b54ad8e0f0d80dd3122e6f915b1e5b01b44a25f852c898096e	strict link using alternate QTI candidate
+nubia_hw_version	linked-reconstruction	0	linked-followup-stock-abi-match	1	25	25	25	5	5	5	1	1	e2ed09c2e44b4d29e4dea6c89f651d321f02b784eebb395da14f5dad4a5a8fc4	exact prior source and charging hardware patch
+pci_msm_drv	linked-candidate-stock-abi-differs	0	linked-followup-stock-abi-differs	0	201	201	201	16	16	13	1	0	729aab7beff4d0545e371450f955e22d53e74f43cfac3f12adce9db5170ac108	removed unused volatile deadline read; 3 MSI CRCs differ
+pm8941_pwrkey	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	older Nubia vendor code found; stock long-press behavior differs and requires audited port
+pm_debug	source-not-located	-	linked-followup-stock-abi-differs	0	28	21	21	2	2	2	1	0	be3da89eb09aacdaa0890de7d381ab0dc83f6186d5a415c49f1b40081ac1c34d	older Nubia source; 8850-specific subsystem table still missing
+qcom_dload_mode	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	stock watchdog and kmparam dependencies absent; no reset-policy speculation
+qcom_wdt_core	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	stock ramdisk callback and trigger flag absent; do not guess bark/reset behavior
+qpace_drv	linked-candidate-stock-abi-differs	0	linked-followup-stock-abi-match	1	44	44	44	10	10	10	1	0	e06ba7daa346c8fa7ba8b7195b13a387c216c1246f258bd08a57927aa012f9e0	older published four-argument event-ring implementation
+qrtr	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	stock endpoint includes in_thread; missing debug hooks and CRC type graph unresolved
+qrtr_gunyah	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	blocked on actual QRTR provider CRC type difference
+qrtr_mhi	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	blocked on actual QRTR provider CRC type difference
+qrtr_smd	linked-candidate-stock-abi-differs	0	linked-candidate-stock-abi-differs	0	-	-	-	-	-	-	-	-	-	blocked on actual QRTR provider CRC type difference
+qti_battery_charger	hold-oem-charger	-	linked-followup-stock-abi-differs	0	85	83	79	3	3	3	0	0	f7d45c84a51a35f2774ecd35365af876bed13f56189c591080966616fc8ea620	patched QTI plus alternate incomplete supply; no runtime compatibility claim
+st54jese	source-not-located	-	linked-followup-stock-abi-differs	0	49	50	47	0	0	0	1	0	7ea6c0d54dedd0621459ac5a13cf42e4aab0d76f76e4822db5d3e5e3d20316d1	older Nubia ST54 source; pinctrl/GPIO differences remain
+st54jnfc	source-not-located	-	linked-followup-stock-abi-differs	0	58	56	48	0	0	0	0	0	7726bfa98f156a39d12f37a2844e902ce83e4b48c8e9618996786dbcb280746e	older Nubia ST21 source; ZLOG/wakeup/lifetime differences remain
+zlog_test	linked-reconstruction	0	linked-followup-stock-abi-match	1	18	18	18	0	0	0	1	1	3d9a6ffcfe6d6e1188789457fa2225fd37f3f217d17da5cf8c676bd02a885090	relinked with stock-ABI ZLOG and recovered misc exports
+zram	linked-common-stock-abi-differs	0	linked-followup-stock-abi-match	1	127	127	127	0	0	0	1	0	808311ca62f2fd5fe5c5e04f468440b72f7679c5d247f068dab16cc807bd341e	Qualcomm QPACE source with stock filp_open_block API
+zsmalloc	linked-common-stock-abi-differs	0	linked-followup-stock-abi-match	1	46	46	46	12	12	12	1	0	630a1750d5450a888768d0c0fff28b54695f3eab5796b489b89129a553355961	Qualcomm platform allocator, both missing exports restored
+zte_charger_policy	linked-reconstruction	0	linked-reconstruction	0	-	-	-	-	-	-	-	-	-	hash-pinned source unavailable; supplier dependencies and missing export differ
+zte_fingerprint	linked-reconstruction	0	linked-followup-stock-abi-match	1	74	74	74	0	0	0	1	0	c435b3f572e9391fa9d86aab4a04cfe4440a0cc6c3b793e69a14e2c77f11c354	relinked with earlier stock-ABI ZLOG source provider
+zte_led	linked-reconstruction	0	linked-followup-stock-abi-match	1	62	62	62	0	0	0	1	0	640cbfafa64c8d51b0cd193fd46e1565c2a1eed9c71c01cea4a72db989fd2d6f	relinked with earlier stock-ABI ZLOG source provider
+zte_misc	linked-reconstruction	0	linked-followup-stock-abi-differs	0	27	36	26	3	4	3	1	0	03b8df829733b0271f9ba5e266c55ebc1897bdeb2c315a573f1e3dea268cbbbd	exact prior input and lifetime patch; extra safety imports/export
+zte_power_supply	linked-reconstruction	0	linked-reconstruction	0	-	-	-	-	-	-	-	-	-	hash-pinned source unavailable; 21 exports differ, do not force prior patches
+zte_ramdisk_reboot	linked-reconstruction	0	linked-reconstruction	0	-	-	-	-	-	-	-	-	-	three type trials did not match CRC; no CRC override
+zte_tpd	held-compiler-flags	-	held-strict-diagnostics	-	-	-	-	-	-	-	-	-	-	706 strict diagnostic lines; held pending typed source recovery
