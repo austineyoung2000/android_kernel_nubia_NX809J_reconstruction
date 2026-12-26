@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/include -I$(PERF_STAGE)/include -I$(src)/drivers/soc/qcom
+ccflags-y += -DCONFIG_QTI_SCMI_VENDOR_PROTOCOL_MODULE=1 -DCONFIG_QTI_QCOM_SCMI_CLIENT_MODULE=1
+ccflags-y += -DCONFIG_SCHED_WALT_MODULE=1 -DCONFIG_SCHED_WALT_NR_CPUS=8 -DCONFIG_IPC_LOGGING_MODULE=1
+obj-m += thermal_pause.o qti_dynamic_hw_trip.o qcom_cpucp.o cpucp_fast.o cpucp_log.o pmic-pon-log.o
+thermal_pause-y := drivers/thermal/qcom/thermal_pause.o
+qti_dynamic_hw_trip-y := drivers/thermal/qcom/qti_dynamic_hw_trip.o
+qcom_cpucp-y := drivers/soc/qcom/qcom_cpucp.o
+cpucp_fast-y := drivers/soc/qcom/cpucp_fast.o
+cpucp_log-y := drivers/soc/qcom/cpucp_log.o
+pmic-pon-log-y := drivers/soc/qcom/pmic-pon-log.o

@@ -29,3 +29,5 @@ python3 nx809j/check-thermal-control.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module
 ```
 
 GCC host checks with undefined behavior sanitization also exercise hotplug request validation and duplicate suppression, frequency limit counts and residency, suspend wake flags, and trip and hysteresis formatting with fitting buffers. Kernel services are mocked. No module was loaded, no device was flashed and no hardware settings were written.
+
+Continue with [thermal pause, CPUCP and PMIC reporting](CPUCP.md).

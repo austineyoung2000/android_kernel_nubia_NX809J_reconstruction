@@ -1,0 +1,25 @@
+thermal_pause.ko matching imports 34 exports 3 selected metadata matches
+Matching named objects 6 data relocations 13
+Matching executable sections 3 of 3
+Resolved .text differences []
+qti_dynamic_hw_trip.ko matching imports 16 exports 0 selected metadata matches
+Matching named objects 4 data relocations 7
+Matching executable sections 3 of 3
+Resolved .text differences []
+qcom_cpucp.ko matching imports 22 exports 0 selected metadata matches
+Matching named objects 5 data relocations 9
+Matching executable sections 2 of 3
+Resolved .text differences ['qcom_cpucp_probe']
+cpucp_fast.ko matching imports 15 exports 0 selected metadata matches
+Matching named objects 2 data relocations 4
+Matching executable sections 3 of 3
+Resolved .text differences []
+cpucp_log.ko cpucp_log_work print_to_trace direct calls stock/trial 2 1
+cpucp_log.ko matching imports 60 exports 0 selected metadata matches
+Matching named objects 23 data relocations 50
+Matching executable sections 1 of 2
+Resolved .text differences ['cpucp_log_probe', 'cpucp_log_work']
+pmic-pon-log.ko matching imports 16 exports 0 selected metadata matches
+Matching named objects 11 data relocations 82
+Matching executable sections 3 of 3
+Resolved .text differences []
