@@ -1,0 +1,18 @@
+module	classification	state	stock_imports	built_imports	import_crc_match	stock_exports	built_exports	export_crc_match	metadata_match	code_hash_match	abi_match	upstream_status
+fp_goodix	remaining	linked-reconstruction	74	74	0	0	0	1	1	0	0	Estado: **STATIC_VERIFIED_OFFLINE - ainda nao equivalente a 100%**.
+gpio_keys_nubia	remaining	linked-reconstruction	64	64	1	0	0	1	1	0	1	Estado: **STAGE4_STATIC_PARTIAL - 23/24 funcoes exatas; modulo completo INCOMPLETO**.
+nubia_hw_version	remaining	linked-reconstruction	25	25	1	5	5	0	1	0	0	Estado: **STAGE3_STATIC_PARTIAL - build/KMI e cobertura host completos; modulo
+zlog_common	earlier-provider	linked-reconstruction	32	32	0	5	5	0	1	0	0	see source STATUS.md
+zlog_exception	earlier-provider	linked-reconstruction	28	28	1	1	1	0	1	1	0	see source STATUS.md
+zlog_test	remaining	linked-reconstruction	18	18	0	0	0	1	1	1	0	see source STATUS.md
+zte_charger_policy	remaining	linked-reconstruction	40	40	0	1	0	0	1	0	0	Estado: `static_verified` (gates 0-7 PASS; gates 8-10 incompletos).
+zte_fingerprint	remaining	linked-reconstruction	74	74	0	0	0	1	1	0	0	see source STATUS.md
+zte_imem_info	remaining	linked-reconstruction	12	12	1	1	1	1	1	0	1	see source STATUS.md
+zte_led	remaining	linked-reconstruction	62	62	0	0	0	1	1	0	0	see source STATUS.md
+zte_misc	remaining	linked-reconstruction	27	27	1	3	3	0	1	0	0	see source STATUS.md
+zte_power_supply	remaining	linked-reconstruction	66	66	1	28	27	0	1	0	0	see source STATUS.md
+zte_ramdisk_reboot	remaining	linked-reconstruction	30	30	1	1	1	0	1	0	0	Estado: **INCOMPLETO - nao autorizado a declarar 100%**.
+zte_reboot_ext	remaining	linked-reconstruction	32	32	1	0	0	1	1	0	1	see source STATUS.md
+zte_sensor_sensitivity	remaining	linked-reconstruction	19	19	1	0	0	1	1	0	1	see source STATUS.md
+zte_stats_info	remaining	linked-reconstruction	45	45	1	0	0	1	1	0	1	Estado: **INCOMPLETO - nao autorizado a declarar 100%**.
+zte_tpd	remaining	held-compiler-flags	-	-	-	-	-	-	-	-	-	see source STATUS.md

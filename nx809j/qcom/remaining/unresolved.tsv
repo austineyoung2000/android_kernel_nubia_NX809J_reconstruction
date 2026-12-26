@@ -1,0 +1,2 @@
+consumer	symbol	stock_providers
+leds_qcom_flash	qti_battery_charger_get_prop	qti_battery_charger

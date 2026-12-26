@@ -1,6 +1,8 @@
 # NX809J kernel reconstruction
 
 [Platform batch, source checks and 335-module inventory](qcom/bulk/README.md)
+[Remaining 133-module bulk compile and stock comparison](qcom/remaining/README.md)
+
 
 [ZTE display and GPU builds, WALT and firmware results](GRAPHICS.md)
 

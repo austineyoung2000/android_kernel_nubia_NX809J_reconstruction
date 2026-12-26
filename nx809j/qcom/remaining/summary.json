@@ -1,0 +1,18 @@
+{
+  "stock_modules_verified": 335,
+  "stock_provider_edges": 454,
+  "stock_shared_versions": 1638,
+  "stock_edge_issues": 0,
+  "outside_providers": [
+    "libarc4",
+    "rfkill"
+  ],
+  "remaining": {
+    "platform-candidate": 103,
+    "source-not-located": 24,
+    "hold-oem-charger": 1,
+    "secure-source-mapped": 3,
+    "common-configured": 2
+  },
+  "platform_rev": "4012e6925ca71bc6de5897c94d2dd68eb31c5553"
+}

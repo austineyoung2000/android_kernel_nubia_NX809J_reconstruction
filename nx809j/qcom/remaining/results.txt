@@ -1,0 +1,4 @@
+Module states: {'linked-candidate-stock-abi-match': 95, 'source-not-located': 24, 'linked-candidate-stock-abi-differs': 10, 'relocatable': 1, 'hold-oem-charger': 1, 'linked-common-stock-abi-differs': 2}
+Missing strong symbol references: 1 unique: 1
+Most frequent stock providers: [('qti_battery_charger', 1)]
+Symbol-name planning report only; no external CRC/linkage or runtime claims.
