@@ -19,7 +19,7 @@ cp "$clients/drivers/power/supply/qti_battery_charger.c" "$dest/"
 cd "$dest"
 echo '85e1e371fd360ede14fbb4d82e17943d69143778495bd5e1e0bab145be5b0125  qti_battery_charger.c' | sha256sum -c -
 git apply --no-index "$here/qti.patch"
-cp "$here"/{supply,properties,callbacks,qti,charger-class,fast-capacity,thermal-banks}.h .
+cp "$here"/{supply,properties,callbacks,qti,charger-class,capacity-display,fast-capacity,thermal-banks}.h .
 echo 'obj-m += qti_battery_charger.o' >Kbuild
 grep '^ccflags-y' "$here/../transport/clients.Kbuild" >>Kbuild
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \

@@ -105,7 +105,7 @@ Supply property dispatch and change notifications now use SRCU. Unregister marks
 
 The vendor_boot image contains 13 base trees with a qcom,battery-charger node. The qcom,fast-capacity-enable property was absent from the supplied image. Board overlays and the live merged tree were unavailable. Probe checks the actual flag. The trial uses the one-entry stock match table and screen_is_on or the screen_on callback in place of the generic panel subscription and PMW6100 class.
 
-The notification path at 0x255c gates property work on that flag. The trial reads OEM type, capacity, status and current. For online type 7 transitions, it seeds hundredths from the low four bits of one random byte when the displayed integer changes. It queues reporting after one second. The worker uses boot time, handles a 16-second reporting window, clamps current-based delays to 120–500 ms and sends capacity=%d change events. The fractional value is display-only. The trial does not reproduce the longer fake-SOC catch-up paths on discharge or pause. It stops on invalid readings, disabled charging and lost transport. A notification gate and synchronous cancellation drain both workers before teardown.
+The notification path at 0x255c gates property work on that flag. The trial reads OEM type, capacity, status and current. For online type 7 transitions, it seeds hundredths from the low four bits of one random byte when the displayed integer changes. It queues reporting after one second. The worker uses boot time, handles a 16-second reporting window, clamps current-based delays to 120–500 ms and sends capacity=%d change events. The fractional value is display-only. The 16-second cutoff applies when no whole-number override is active. The temporary display state is described below. A notification gate and synchronous cancellation drain both workers before teardown.
 
 The checker walks the actual class array and compares all 58 names, modes, callback types and their order. It also checks 40 stock ARM64 immediate and opcode-load patterns for the 31 numeric battery and wireless fields. This is a static consistency test. Resistance ID and ADSP debug use separate 16-byte messages (opcodes 0 and 256). The trial validates response sizes and propagates transport errors. Stock extended debug logging is omitted. Writing firmware controls, including wireless voltage, OTG and gauge reset, has not been tested on hardware. Do not run these experiments on a device.
 
@@ -120,3 +120,18 @@ python3 nx809j/check-qti.py "$BOOT_MODULES" "$QTI"
 ```
 
 The UBSan host test extracts the staged callbacks and works with mocked GLINK, timers and locks. It checks property IDs, cache behavior on failures, scheduling, stop handling, polling mask bounds, fractional reporting, bank indexing and lower limits. It cannot measure charge current or validate the board configuration.
+
+### Whole-percentage transitions
+
+The stock report worker at 0x1518 compares the rounded gauge percentage with two separate values. One holds hundredths for events and the other is the temporary whole percentage exposed as fake_soc. The read at 0x3174 selects that second value only with the device-tree gate enabled and a value from 0 through 100. The trial keeps the original attribute mode. The gauge, thermal decisions and shutdown check still use the raw firmware measurement.
+
+| State | Reconstructed behavior |
+| --- | --- |
+| Type 7 starts, 0x1e1c | Seed from a positive valid displayed value or rounded gauge. Reset the discharge hold on entry. |
+| Charging, 0x1690 | Clear the override when the integer part catches up. Hold at the fractional boundary or advance to the gauge on a larger jump. |
+| Full, 0x1880 | Advance one hundredth while behind. Publish whole changes, retry after 200 ms when behind or 1500 ms when ahead, and release at equality. |
+| Paused, 0x1670 | Hold a differing override for 60 seconds between checks. Release at equality. |
+| Discharging, 0x1910 | Hold for the first minute. Then decrease by one point per minute while above the gauge. |
+| Other charger, 0x19a4 | Raise a lower displayed value by one point. Wait 30 seconds if more than two points remain, otherwise 60 seconds. |
+
+The trial tracks retry counts per device and treats a disabled charging flag as a pause. Disconnect allows a fresh type 7 session. A failed status read, invalid sample or lost transport in the report worker releases the temporary display value. The test suite exercises all 10,201 gauge/display pairs with host mocks, including the device-tree gate, and specific full, retry, timeout, unplug and reconnect sequences. These are tests of reconstructed rules, not recordings of a running phone.

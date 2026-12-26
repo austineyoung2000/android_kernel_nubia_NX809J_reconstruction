@@ -26,7 +26,7 @@
  	WLS_PROP_MAX,
  };
  
-@@ -235,7 +240,35 @@
+@@ -235,7 +240,37 @@
  	u32			opcode_set;
  };
  
@@ -48,6 +48,8 @@
 +	struct work_struct update_prop_work;
 +	struct delayed_work report_fast_capacity_work;
 +	bool fast_ready;
++	bool discharge_held;
++	unsigned int status_retries;
 +	int last_oem_type;
 +	int fast_capacity;
 +	s64 fast_started;
@@ -62,7 +64,7 @@
  	struct device			*dev;
  	struct class			battery_class;
  	struct pmic_glink_client	*client;
-@@ -282,6 +315,7 @@
+@@ -282,6 +317,7 @@
  };
  
  static const int battery_prop_map[BATT_PROP_MAX] = {
@@ -70,7 +72,7 @@
  	[BATT_STATUS]		= POWER_SUPPLY_PROP_STATUS,
  	[BATT_HEALTH]		= POWER_SUPPLY_PROP_HEALTH,
  	[BATT_PRESENT]		= POWER_SUPPLY_PROP_PRESENT,
-@@ -310,6 +344,7 @@
+@@ -310,6 +346,7 @@
  };
  
  static const int usb_prop_map[USB_PROP_MAX] = {
@@ -78,7 +80,7 @@
  	[USB_ONLINE]		= POWER_SUPPLY_PROP_ONLINE,
  	[USB_VOLT_NOW]		= POWER_SUPPLY_PROP_VOLTAGE_NOW,
  	[USB_VOLT_MAX]		= POWER_SUPPLY_PROP_VOLTAGE_MAX,
-@@ -321,6 +356,7 @@
+@@ -321,6 +358,7 @@
  };
  
  static const int wls_prop_map[WLS_PROP_MAX] = {
@@ -86,7 +88,7 @@
  	[WLS_ONLINE]		= POWER_SUPPLY_PROP_ONLINE,
  	[WLS_VOLT_NOW]		= POWER_SUPPLY_PROP_VOLTAGE_NOW,
  	[WLS_VOLT_MAX]		= POWER_SUPPLY_PROP_VOLTAGE_MAX,
-@@ -497,25 +533,6 @@
+@@ -497,25 +535,6 @@
  	return -ENOENT;
  }
  
@@ -112,7 +114,7 @@
  static void battery_chg_notify_enable(struct battery_chg_dev *bcdev)
  {
  	struct battery_charger_set_notify_msg req_msg = { { 0 } };
-@@ -639,6 +656,16 @@
+@@ -639,6 +658,16 @@
  	bool ack_set = false;
  
  	switch (resp_msg->hdr.opcode) {
@@ -129,7 +131,7 @@
  	case BC_BATTERY_STATUS_GET:
  		pst = &bcdev->psy_list[PSY_TYPE_BATTERY];
  
-@@ -909,6 +936,10 @@
+@@ -909,6 +938,10 @@
  		 */
  		power_supply_changed(pst->psy);
  		pm_wakeup_dev_event(bcdev->dev, 50, true);
@@ -140,7 +142,7 @@
  	}
  }
  
-@@ -1288,6 +1319,10 @@
+@@ -1288,6 +1321,10 @@
  	return rc;
  }
  
@@ -151,11 +153,10 @@
  static int battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
  					int val)
  {
-@@ -1310,6 +1345,20 @@
- 	else
+@@ -1311,6 +1348,20 @@
  		fcc_ua = bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_CHG_CTRL_LIM_MAX]
  				- (bcdev->thermal_fcc_step * val);
-+
+ 
 +	if (bcdev->bank_count && val) {
 +		struct psy_state *wls = &bcdev->psy_list[PSY_TYPE_WLS];
 +		bool wireless = false;
@@ -169,10 +170,32 @@
 +		fcc_ua = nx_bank_limit(bcdev->bank_count, val, bcdev->screen_on,
 +				       wireless, fcc_ua);
 +	}
- 
++
  	prev_fcc_ua = bcdev->thermal_fcc_ua;
  	bcdev->thermal_fcc_ua = fcc_ua;
-@@ -1442,6 +1491,10 @@
+ 
+@@ -1322,6 +1373,8 @@
+ 
+ 	return rc;
+ }
++
++#include "capacity-display.h"
+ 
+ static int battery_psy_get_prop(struct power_supply *psy,
+ 		enum power_supply_property prop,
+@@ -1353,10 +1406,7 @@
+ 		pval->strval = pst->model;
+ 		break;
+ 	case POWER_SUPPLY_PROP_CAPACITY:
+-		pval->intval = DIV_ROUND_CLOSEST(pst->prop[prop_id], 100);
+-		if (IS_ENABLED(CONFIG_QTI_PMIC_GLINK_CLIENT_DEBUG) &&
+-		   (bcdev->fake_soc >= 0 && bcdev->fake_soc <= 100))
+-			pval->intval = bcdev->fake_soc;
++		pval->intval = nx_display_capacity(bcdev, pst->prop[prop_id]);
+ 		break;
+ 	case POWER_SUPPLY_PROP_TEMP:
+ 		pval->intval = DIV_ROUND_CLOSEST((int)pst->prop[prop_id], 10);
+@@ -1442,6 +1492,10 @@
  	.property_is_writeable	= battery_psy_prop_is_writeable,
  };
  
@@ -183,7 +206,7 @@
  static int battery_chg_init_psy(struct battery_chg_dev *bcdev)
  {
  	struct power_supply_config psy_cfg = {};
-@@ -1477,7 +1530,7 @@
+@@ -1477,7 +1531,7 @@
  		return rc;
  	}
  
@@ -192,7 +215,31 @@
  }
  
  static void battery_chg_subsys_up_work(struct work_struct *work)
-@@ -2200,28 +2253,7 @@
+@@ -1987,10 +2041,12 @@
+ 	if (kstrtoint(buf, 0, &val))
+ 		return -EINVAL;
+ 
+-	bcdev->fake_soc = val;
++	mutex_lock(&bcdev->fast_lock);
++	WRITE_ONCE(bcdev->fake_soc, val);
++	mutex_unlock(&bcdev->fast_lock);
+ 	pr_debug("Set fake soc to %d\n", val);
+ 
+-	if (IS_ENABLED(CONFIG_QTI_PMIC_GLINK_CLIENT_DEBUG) && pst->psy)
++	if (READ_ONCE(bcdev->fast_ready) && pst->psy)
+ 		power_supply_changed(pst->psy);
+ 
+ 	return count;
+@@ -2003,7 +2059,7 @@
+ 	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
+ 						battery_class);
+ 
+-	return scnprintf(buf, PAGE_SIZE, "%d\n", bcdev->fake_soc);
++	return scnprintf(buf, PAGE_SIZE, "%d\n", READ_ONCE(bcdev->fake_soc));
+ }
+ static CLASS_ATTR_RW(fake_soc);
+ 
+@@ -2200,28 +2256,7 @@
  }
  static CLASS_ATTR_RO(battery_parallel_cell_count);
  
@@ -222,7 +269,7 @@
  
  static struct attribute *battery_class_attrs[] = {
  	&class_attr_soh.attr,
-@@ -2243,34 +2275,48 @@
+@@ -2243,34 +2278,48 @@
  	&class_attr_usb_typec_compliant.attr,
  	&class_attr_charge_control_en.attr,
  	&class_attr_battery_parallel_cell_count.attr,
@@ -296,7 +343,7 @@
  
  #ifdef CONFIG_DEBUG_FS
  static void battery_chg_add_debugfs(struct battery_chg_dev *bcdev)
-@@ -2379,6 +2425,12 @@
+@@ -2379,6 +2428,12 @@
  			pr_err("Error in reading qcom,thermal-mitigation, rc=%d\n", rc);
  			return rc;
  		}
@@ -309,7 +356,7 @@
  	}
  
  	bcdev->num_thermal_levels = len;
-@@ -2412,79 +2464,6 @@
+@@ -2412,79 +2467,6 @@
  	return NOTIFY_DONE;
  }
  
@@ -389,7 +436,7 @@
  static int
  battery_chg_get_max_charge_cntl_limit(struct thermal_cooling_device *tcd,
  					unsigned long *state)
-@@ -2513,6 +2492,11 @@
+@@ -2513,6 +2495,11 @@
  {
  	struct battery_chg_dev *bcdev = tcd->devdata;
  
@@ -401,7 +448,7 @@
  	return battery_psy_set_charge_current(bcdev, (int)state);
  }
  
-@@ -2534,6 +2518,18 @@
+@@ -2534,6 +2521,18 @@
  	bcdev = devm_kzalloc(&pdev->dev, sizeof(*bcdev), GFP_KERNEL);
  	if (!bcdev)
  		return -ENOMEM;
@@ -420,7 +467,7 @@
  
  	bcdev->psy_list[PSY_TYPE_BATTERY].map = battery_prop_map;
  	bcdev->psy_list[PSY_TYPE_BATTERY].prop_count = BATT_PROP_MAX;
-@@ -2571,10 +2567,6 @@
+@@ -2571,10 +2570,6 @@
  	INIT_WORK(&bcdev->battery_check_work, battery_chg_check_status_work);
  	bcdev->dev = dev;
  
@@ -431,7 +478,7 @@
  	client_data.id = MSG_OWNER_BC;
  	client_data.name = "battery_charger";
  	client_data.msg_cb = battery_chg_callback;
-@@ -2619,10 +2611,7 @@
+@@ -2619,10 +2614,7 @@
  
  	bcdev->battery_class.name = "qcom-battery";
  
@@ -443,7 +490,7 @@
  
  	rc = class_register(&bcdev->battery_class);
  	if (rc < 0) {
-@@ -2641,6 +2630,18 @@
+@@ -2641,6 +2633,18 @@
  		goto error;
  	}
  
@@ -462,7 +509,7 @@
  	bcdev->wls_fw_update_time_ms = WLS_FW_UPDATE_TIME_MS;
  	battery_chg_add_debugfs(bcdev);
  	bcdev->notify_en = false;
-@@ -2654,6 +2655,8 @@
+@@ -2654,6 +2658,8 @@
  
  	return 0;
  error:
@@ -471,7 +518,7 @@
  	down_write(&bcdev->state_sem);
  	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
  	bcdev->initialized = false;
-@@ -2675,6 +2678,8 @@
+@@ -2675,6 +2681,8 @@
  {
  	struct battery_chg_dev *bcdev = platform_get_drvdata(pdev);
  
@@ -480,7 +527,7 @@
  	down_write(&bcdev->state_sem);
  	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
  	bcdev->initialized = false;
-@@ -2695,7 +2700,6 @@
+@@ -2695,7 +2703,6 @@
  
  static const struct of_device_id battery_chg_match_table[] = {
  	{ .compatible = "qcom,battery-charger" },

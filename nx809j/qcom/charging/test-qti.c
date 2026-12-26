@@ -21,7 +21,9 @@ struct psy_state { u32 prop_count; u32 prop[BATT_PROP_MAX]; int psy; };
 struct battery_chg_dev {
 	int state, last_oem_type, fast_capacity, fast_lock;
 	int64_t fast_started;
-	bool fast_ready;
+	bool fast_ready, discharge_held;
+	int fake_soc;
+	unsigned int status_retries;
 	struct work_struct update_prop_work;
 	struct delayed_work report_fast_capacity_work;
 	int zte_lock, screen_lock, curr_thermal_level;
@@ -92,6 +94,8 @@ static char event[64];
 #define atomic_read(p) (*(p))
 #define PMIC_GLINK_STATE_UP 1
 #define POWER_SUPPLY_STATUS_CHARGING 1
+#define POWER_SUPPLY_STATUS_DISCHARGING 2
+#define POWER_SUPPLY_STATUS_NOT_CHARGING 3
 #define POWER_SUPPLY_STATUS_FULL 4
 #define DIV_ROUND_CLOSEST(a,b) (((a) + (b)/2)/(b))
 #define down_write(p) ((void)0)
@@ -105,11 +109,96 @@ static void capture_event(int kind, char **env)
 	strcpy(event, env[0]);
 	events++;
 }
+#include "capacity-display.h"
 #include "fast-capacity.h"
+static void test_smoothing(void)
+{
+	struct battery_chg_dev b = { .fast_ready = true, .state = 1, .fast_capacity = 5134,
+				     .battery_charging_enabled = true };
+	struct delayed_work *report = &b.report_fast_capacity_work;
+	u32 *bat = b.psy_list[0].prop, *usb = b.psy_list[1].prop;
+	int gauge, shown, delay;
+
+	for (gauge = 0; gauge <= 100; gauge++) {
+		for (shown = 0; shown <= 100; shown++) {
+			b.fake_soc = shown;
+			assert(nx_display_capacity(&b, gauge * 100) == shown);
+			b.fast_ready = false;
+			assert(nx_display_capacity(&b, gauge * 100) == gauge);
+			b.fast_ready = true;
+			delay = nx_capacity_step(&b, gauge, POWER_SUPPLY_STATUS_NOT_CHARGING);
+			assert(delay == (shown == gauge ? 0 : 60000));
+			assert(b.fake_soc == (shown == gauge ? -EINVAL : shown));
+
+			b.fake_soc = shown;
+			b.discharge_held = false;
+			delay = nx_capacity_step(&b, gauge, POWER_SUPPLY_STATUS_DISCHARGING);
+			assert(delay == (shown == gauge ? 0 : 60000));
+			if (shown > gauge) {
+				assert(b.discharge_held && b.fake_soc == shown);
+				delay = nx_capacity_step(&b, gauge, POWER_SUPPLY_STATUS_DISCHARGING);
+				assert(delay == (shown == gauge + 1 ? 0 : 60000));
+				assert(b.fake_soc == (delay ? shown - 1 : -EINVAL));
+			}
+			b.fake_soc = shown;
+			delay = nx_capacity_step(&b, gauge, POWER_SUPPLY_STATUS_CHARGING);
+			if (shown >= gauge) {
+				assert(delay == 60000 && b.fake_soc == shown);
+			} else if (shown + 1 == gauge) {
+				assert(!delay && b.fake_soc == -EINVAL);
+			} else {
+				assert(delay == (gauge - shown > 3 ? 30000 : 60000));
+				assert(b.fake_soc == shown + 1);
+			}
+		}
+	}
+	b.fake_soc = 101;
+	assert(nx_display_capacity(&b, 5049) == 50);
+	b.fake_soc = -EINVAL;
+	assert(nx_display_capacity(&b, 5050) == 51);
+	bat[BATT_CAPACITY] = 5300;
+	bat[BATT_STATUS] = POWER_SUPPLY_STATUS_FULL;
+	usb[USB_ONLINE] = 1;
+	usb[NX_USB_OEM_TYPE] = 7;
+	b.fast_capacity = 5199;
+	test_seconds = 20;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == 52 && b.fast_capacity == 5200 && report->delay == 50);
+	assert(nx_display_capacity(&b, 5300) == 52);
+	b.fast_capacity = 5299;
+	report->delay = 0;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == -EINVAL && b.fast_capacity == 5300 && !report->delay);
+	b.fake_soc = 58;
+	b.discharge_held = true;
+	battery_chg_update_prop_work(&b.update_prop_work);
+	assert(b.fast_capacity == 5813 && !b.discharge_held && b.status_retries == 0);
+	bat[BATT_STATUS] = POWER_SUPPLY_STATUS_DISCHARGING;
+	test_seconds = 100;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == 58 && report->delay == 15000);
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == 57 && report->delay == 15000);
+	assert(bat[BATT_CAPACITY] == 5300);
+	bat[BATT_STATUS] = 0;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == -EINVAL);
+	b.fake_soc = 62;
+	rc = -ETIMEDOUT;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(b.fake_soc == -EINVAL && b.last_oem_type == -EINVAL);
+	rc = 0;
+	b.fake_soc = 64;
+	b.state = 0;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(nx_display_capacity(&b, 5300) == 53);
+	puts("10,201 display/gauge pairs, transition timing, full, restart and gauge isolation passed");
+}
+
 static void test_fast(void)
 {
 	struct battery_chg_dev b = { .state = 1, .battery_charging_enabled = true,
-				     .fast_capacity = -EINVAL };
+				     .fast_capacity = -EINVAL, .fake_soc = -EINVAL };
 	u32 *usb = b.psy_list[1].prop, *bat = b.psy_list[0].prop;
 	struct delayed_work *report = &b.report_fast_capacity_work;
 
@@ -155,7 +244,11 @@ static void test_fast(void)
 	usb[USB_ONLINE] = 0;
 	battery_chg_report_fast_capacity_work(&report->work);
 	assert(events == 3 && !report->delay);
+	battery_chg_update_prop_work(&b.update_prop_work);
 	usb[USB_ONLINE] = 1;
+	battery_chg_update_prop_work(&b.update_prop_work);
+	assert(b.fast_capacity == 5413 && report->delay == 250);
+	report->delay = 0;
 	test_seconds = 16;
 	battery_chg_report_fast_capacity_work(&report->work);
 	assert(events == 4 && !report->delay);
@@ -233,5 +326,6 @@ int main(void)
 	assert(nx_bank_limit(40, 40, true, true, UINT_MAX) == array_100w[39]);
 	assert(nx_bank_limit(19, 1, true, true, 123) == 123);
 	test_fast();
+	test_smoothing();
 	puts("QTI properties, error paths, screen and SOC work, shutdown and 60 thermal entries passed");
 }
