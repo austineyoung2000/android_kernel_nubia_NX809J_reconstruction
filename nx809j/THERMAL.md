@@ -101,3 +101,19 @@ The test compares the source descriptors pmih010x_data and pmh0101_data with the
 For simulated digital revisions 4 and 5, the tests cover every 8-bit and 15-bit reading respectively, with successful and failed register reads. The no-reading codes 127 and 32767 reuse the cached value on their respective paths. In the revision 5 path, the product of the raw code and 194637 wraps at 32 bits before division by 1000000. Code 22066 returns 4294 mV and 22067 returns 0 mV. Widening the multiplication in a scratch copy first diverged at 22067, returning 4295 mV.
 
 The production conversion is unchanged. Establish the active PMIC revision and correlate raw readings with reported voltage before drawing conclusions about the device. The simulator cannot establish whether this code is reachable on NX809J hardware. No physical CPU, voltage threshold or IRQ state was changed.
+
+### Battery current, thermal zones, QMI resets and frequency reports
+
+The [state report](thermal-state.txt) adds 158,695 cases across ten module entry points, including three compiled copies of the shared mode helper. The four comparison reports cover 69 module entry points and 284,367 cases. Run with the same dependencies and staged sources as above.
+
+```bash
+bash nx809j/qcom/thermal/compare-state.sh "$BOOT_MODULES" "$THERMAL" "$THERMAL_CONTROL" "$QMI_THERMAL"
+```
+
+- Current reads cover every 8-bit input on simulated revisions 3 and 4 in six scaling configurations and every 16-bit input on revision 5 in the standard path. Read errors and successful reads are separate cases. Zero reuses the last reading. Changing that condition in a scratch copy failed the comparison. Revision 5 passes the sign-extended value through unsigned multiplication. For example, 0xffff returns 4294 mA in both implementations. Whether the device supplies such values is unknown.
+- With IRQ 7 and the cached threshold set to 2000, an unchanged request leaves the state alone. A failed write for a changed finite threshold leaves the old threshold cached and the interrupt disabled. A successful write enables it. These are simulated register and interrupt operations with range factor 10.
+- Mode changes clear initialization and reset the zone temperature and trip bounds. Disabling a zone also clears cooling targets and requests an update. The QMI trend helper reports stable strictly inside the hysteresis band when the matching instances all have equal lower and upper bounds.
+- After network reset, connected cooling devices replay their stored levels. Connected sensors request a current report followed by thresholds even when the first request fails. Requests are intercepted at the helper boundary. The tests compare order and arguments for up to five list entries.
+- The two LMH frequency reports match byte for byte for one to four entries. The tests simulate the clock and time conversion, using 10 ms ticks. They do not validate real CPU residency or firmware delivery.
+
+The tests execute host-compiled C and emulated stock instructions. They do not establish the active PMIC revision or a physical battery fault.

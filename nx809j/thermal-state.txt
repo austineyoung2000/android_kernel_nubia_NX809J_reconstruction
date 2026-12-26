@@ -1,0 +1,11 @@
+bcl_pmic5 bcl_read_ibat 137216
+bcl_pmic5 bcl_set_ibat 10368
+bcl_soc qti_tz_change_mode 48
+bcl_pmic5 qti_tz_change_mode 48
+qti_qmi_sensor_v2 qti_tz_change_mode 48
+qti_qmi_sensor_v2 qti_tz_get_trend 9216
+qti_qmi_cdev thermal_qmi_net_reset 1512
+qti_qmi_sensor_v2 thermal_qmi_net_reset 189
+lmh_stats dcvsh_freq_limit_show 10
+lmh_stats dcvsh_freq_limit_residency_show 40
+Matching stock and extracted-source cases 158695
