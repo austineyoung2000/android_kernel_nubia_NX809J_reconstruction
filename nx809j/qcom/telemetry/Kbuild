@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-only
+NOSTDINC_FLAGS += -I$(src)/include
+ccflags-y += -I$(src)/drivers/powercap/qcom -DCONFIG_IPC_LOGGING_MODULE=1
+ccflags-y += -DCONFIG_QCOM_POWER_TELEMETRY_FRAMEWORK_MODULE=1 -DCONFIG_QCOM_SMEM_MODULE=1
+ccflags-y += -DCONFIG_HWMON_MODULE=1 -DCONFIG_QCOM_PANEL_EVENT_NOTIFIER_MODULE=1
+ccflags-y += -DCONFIG_QCOM_VADJ_MODULE=1 -DCONFIG_QCOM_AOSS_QMP_MODULE=1
+obj-m += hwmon.o
+hwmon-y := drivers/hwmon/hwmon.o
+obj-m += qti_btl.o
+qti_btl-y := drivers/hwmon/qti_btl.o
+obj-m += qti_amoled_ecm.o
+qti_amoled_ecm-y := drivers/hwmon/qti_amoled_ecm.o
+obj-m += qcom_voltage_adj.o
+qcom_voltage_adj-y := drivers/soc/qcom/qcom_voltage_adj.o
+obj-m += qcom_fdcvs.o
+qcom_fdcvs-y := drivers/soc/qcom/qcom_fdcvs.o
+obj-m += qti_power_telemetry.o
+qti_power_telemetry-y := drivers/powercap/qcom/qti_power_telemetry.o
+obj-m += qti_ptd_share.o
+qti_ptd_share-y := drivers/powercap/qcom/qti_ptd_share.o

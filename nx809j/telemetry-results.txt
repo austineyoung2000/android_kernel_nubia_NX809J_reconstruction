@@ -1,0 +1,14 @@
+hwmon.ko matching imports 65 exports 11 executable sections 2 of 3
+Matching data relocations 204 resolved .text differences ['hwmon_thermal_set_trips']
+qti_btl.ko matching imports 17 exports 0 executable sections 2 of 3
+Matching data relocations 23 resolved .text differences ['btl_set_temp_thresholds']
+qti_amoled_ecm.ko matching imports 39 exports 0 executable sections 2 of 3
+Matching data relocations 22 resolved .text differences ['sdam_full_irq_handler']
+qcom_voltage_adj.ko matching imports 24 exports 2 executable sections 3 of 3
+Matching data relocations 14 resolved .text differences []
+qcom_fdcvs.ko matching imports 18 exports 0 executable sections 3 of 3
+Matching data relocations 10 resolved .text differences []
+qti_power_telemetry.ko matching imports 50 exports 0 executable sections 3 of 3
+Matching data relocations 25 resolved .text differences []
+qti_ptd_share.ko matching imports 24 exports 0 executable sections 2 of 3
+Matching data relocations 4 resolved .text differences ['qptm_share_node_info_cb']

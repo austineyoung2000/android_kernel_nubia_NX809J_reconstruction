@@ -32,3 +32,5 @@ python3 nx809j/check-pmic-io.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers
 ```
 
 GCC tests with undefined behavior sanitization exercise extracted callbacks using mock registers and services. They cover GPIO numbering, 256 MPP mode bytes, 19 ADC ratios, 65,536 threshold pairs, conversion faults, all 65,536 overcurrent records, truncated reads, all 16 arbiter status combinations and nested telemetry totals. Hardware probing, physical measurements and device behavior remain untested. No modules were loaded.
+
+Continue with [power telemetry and hardware monitoring](TELEMETRY.md).
