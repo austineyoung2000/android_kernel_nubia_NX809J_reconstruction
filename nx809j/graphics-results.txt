@@ -20,3 +20,12 @@ msm_performance.ko 53 required, 1 exported
 sched-walt.ko 308 required, 24 exported
 required missing ['__tracepoint_android_vh_sched_setaffinity_early', 'kobject_create_and_add', 'param_ops_int', 'sched_set_normal', 'set_cpus_allowed_ptr', 'strchr', 'strim', 'strncpy', 'sysfs_create_group'] added ['__scx_ops_enabled', 'ext_sched_class'] different CRC []
 exported missing [] added [] different CRC ['sched_get_nr_running_avg']
+cmd-db.ko 18 required, 6 exported
+qcom_aoss.ko 74 required, 3 exported
+mdt_loader.ko 20 required, 5 exported
+required missing ['panic', 'strstr'] added [] different CRC []
+qcom-dcvs.ko 68 required, 27 exported
+dcvs_fp.ko 14 required, 1 exported
+qcom_rpmh.ko 93 required, 12 exported
+msm_kgsl.ko 536 required, 5 exported
+GPU metadata matches {'alias': 2, 'parm': 4, 'parmtype': 4, 'firmware': 0, 'depends': 18}

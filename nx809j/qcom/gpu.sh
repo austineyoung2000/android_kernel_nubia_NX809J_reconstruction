@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Experimental link only. WALT differs from the pinned reference.
 set -euo pipefail
+start=$PWD
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out=$(realpath "${NX_OUT:-$root/out-nx809j}")
 obj=$(realpath "${1:?Provide the NX_PROVIDERS build directory}")
@@ -10,9 +11,17 @@ display=$(realpath "${2:?Pass the display.sh output directory}")
 test -s "$display/Module.symvers"
 src=${NX_PROVIDER_REPO:-$out/qcom-cache/providers.git}
 rev=d0285f465f51504f74cdda503ceb405bbb389b95
+power=$(mktemp -d "$out/power.XXXXXXXX")
+echo "Power: $power"
+git -C "$src" archive "$rev" drivers/soc/qcom include | tar -x -C "$power"
+mkdir "$power/overlay"
+(cd "$power/include" && cp --parents dt-bindings/soc/qcom,rpmh-rsc.h soc/qcom/{cmd-db,rpmh}.h linux/soc/qcom/mdt_loader.h ../overlay/)
+cp "$root/nx809j/qcom/power/Kbuild" "$power/"
+make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
+    M="$power" KBUILD_EXTRA_SYMBOLS="$obj/providers/Module.symvers" -j"${JOBS:-8}" modules
 perf=$(mktemp -d "$out/perf.XXXXXXXX")
 echo "Performance: $perf"
-echo "Experimental WALT differs from the reference. Do not load." >&2
+echo "Experimental WALT and MDT loader differ from the reference. Do not load." >&2
 git -C "$src" archive "$rev" kernel/sched/walt drivers/soc/qcom/{dcvs,socinfo.c,msm_performance.c} \
     drivers/perf/qcom_llcc_pmu.c include | tar -x -C "$perf"
 cp "$root/nx809j/qcom/perf/Kbuild" "$perf/"
@@ -21,8 +30,8 @@ make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWAR
 dir=$(mktemp -d "$out/kgsl.XXXXXXXX")
 echo "GPU: $dir"
 cp -R "$root/vendor/qcom/opensource/graphics-kernel/." "$dir/"
-cd "$dir"
 # Select vendor declarations for the vendor SMMU and CoreSight interfaces.
+cd "$dir"
 for h in coresight.h adreno-smmu-priv.h; do
     cp "$obj/providers/include/linux/$h" "platform-$h"
 done
@@ -30,6 +39,11 @@ sed -i 's@<linux/adreno-smmu-priv.h>@"platform-adreno-smmu-priv.h"@' kgsl_iommu.
 sed -i 's@<linux/coresight.h>@"platform-coresight.h"@' adreno_coresight.h
 cat >gki.h <<'END'
 #define CONFIG_QCOM_KGSL_MODULE 1
+#define CONFIG_QCOM_COMMAND_DB_MODULE 1
+#define CONFIG_QCOM_SOCINFO_MODULE 1
+#define CONFIG_QCOM_AOSS_QMP_MODULE 1
+#define CONFIG_QCOM_MDT_LOADER_MODULE 1
+#define CONFIG_QCOM_DCVS_MODULE 1
 #define CONFIG_QCOM_KGSL_CORESIGHT 1
 #define CONFIG_ARM_SMMU_MODULE 1
 #define CONFIG_QCOM_RPROC_COMMON_MODULE 1
@@ -65,5 +79,17 @@ kernel="$root/kernel_platform/common"
 make -C "$kernel" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
     M="$dir" QOBJ="$obj" KERNEL_SRC="$kernel" CONFIG_QCOM_KGSL=m CONFIG_ARM_SMMU=m \
     CONFIG_QCOM_KGSL_CORESIGHT=y CONFIG_QCOM_KGSL_PROCESS_RECLAIM=y CONFIG_QCOM_KGSL_USE_SHMEM=y \
-    KBUILD_EXTRA_SYMBOLS="$obj/providers/Module.symvers $obj/Module.symvers $obj/rproc/Module.symvers $display/Module.symvers $perf/Module.symvers" \
+    KBUILD_EXTRA_SYMBOLS="$obj/providers/Module.symvers $obj/Module.symvers $obj/rproc/Module.symvers $display/Module.symvers $perf/Module.symvers $power/Module.symvers" \
     -j"${JOBS:-8}" modules
+
+# modpost alone cannot detect code paths lost to configuration fallbacks.
+imports=$(llvm-nm -u "$dir/msm_kgsl.ko" | awk '{print $NF}')
+for symbol in qcom_mdt_load qcom_scm_pas_auth_and_reset cmd_db_read_addr \
+              qcom_dcvs_update_votes qmp_send socinfo_get_feature_code; do
+    grep -Fxq "$symbol" <<<"$imports" || { echo "Missing KGSL import $symbol" >&2; exit 1; }
+done
+cd "$start"
+if [[ -n ${NX_DEVICE_KGSL:-} ]]; then
+    python3 "$root/nx809j/check-graphics.py" "${NX_REFERENCES:?Set NX_REFERENCES}" "$display" \
+        --gpu "$dir" --device-kgsl "$NX_DEVICE_KGSL"
+fi

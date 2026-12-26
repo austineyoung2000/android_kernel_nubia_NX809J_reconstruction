@@ -1,6 +1,6 @@
 # NX809J kernel reconstruction
 
-[Latest display and Adreno results, including WALT mismatch](GRAPHICS.md)
+[Device-verified Adreno interfaces and outstanding WALT and MDT differences](GRAPHICS.md)
 
 [Current Qualcomm build and checks](QUALCOMM.md)
 
