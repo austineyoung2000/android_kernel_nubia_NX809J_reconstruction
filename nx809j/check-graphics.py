@@ -3,20 +3,7 @@ import argparse
 import csv
 from pathlib import Path
 from module_versions import inspect
-from elftools.elf.elffile import ELFFile
-
-def gpu_metadata(path):
-    with path.open("rb") as f:
-        entries = ELFFile(f).get_section_by_name(".modinfo").data().split(b"\0")
-    result = {}
-    for field in ("alias", "parm", "parmtype", "firmware", "depends"):
-        values = [e.split(b"=", 1)[1].decode() for e in entries if e.startswith((field+"=").encode())]
-        if field == "depends":
-            if len(values) != 1:
-                raise ValueError("Expected one dependency list")
-            values = values[0].split(",")
-        result[field] = sorted(values)
-    return result
+from module_versions import module_metadata as gpu_metadata
 
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -24,6 +11,7 @@ parser.add_argument("references",type=Path)
 parser.add_argument("display",type=Path)
 parser.add_argument("--perf",type=Path)
 parser.add_argument("--power",type=Path)
+parser.add_argument("--transport",type=Path)
 parser.add_argument("--gpu",type=Path)
 parser.add_argument("--device-kgsl",type=Path)
 args = parser.parse_args()
@@ -36,8 +24,11 @@ panel_event_notifier drm_display_helper msm_sysstats coresight ifas_inner
 governor_gpubw_mon governor_msm_adreno_ro governor_msm_adreno_tz llcc-qcom qcom_iommu_util"""
 performance = "qcom-pmu-lib qcom_llcc_pmu qcom_scmi_client socinfo msm_performance sched-walt"
 power = "cmd-db qcom_aoss mdt_loader qcom-dcvs dcvs_fp qcom_rpmh"
+transport = """altmode-glink qti_pmic_glink pdr_interface qcom_pdr_msg qmi_helpers
+pinctrl-msm spmi-pmic-arb dwc3-msm redriver qti-regmap-debugfs wcd_usbss_i2c
+qseecom_proxy si_core_module mem_object smcinvoke_dlkm hdcp_qseecom_dlkm"""
 files = []
-for directory, names in [(args.display,display),(args.perf,performance),(args.power,power)]:
+for directory, names in [(args.display,display),(args.perf,performance),(args.power,power),(args.transport,transport)]:
     if directory:
         for name in names.split():
             filename = name+".ko"

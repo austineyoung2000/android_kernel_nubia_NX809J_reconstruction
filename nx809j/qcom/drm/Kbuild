@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Canoe with common ZTE display additions. Rotator is not selected.
+obj-m += msm_drm.o
+msm_drm-y := hdcp/msm_hdcp.o msm/dp/dp_hdcp2p2.o msm/sde_hdcp_1x.o msm/sde_hdcp_2x.o \
+    msm/sde/sde_vm_common.o msm/sde/sde_vm_primary.o msm/sde/sde_vm_trusted.o msm/sde/sde_vm_msgq.o \
+    msm/dp/dp_altmode.o msm/dp/dp_parser.o msm/dp/dp_power.o msm/dp/dp_catalog.o \
+    msm/dp/dp_catalog_v420.o msm/dp/dp_catalog_v200.o msm/dp/dp_catalog_v500.o msm/dp/dp_aux.o \
+    msm/dp/dp_panel.o msm/dp/dp_panel_tu.o msm/dp/dp_link.o msm/dp/dp_ctrl.o msm/dp/dp_audio.o \
+    msm/dp/dp_debug.o msm/dp/dp_hpd.o msm/dp/dp_aux_bridge.o msm/dp/dp_bridge_hpd.o msm/dp/dp_mst_sim.o \
+    msm/dp/dp_mst_sim_helper.o msm/dp/dp_gpio_hpd.o msm/dp/dp_lphw_hpd.o msm/dp/dp_display.o \
+    msm/dp/dp_drm.o msm/dp/dp_pll.o msm/dp/dp_pll_5nm.o msm/dp/dp_pll_4nm.o msm/dp/dp_pll_3nm.o \
+    msm/dp/edp_pll_5nm.o msm/dp/edp_pll_4nm.o msm/nubiadp/nubia_dp_preference.o \
+    msm/nubiadp/usb_switch_dp.o msm/dp/dp_mst_drm.o msm/hfi/hfi_adapter.o msm/hfi/hfi_packer.o \
+    msm/hfi/hfi_unpacker.o msm/hfi/hfi_utils.o msm/hfi/hfi_msm_drv.o msm/sde/hfi/hfi_catalog.o \
+    msm/sde/hfi/hfi_connector.o msm/sde/hfi/hfi_crtc.o msm/sde/hfi/hfi_encoder.o msm/sde/hfi/hfi_kms.o \
+    msm/sde/hfi/hfi_msm_dbg.o msm/sde/hfi/hfi_plane.o msm/sde/hfi/hfi_color_proc.o \
+    msm/dsi/hfi/dsi_display_hfi.o msm/dsi/hfi/dsi_hfi.o msm/sde/sde_crtc.o msm/sde/sde_encoder.o \
+    msm/sde/sde_encoder_dce.o msm/sde/sde_encoder_phys_vid.o msm/sde/sde_encoder_phys_cmd.o \
+    msm/sde/sde_irq.o msm/sde/sde_core_irq.o msm/sde/sde_core_perf.o msm/sde/sde_rm.o \
+    msm/sde/sde_kms_utils.o msm/sde/sde_kms.o msm/sde/sde_plane.o msm/sde/sde_connector.o \
+    msm/sde/sde_color_processing.o msm/sde/sde_vbif.o msm/sde_dbg.o msm/sde_dbg_evtlog.o \
+    msm/sde_io_util.o msm/sde_vm_event.o msm/sde/sde_hw_reg_dma_v1_color_proc.o \
+    msm/sde/sde_hw_color_proc_v4.o msm/sde/sde_hw_ad4.o msm/sde/sde_hw_uidle.o msm/sde_edid_parser.o \
+    msm/sde/sde_hw_catalog.o msm/sde/sde_hw_cdm.o msm/sde/sde_hw_dspp.o msm/sde/sde_hw_intf.o \
+    msm/sde/sde_hw_lm.o msm/sde/sde_hw_ctl.o msm/sde/sde_hw_util.o msm/sde/sde_hw_sspp_v1.o \
+    msm/sde/sde_hw_sspp.o msm/sde/sde_hw_wb.o msm/sde/sde_hw_pingpong.o msm/sde/sde_hw_top.o \
+    msm/sde/sde_hw_interrupts.o msm/sde/sde_hw_vbif.o msm/sde/sde_formats.o msm/sde_power_handle.o \
+    msm/sde/sde_hw_color_processing_v1_7.o msm/sde/sde_reg_dma.o msm/sde/sde_hw_reg_dma_v1.o \
+    msm/sde/sde_hw_dsc.o msm/sde/sde_hw_dsc_1_2.o msm/sde/sde_hw_vdc.o msm/sde/sde_hw_ds.o \
+    msm/sde/sde_fence.o msm/sde/sde_hw_qdss.o msm/sde_dsc_helper.o msm/sde_vdc_helper.o \
+    msm/sde/sde_hw_dnsc_blur.o msm/sde/sde_hw_rc.o msm/sde/sde_color_proc_property_helper.o \
+    msm/sde/sde_color_processing_aiqe.o msm/sde/sde_hw_color_proc_aiqe_v1.o msm/sde/sde_aiqe_common.o \
+    msm/sde/sde_loopback.o msm/sde/sde_color_proc_feature_state_helper.o msm/sde/sde_wb.o \
+    msm/sde/sde_encoder_phys_wb.o msm/sde_cesta.o msm/sde_cesta_hw.o msm/dsi/dsi_phy.o msm/dsi/dsi_pwr.o \
+    msm/dsi/dsi_phy_hw_v3_0.o msm/dsi/dsi_phy_hw_v4_0.o msm/dsi/dsi_phy_hw_v5_0.o \
+    msm/dsi/dsi_phy_hw_v7_2.o msm/dsi/dsi_phy_timing_calc.o msm/dsi/dsi_phy_timing_v3_0.o \
+    msm/dsi/dsi_phy_timing_v4_0.o msm/dsi/dsi_pll.o msm/dsi/dsi_pll_5nm.o msm/dsi/dsi_pll_4nm.o \
+    msm/dsi/dsi_pll_3nm.o msm/dsi/dsi_ctrl_hw_cmn.o msm/dsi/dsi_ctrl_hw_2_2.o msm/dsi/dsi_ctrl.o \
+    msm/dsi/dsi_catalog.o msm/dsi/dsi_drm.o msm/dsi/dsi_display.o msm/dsi/dsi_display_manager.o \
+    msm/dsi/dsi_panel.o msm/dsi/dsi_clk_manager.o msm/dsi/dsi_display_test.o msm/dsi/dsi_parser.o \
+    msm/msm_cooling_device.o msm/msm_atomic.o msm/msm_fb.o msm/msm_drv.o msm/msm_gem.o \
+    msm/msm_gem_prime.o msm/msm_gem_vma.o msm/msm_smmu.o msm/msm_prop.o \
+    msm/zte_disp/zte_disp_backlight.o msm/zte_disp/zte_disp_feature.o msm/zte_disp/zte_disp_panel.o \
+    msm/zte_disp/zte_disp_panel_info.o msm/zte_disp/zte_lcd_reg_debug.o msm/zte_disp/zte_disp_sde.o \
+    msm/zte_disp/zte_disp_work.o
+ccflags-y += -DCONFIG_DRM_MSM=1 -DCONFIG_DRM_MSM_DP=1 -DCONFIG_DRM_MSM_DP_MST=1 \
+    -DCONFIG_DRM_MSM_DSI=1 -DCONFIG_DRM_MSM_REGISTER_LOGGING=1 -DCONFIG_DRM_MSM_SDE=1 \
+    -DCONFIG_DRM_SDE_CESTA=1 -DCONFIG_DRM_SDE_VM=1 -DCONFIG_DRM_SDE_WB=1 -DCONFIG_DRM_ZTE_DISP=1 \
+    -DCONFIG_DRM_ZTE_DISP_LTM=1 -DCONFIG_DSI_PARSER=1 -DCONFIG_HDCP_QSEECOM=1 -DCONFIG_MDSS_HFI=1 \
+    -DCONFIG_MDSS_HFI_ADAPTER=1 -DCONFIG_MSM_EXT_DISPLAY=1 -DCONFIG_QCOM_MDSS_PLL=1 \
+    -DCONFIG_QCOM_SPEC_SYNC=1 -DCONFIG_QCOM_WCD939X_I2C=1 -DCONFIG_QTI_HFI_CORE=1 \
+    -DCONFIG_QTI_HW_FENCE=1 -DCONFIG_SYNC_FILE=1 -DCONFIG_THERMAL_OF=1
+ccflags-y += -I$(src)/include -I$(src)/include/uapi/display -I$(src)/msm/dp -I$(src)/msm/nubiadp \
+    -I$(src)/msm/dsi/hfi -I$(src)/msm/dsi -I$(src)/msm/hdmi -I$(src)/msm/hfi -I$(src)/msm/sde/hfi \
+    -I$(src)/msm/sde -I$(src)/rotator -I$(src)/msm -I$(src)/msm/zte_disp -I$(src)/hdcp
+ccflags-y += -I$(DPDIR)/include -I$(DPDIR)/include/uapi -I$(srctree) -I$(DISP)/hfi_core/inc \
+    -I$(DISP)/msm_ext_display/include -I$(DISP)/sync_fence/include
+ccflags-y += -I$(QOBJ)/synx/msm/synx -I$(QOBJ)/synx/include/uapi/synx/media -I$(QOBJ)/fence/include \
+    -I$(QOBJ)/fence/include/uapi
+ccflags-y += -DCONFIG_DRM_DISPLAY_DP_HELPER=1 -DCONFIG_QCOM_WCD_USBSS_I2C_MODULE=1 \
+    -DCONFIG_QCOM_VA_MINIDUMP_MODULE=1 -DCONFIG_QCOM_PANEL_EVENT_NOTIFIER_MODULE=1 \
+    -DCONFIG_QCOM_SOCINFO_MODULE=1
+ccflags-y += -DCONFIG_QTI_ALTMODE_GLINK_MODULE=1 -DCONFIG_USB_DWC3_MSM_MODULE=1 \
+    -DCONFIG_GH_RM_DRV_MODULE=1 -DCONFIG_GH_IRQ_LEND_MODULE=1 -DCONFIG_GH_MSGQ_MODULE=1 \
+    -DCONFIG_GH_MEM_NOTIFIER_MODULE=1 -DCONFIG_QTVM_WITH_AVF=1
+ccflags-y += -DCONFIG_PINCTRL_MSM_MODULE=1 -DCONFIG_SPMI_MSM_PMIC_ARB_MODULE=1
+ccflags-y += -DCONFIG_QCOM_LLCC_MODULE=1
+ccflags-y += -DCONFIG_NUBIA_DP=1 -DCONFIG_QCOM_LAZY_MAPPING_MODULE=1 \
+    -DCONFIG_QCOM_MEM_BUF_DEV_MODULE=1 -DCONFIG_QCOM_CRM_V2_MODULE=1 -DCONFIG_IPC_LOGGING_MODULE=1

@@ -37,3 +37,16 @@ def add(table,key,value):
     if table.setdefault(key,value) != value:
         raise ValueError("Conflicting versions for "+key)
 
+
+def module_metadata(path):
+    with path.open("rb") as f:
+        entries = ELFFile(f).get_section_by_name(".modinfo").data().split(b"\0")
+    result = {}
+    for field in ("alias", "parm", "parmtype", "firmware", "depends"):
+        values = [e.split(b"=", 1)[1].decode() for e in entries if e.startswith((field+"=").encode())]
+        if field == "depends":
+            if len(values) != 1:
+                raise ValueError("Expected one dependency list")
+            values = values[0].split(",")
+        result[field] = sorted(values)
+    return result
