@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += adsp_sleepmon.o boot_stats.o cpuss_telemetry.o qcom_cpuss_sleep_stats_v4.o
+obj-m += qcom_stats.o smp2p.o smp2p_sleepstate.o lmh_stats.o
+adsp_sleepmon-y := drivers/soc/qcom/adsp_sleepmon.o
+boot_stats-y := drivers/soc/qcom/boot_stats.o
+cpuss_telemetry-y := drivers/soc/qcom/cpuss_telemetry.o
+qcom_cpuss_sleep_stats_v4-y := drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.o
+qcom_stats-y := drivers/soc/qcom/qcom_stats.o
+smp2p-y := drivers/soc/qcom/smp2p.o
+smp2p_sleepstate-y := drivers/soc/qcom/smp2p_sleepstate.o
+lmh_stats-y := drivers/thermal/qcom/lmh_stats.o
+ccflags-y += -I$(src)/include -I$(src) -I$(src)/drivers/remoteproc
+ccflags-y += -DCONFIG_QCOM_CPUSS_TELEMETRY_MODULE=1 -DCONFIG_QCOM_STATS_MODULE=1
+ccflags-y += -DCONFIG_QCOM_SMEM_MODULE=1 -DCONFIG_QCOM_AOSS_QMP_MODULE=1 -DCONFIG_IPC_LOGGING_MODULE=1
+NOSTDINC_FLAGS += -I$(src)/include
+CFLAGS_drivers/soc/qcom/adsp_sleepmon.o += -DCONFIG_QCOM_RPROC_COMMON_MODULE=1 -I$(srctree)
+CFLAGS_drivers/thermal/qcom/lmh_stats.o += -I$(src)/drivers/thermal/qcom

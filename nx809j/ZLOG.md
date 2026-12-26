@@ -73,3 +73,5 @@ The reference creates /proc/master_cdsp_stats then /proc/master_adsp_stats with 
 The trial deliberately unwinds partial registration and propagates errors. In particular the stock second proc creation failure can return without removing the first entry. Host tests verify normal teardown and seven injected failures, including both proc entries. The trial matches all 28 imports, seven exports, 984 data bytes and 20 data relocations. Initialization differs. After direct call resolution, copy_powerstats and the two statistics readers still differ in .text. Check values and concurrent reads on hardware before integration.
 
 The strict comparison continues to report raw byte differences. No module is added to the installation list.
+
+The [sleep and telemetry builds](SLEEP.md) use this SYSMON stage for ADSP monitoring and compare eight more drivers with vendor_boot.

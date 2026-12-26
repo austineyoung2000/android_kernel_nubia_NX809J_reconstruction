@@ -1,0 +1,147 @@
+--- a/drivers/soc/qcom/qcom_stats.c
++++ b/drivers/soc/qcom/qcom_stats.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/cdev.h>
++#include <trace/events/power.h>
+ #include <linux/debugfs.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
+@@ -159,6 +160,10 @@
+ 	struct mutex lock;
+ 	struct qmp *qmp;
+ 	ktime_t ddr_freqsync_msg_time;
++	void __iomem *aosd;
++	u64 vmin_count;
++	const struct subsystem_data *masters[20];
++	bool suspend_trace_registered;
+ };
+ 
+ static struct stats_drvdata *drv;
+@@ -1011,6 +1016,58 @@
+ 		debugfs_create_file("ddr_stats", 0400, root, reg + stats_offset, &ddr_stats_fops);
+ }
+ 
++extern void debug_suspend_enabled(void);
++extern void debug_suspend_disable(void);
++
++static void pm_show_rpmh_master_stats(struct stats_drvdata *stats)
++{
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(stats->masters); i++) {
++		const struct subsystem_data *master = stats->masters[i];
++		const struct sleep_stats *s;
++		size_t size;
++		u64 duration;
++
++		if (!master)
++			continue;
++		s = qcom_smem_get(master->pid, master->smem_item, &size);
++		if (IS_ERR_OR_NULL(s) || size < sizeof(*s))
++			return;
++		duration = s->accumulated;
++		if (s->last_entered_at > s->last_exited_at)
++			duration += arch_timer_read_counter() - s->last_entered_at;
++		pr_info("%s  Count = %u  Last Entered At = %llu  Last Exited At = %llu  Accumulated Duration = %llu  \n",
++			master->name, s->count, s->last_entered_at, s->last_exited_at, duration);
++	}
++}
++
++static void pm_show_rpm_stats(struct stats_drvdata *stats)
++{
++	struct sleep_stats sample;
++	u64 count;
++
++	memcpy_fromio(&sample, stats->aosd, sizeof(sample));
++	count = sample.count;
++	if (stats->vmin_count == count) {
++		pr_info("count: last %llu now %llu, enter vdd min failed\n",
++			stats->vmin_count, count);
++		pm_show_rpmh_master_stats(stats);
++		debug_suspend_enabled();
++	} else {
++		pr_info("count: last %llu now %llu , enter vdd min success\n",
++			stats->vmin_count, count);
++		stats->vmin_count = count;
++		debug_suspend_disable();
++	}
++}
++
++static void debug_suspend_trace_probe(void *data, const char *action, int val, bool start)
++{
++	if (start && val > 0 && !strcmp("machine_suspend", action))
++		pm_show_rpm_stats(data);
++}
++
+ static void qcom_create_soc_sleep_stat_files(struct dentry *root, void __iomem *reg,
+ 					     struct stats_data *d,
+ 					     const struct stats_config *config)
+@@ -1046,6 +1103,8 @@
+ 		get_sleep_stat_name(type, stat_type);
+ 		debugfs_create_file(stat_type, 0400, root, &d[i],
+ 				    &qcom_soc_sleep_stats_fops);
++		if (!strcmp(stat_type, "aosd"))
++			drv->aosd = d[i].base;
+ 
+ 		offset += sizeof(struct sleep_stats);
+ 		if (d[i].appended_stats_avail)
+@@ -1068,13 +1127,16 @@
+ 		return;
+ 
+ 	for (i = 0; i < n_subsystems; i++) {
+-		of_property_read_string_index(node, "ss-name", i, &name);
++		if (of_property_read_string_index(node, "ss-name", i, &name))
++			continue;
+ 
+ 		for (j = 0; j < ARRAY_SIZE(subsystems); j++) {
+ 			if (!strcmp(subsystems[j].name, name)) {
+ 				debugfs_create_file(subsystems[j].name, 0400, root,
+ 						    (void *)&subsystems[j],
+ 						    &qcom_subsystem_sleep_stats_fops);
++				if (i < ARRAY_SIZE(drv->masters))
++					drv->masters[i] = &subsystems[j];
+ 				break;
+ 			}
+ 		}
+@@ -1166,6 +1228,8 @@
+ 	}
+ 
+ 	platform_set_drvdata(pdev, drv);
++	if (drv->aosd && !register_trace_suspend_resume(debug_suspend_trace_probe, drv))
++		drv->suspend_trace_registered = true;
+ 
+ 	return 0;
+ 
+@@ -1183,6 +1247,11 @@
+ {
+ 	struct stats_drvdata *drv = platform_get_drvdata(pdev);
+ 
++	if (drv->suspend_trace_registered) {
++		unregister_trace_suspend_resume(debug_suspend_trace_probe, drv);
++		tracepoint_synchronize_unregister();
++	}
++
+ 	device_destroy(drv->stats_class, drv->dev_no);
+ 	class_destroy(drv->stats_class);
+ 	cdev_del(&drv->stats_cdev);
+--- a/drivers/soc/qcom/smp2p_sleepstate.c
++++ b/drivers/soc/qcom/smp2p_sleepstate.c
+@@ -148,7 +148,7 @@
+ 
+ 	notify_ws = wakeup_source_register(&pdev->dev, "smp2p-sleepstate");
+ 	if (!notify_ws) {
+-		return -ENOMEM;
++		ret = -ENOMEM;
+ 		goto err_ws;
+ 	}
+ 
+@@ -171,7 +171,6 @@
+ 	return 0;
+ err:
+ 	wakeup_source_unregister(notify_ws);
+-	__pm_relax(notify_ws);
+ err_ws:
+ 	unregister_pm_notifier(&sleepstate_pm_nb);
+ 	return ret;
