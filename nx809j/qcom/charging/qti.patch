@@ -5,7 +5,7 @@
  	BATT_CURR_AVG,
  	BATT_PARALLEL_CELL_COUNT,
 +	BATT_STANDARD_END,
-+	NX_BATT_CHG_ENABLED = 31, NX_BATT_SCREEN_ON = 38,
++	NX_BATT_CHG_ENABLED = 31, NX_BATT_SCREEN_ON = 38, NX_BATT_LAST = 50,
  	BATT_PROP_MAX,
  };
  
@@ -18,12 +18,39 @@
  	USB_PROP_MAX,
  };
  
-@@ -236,6 +240,16 @@
+@@ -134,6 +138,7 @@
+ 	WLS_INPUT_CURR_LIMIT,
+ 	WLS_ADAP_TYPE,
+ 	WLS_CONN_TEMP,
++	WLS_STANDARD_END, NX_WLS_LAST = 21,
+ 	WLS_PROP_MAX,
  };
  
+@@ -235,7 +240,35 @@
+ 	u32			opcode_set;
+ };
+ 
++#define NX_RESISTANCE 0
++#define NX_ADSP_DEBUG 0x100
++struct nx_short_msg {
++	struct pmic_glink_hdr hdr;
++	u32 value;
++};
++static_assert(sizeof(struct nx_short_msg) == 16);
++
  struct battery_chg_dev {
++	u32 resistance_id, adsp_debug, poll_mask[2];
 +	struct mutex zte_lock;
 +	struct mutex screen_lock;
++	struct zte_power_supply *zte_battery;
++	struct zte_power_supply *zte_usb;
++	struct mutex fast_lock;
++	struct work_struct update_prop_work;
++	struct delayed_work report_fast_capacity_work;
++	bool fast_ready;
++	int last_oem_type;
++	int fast_capacity;
++	s64 fast_started;
 +	bool zte_stopped;
 +	bool screen_on;
 +	u32 last_capacity;
@@ -35,7 +62,7 @@
  	struct device			*dev;
  	struct class			battery_class;
  	struct pmic_glink_client	*client;
-@@ -282,6 +296,7 @@
+@@ -282,6 +315,7 @@
  };
  
  static const int battery_prop_map[BATT_PROP_MAX] = {
@@ -43,7 +70,7 @@
  	[BATT_STATUS]		= POWER_SUPPLY_PROP_STATUS,
  	[BATT_HEALTH]		= POWER_SUPPLY_PROP_HEALTH,
  	[BATT_PRESENT]		= POWER_SUPPLY_PROP_PRESENT,
-@@ -310,6 +325,7 @@
+@@ -310,6 +344,7 @@
  };
  
  static const int usb_prop_map[USB_PROP_MAX] = {
@@ -51,7 +78,69 @@
  	[USB_ONLINE]		= POWER_SUPPLY_PROP_ONLINE,
  	[USB_VOLT_NOW]		= POWER_SUPPLY_PROP_VOLTAGE_NOW,
  	[USB_VOLT_MAX]		= POWER_SUPPLY_PROP_VOLTAGE_MAX,
-@@ -1288,6 +1304,10 @@
+@@ -321,6 +356,7 @@
+ };
+ 
+ static const int wls_prop_map[WLS_PROP_MAX] = {
++	[WLS_STANDARD_END ... WLS_PROP_MAX - 1] = -1,
+ 	[WLS_ONLINE]		= POWER_SUPPLY_PROP_ONLINE,
+ 	[WLS_VOLT_NOW]		= POWER_SUPPLY_PROP_VOLTAGE_NOW,
+ 	[WLS_VOLT_MAX]		= POWER_SUPPLY_PROP_VOLTAGE_MAX,
+@@ -497,25 +533,6 @@
+ 	return -ENOENT;
+ }
+ 
+-static void battery_chg_notify_disable(struct battery_chg_dev *bcdev)
+-{
+-	struct battery_charger_set_notify_msg req_msg = { { 0 } };
+-	int rc;
+-
+-	if (bcdev->notify_en) {
+-		/* Send request to disable notification */
+-		req_msg.hdr.owner = MSG_OWNER_BC;
+-		req_msg.hdr.type = MSG_TYPE_NOTIFY;
+-		req_msg.hdr.opcode = BC_DISABLE_NOTIFY_REQ;
+-
+-		rc = battery_chg_write(bcdev, &req_msg, sizeof(req_msg), BC_WAIT_TIME_MS);
+-		if (rc < 0)
+-			pr_err("Failed to disable notification rc=%d\n", rc);
+-		else
+-			bcdev->notify_en = false;
+-	}
+-}
+-
+ static void battery_chg_notify_enable(struct battery_chg_dev *bcdev)
+ {
+ 	struct battery_charger_set_notify_msg req_msg = { { 0 } };
+@@ -639,6 +656,16 @@
+ 	bool ack_set = false;
+ 
+ 	switch (resp_msg->hdr.opcode) {
++	case NX_RESISTANCE:
++	case NX_ADSP_DEBUG:
++		if (len == sizeof(struct nx_short_msg)) {
++			struct nx_short_msg *msg = data;
++
++			if (msg->hdr.opcode == NX_RESISTANCE)
++				WRITE_ONCE(bcdev->resistance_id, msg->value);
++			ack_set = true;
++		}
++		break;
+ 	case BC_BATTERY_STATUS_GET:
+ 		pst = &bcdev->psy_list[PSY_TYPE_BATTERY];
+ 
+@@ -909,6 +936,10 @@
+ 		 */
+ 		power_supply_changed(pst->psy);
+ 		pm_wakeup_dev_event(bcdev->dev, 50, true);
++		down_read(&bcdev->state_sem);
++		if (bcdev->fast_ready)
++			schedule_work(&bcdev->update_prop_work);
++		up_read(&bcdev->state_sem);
+ 	}
+ }
+ 
+@@ -1288,6 +1319,10 @@
  	return rc;
  }
  
@@ -62,7 +151,7 @@
  static int battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
  					int val)
  {
-@@ -1310,6 +1330,20 @@
+@@ -1310,6 +1345,20 @@
  	else
  		fcc_ua = bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_CHG_CTRL_LIM_MAX]
  				- (bcdev->thermal_fcc_step * val);
@@ -83,16 +172,18 @@
  
  	prev_fcc_ua = bcdev->thermal_fcc_ua;
  	bcdev->thermal_fcc_ua = fcc_ua;
-@@ -1442,6 +1476,8 @@
+@@ -1442,6 +1491,10 @@
  	.property_is_writeable	= battery_psy_prop_is_writeable,
  };
  
++#include <linux/random.h>
++#include "fast-capacity.h"
 +#include "qti.h"
 +
  static int battery_chg_init_psy(struct battery_chg_dev *bcdev)
  {
  	struct power_supply_config psy_cfg = {};
-@@ -1477,7 +1513,7 @@
+@@ -1477,7 +1530,7 @@
  		return rc;
  	}
  
@@ -101,7 +192,111 @@
  }
  
  static void battery_chg_subsys_up_work(struct work_struct *work)
-@@ -2379,6 +2415,12 @@
+@@ -2200,28 +2253,7 @@
+ }
+ static CLASS_ATTR_RO(battery_parallel_cell_count);
+ 
+-static ssize_t battery_chg_notify_store(const struct class *c,
+-					const struct class_attribute *attr,
+-					const char *buf, size_t count)
+-{
+-	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
+-						battery_class);
+-	bool val;
+-
+-	if (kstrtobool(buf, &val))
+-		return -EINVAL;
+-
+-	if (val) {
+-		bcdev->notify_en = false;
+-		battery_chg_notify_enable(bcdev);
+-	} else {
+-		bcdev->notify_en = true;
+-		battery_chg_notify_disable(bcdev);
+-	}
+-
+-	return count;
+-}
+-static CLASS_ATTR_WO(battery_chg_notify);
++#include "charger-class.h"
+ 
+ static struct attribute *battery_class_attrs[] = {
+ 	&class_attr_soh.attr,
+@@ -2243,34 +2275,48 @@
+ 	&class_attr_usb_typec_compliant.attr,
+ 	&class_attr_charge_control_en.attr,
+ 	&class_attr_battery_parallel_cell_count.attr,
++	&class_attr_charging_enabled.attr,
++	&class_attr_battery_charging_enabled.attr,
++	&class_attr_battery_type.attr.attr,
++	&class_attr_chip_type.attr.attr,
++	&class_attr_typec_cc_orientation.attr.attr,
++	&class_attr_recharge_soc.attr.attr,
++	&class_attr_smb139x_state.attr.attr,
++	&class_attr_ssoc_full.attr.attr,
++	&class_attr_rsoc_full.attr.attr,
++	&class_attr_charge_mode.attr.attr,
++	&class_attr_screen_is_on.attr,
++	&class_attr_batt_pmic_temp.attr.attr,
++	&class_attr_batt_smb139x_temp1.attr.attr,
++	&class_attr_batt_smb139x_temp2.attr.attr,
++	&class_attr_battery_cycle.attr.attr,
++	&class_attr_skin_temp.attr.attr,
++	&class_attr_hsoh_time.attr.attr,
++	&class_attr_soh_hltime.attr.attr,
++	&class_attr_reset_sohinfo.attr.attr,
++	&class_attr_cis_level.attr.attr,
++	&class_attr_expan_level.attr.attr,
++	&class_attr_deta_vbat_2s.attr.attr,
++	&class_attr_enable_otg.attr.attr,
++	&class_attr_oem_charger_type.attr,
++	&class_attr_usb_suspend.attr,
++	&class_attr_usb_present.attr,
++	&class_attr_resistance_id.attr.attr,
++	&class_attr_adsp_debug.attr.attr,
++	&class_attr_wls_vout.attr.attr,
++	&class_attr_wls_iout.attr.attr,
++	&class_attr_wls_vrect.attr.attr,
++	&class_attr_wls_dietemp.attr.attr,
++	&class_attr_wls_boost_state.attr.attr,
++	&class_attr_wls_boost_vout.attr.attr,
++	&class_attr_wls_boost_iout.attr.attr,
++	&class_attr_wls_boost_vrect.attr.attr,
++	&class_attr_wls_boost_dietemp.attr.attr,
++	&class_attr_wls_boost_connect.attr.attr,
++	&class_attr_wls_en.attr.attr,
+ 	NULL,
+ };
+ ATTRIBUTE_GROUPS(battery_class);
+-
+-static struct attribute *battery_class_pmw6100_attrs[] = {
+-	&class_attr_soh.attr,
+-	&class_attr_resistance.attr,
+-	&class_attr_moisture_detection_status.attr,
+-	&class_attr_moisture_detection_en.attr,
+-	&class_attr_wireless_boost_en.attr,
+-	&class_attr_fake_soc.attr,
+-	&class_attr_wireless_fw_update.attr,
+-	&class_attr_wireless_fw_force_update.attr,
+-	&class_attr_wireless_fw_version.attr,
+-	&class_attr_wireless_fw_crc.attr,
+-	&class_attr_wireless_fw_update_time_ms.attr,
+-	&class_attr_wireless_type.attr,
+-	&class_attr_ship_mode_en.attr,
+-	&class_attr_restrict_chg.attr,
+-	&class_attr_restrict_cur.attr,
+-	&class_attr_usb_real_type.attr,
+-	&class_attr_usb_typec_compliant.attr,
+-	&class_attr_charge_control_en.attr,
+-	&class_attr_battery_parallel_cell_count.attr,
+-	&class_attr_battery_chg_notify.attr,
+-	NULL,
+-};
+-ATTRIBUTE_GROUPS(battery_class_pmw6100);
+ 
+ #ifdef CONFIG_DEBUG_FS
+ static void battery_chg_add_debugfs(struct battery_chg_dev *bcdev)
+@@ -2379,6 +2425,12 @@
  			pr_err("Error in reading qcom,thermal-mitigation, rc=%d\n", rc);
  			return rc;
  		}
@@ -114,7 +309,87 @@
  	}
  
  	bcdev->num_thermal_levels = len;
-@@ -2513,6 +2555,11 @@
+@@ -2412,79 +2464,6 @@
+ 	return NOTIFY_DONE;
+ }
+ 
+-static void panel_event_notifier_callback(enum panel_event_notifier_tag tag,
+-			struct panel_event_notification *notification, void *data)
+-{
+-	struct battery_chg_dev *bcdev = data;
+-
+-	if (!notification) {
+-		pr_debug("Invalid panel notification\n");
+-		return;
+-	}
+-
+-	pr_debug("panel event received, type: %d\n", notification->notif_type);
+-	switch (notification->notif_type) {
+-	case DRM_PANEL_EVENT_BLANK:
+-		battery_chg_notify_disable(bcdev);
+-		break;
+-	case DRM_PANEL_EVENT_UNBLANK:
+-		battery_chg_notify_enable(bcdev);
+-		break;
+-	default:
+-		pr_debug("Ignore panel event: %d\n", notification->notif_type);
+-		break;
+-	}
+-}
+-
+-static int battery_chg_register_panel_notifier(struct battery_chg_dev *bcdev)
+-{
+-	struct device_node *np = bcdev->dev->of_node;
+-	struct device_node *pnode;
+-	struct drm_panel *panel, *active_panel = NULL;
+-	void *cookie = NULL;
+-	int i, count, rc;
+-
+-	count = of_count_phandle_with_args(np, "qcom,display-panels", NULL);
+-	if (count <= 0)
+-		return 0;
+-
+-	for (i = 0; i < count; i++) {
+-		pnode = of_parse_phandle(np, "qcom,display-panels", i);
+-		if (!pnode)
+-			return -ENODEV;
+-
+-		panel = of_drm_find_panel(pnode);
+-		of_node_put(pnode);
+-		if (!IS_ERR(panel)) {
+-			active_panel = panel;
+-			break;
+-		}
+-	}
+-
+-	if (!active_panel) {
+-		rc = PTR_ERR(panel);
+-		if (rc != -EPROBE_DEFER)
+-			dev_err(bcdev->dev, "Failed to find active panel, rc=%d\n", rc);
+-		return rc;
+-	}
+-
+-	cookie = panel_event_notifier_register(
+-			PANEL_EVENT_NOTIFICATION_PRIMARY,
+-			PANEL_EVENT_NOTIFIER_CLIENT_BATTERY_CHARGER,
+-			active_panel,
+-			panel_event_notifier_callback,
+-			(void *)bcdev);
+-	if (IS_ERR(cookie)) {
+-		rc = PTR_ERR(cookie);
+-		dev_err(bcdev->dev, "Failed to register panel event notifier, rc=%d\n", rc);
+-		return rc;
+-	}
+-
+-	pr_debug("register panel notifier successful\n");
+-	bcdev->notifier_cookie = cookie;
+-	return 0;
+-}
+-
+ static int
+ battery_chg_get_max_charge_cntl_limit(struct thermal_cooling_device *tcd,
+ 					unsigned long *state)
+@@ -2513,6 +2492,11 @@
  {
  	struct battery_chg_dev *bcdev = tcd->devdata;
  
@@ -126,7 +401,7 @@
  	return battery_psy_set_charge_current(bcdev, (int)state);
  }
  
-@@ -2534,6 +2581,14 @@
+@@ -2534,6 +2518,18 @@
  	bcdev = devm_kzalloc(&pdev->dev, sizeof(*bcdev), GFP_KERNEL);
  	if (!bcdev)
  		return -ENOMEM;
@@ -136,15 +411,45 @@
 +	INIT_DELAYED_WORK(&bcdev->update_soc_work, battery_chg_update_soc_work);
 +	INIT_DELAYED_WORK(&bcdev->screen_on_select_fcc_work, battery_chg_screen_on_select_fcc_work);
 +	mutex_init(&bcdev->screen_lock);
++	mutex_init(&bcdev->fast_lock);
++	bcdev->fast_capacity = -EINVAL;
++	INIT_WORK(&bcdev->update_prop_work, battery_chg_update_prop_work);
++	INIT_DELAYED_WORK(&bcdev->report_fast_capacity_work, battery_chg_report_fast_capacity_work);
 +	bcdev->charging_enabled = true;
 +	bcdev->battery_charging_enabled = true;
  
  	bcdev->psy_list[PSY_TYPE_BATTERY].map = battery_prop_map;
  	bcdev->psy_list[PSY_TYPE_BATTERY].prop_count = BATT_PROP_MAX;
-@@ -2641,6 +2696,15 @@
+@@ -2571,10 +2567,6 @@
+ 	INIT_WORK(&bcdev->battery_check_work, battery_chg_check_status_work);
+ 	bcdev->dev = dev;
+ 
+-	rc = battery_chg_register_panel_notifier(bcdev);
+-	if (rc < 0)
+-		return rc;
+-
+ 	client_data.id = MSG_OWNER_BC;
+ 	client_data.name = "battery_charger";
+ 	client_data.msg_cb = battery_chg_callback;
+@@ -2619,10 +2611,7 @@
+ 
+ 	bcdev->battery_class.name = "qcom-battery";
+ 
+-	if (of_device_is_compatible(dev->of_node, "qcom,pmw6100-battery-charger"))
+-		bcdev->battery_class.class_groups = battery_class_pmw6100_groups;
+-	else
+-		bcdev->battery_class.class_groups = battery_class_groups;
++	bcdev->battery_class.class_groups = battery_class_groups;
+ 
+ 	rc = class_register(&bcdev->battery_class);
+ 	if (rc < 0) {
+@@ -2641,6 +2630,18 @@
  		goto error;
  	}
  
++	down_write(&bcdev->state_sem);
++	WRITE_ONCE(bcdev->fast_ready, of_property_read_bool(dev->of_node, "qcom,fast-capacity-enable"));
++	up_write(&bcdev->state_sem);
 +	queue_delayed_work(system_wq, &bcdev->update_soc_work, msecs_to_jiffies(10000));
 +	rc = zte_misc_register_callback(&screen_on_node, bcdev);
 +	if (!rc)
@@ -157,19 +462,29 @@
  	bcdev->wls_fw_update_time_ms = WLS_FW_UPDATE_TIME_MS;
  	battery_chg_add_debugfs(bcdev);
  	bcdev->notify_en = false;
-@@ -2654,6 +2718,7 @@
+@@ -2654,6 +2655,8 @@
  
  	return 0;
  error:
++	nx_stop_fast_capacity(bcdev);
 +	nx_stop_supplies(bcdev);
  	down_write(&bcdev->state_sem);
  	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
  	bcdev->initialized = false;
-@@ -2675,6 +2740,7 @@
+@@ -2675,6 +2678,8 @@
  {
  	struct battery_chg_dev *bcdev = platform_get_drvdata(pdev);
  
++	nx_stop_fast_capacity(bcdev);
 +	nx_stop_supplies(bcdev);
  	down_write(&bcdev->state_sem);
  	atomic_set(&bcdev->state, PMIC_GLINK_STATE_DOWN);
  	bcdev->initialized = false;
+@@ -2695,7 +2700,6 @@
+ 
+ static const struct of_device_id battery_chg_match_table[] = {
+ 	{ .compatible = "qcom,battery-charger" },
+-	{ .compatible = "qcom,pmw6100-battery-charger" },
+ 	{},
+ };
+ 

@@ -88,7 +88,7 @@ The [hardware comparison](hardware-results.txt) passes all 25 imports, five expo
 
 This separate trial builds on the unmodified GLINK client stage. It requires the matching rebuilt ZTE modules and hardware provider. No boot image, default build or module installation list changes. **Do not flash or load the trial.**
 
-The [ARM64 comparison](qti-results.txt) pins the same vendor_boot charger as check-charging.py. It matches 76 of 81 stock imports, all three export versions and selected metadata. Both 96-byte descriptors, the property arrays and both 40-byte callback records match after checking relocation targets by name. The nine function comparisons use the four bytes preceding each entry point (KCFI type), which cannot establish equivalent behavior.
+The [ARM64 comparison](qti-results.txt) pins the same vendor_boot charger as check-charging.py. It matches all 81 stock import versions, all three export versions and selected metadata. Both 96-byte descriptors, the property arrays and both 40-byte callback records match after checking relocation targets by name. The nine function comparisons use the four bytes preceding each entry point (KCFI type), which cannot establish equivalent behavior.
 
 | Stock path | Evidence and trial behavior |
 | --- | --- |
@@ -96,12 +96,20 @@ The [ARM64 comparison](qti-results.txt) pins the same vendor_boot charger as che
 | zte_usb | Offsets 0x3554–0x368c. Properties 17 and 18 read USB IDs 14 and 15 as booleans. Suspend advertises write access but its setter rejects the operation. Unknown IDs return EINVAL. |
 | charge_type_oem | Offset 0x33c. Read USB ID 13 and report decimal with newline. |
 | screen_on | Offsets 0x1dc and 0x30c. Starts on. Battery ID 38. Reapply current thermal level after 70 seconds on or 1 second off. Request a capacity refresh after 50 ms on wake. The trial checks the write before scheduling work. |
-| Capacity | Offset 0x1f64. Poll battery ID 4 after 10 seconds, then every 10 seconds on or 600 seconds off. Notify on change from a nonzero previous sample. Preserve the previous sample on read errors. Optional property masks start at zero. Their runtime controls and extra polling are absent. |
+| Capacity | Offset 0x1f64. Poll battery ID 4 after 10 seconds, then every 10 seconds on or 600 seconds off. Notify on change from a nonzero previous sample. Preserve the previous sample on read errors. The two optional polling masks start at zero. Poll selected battery and USB IDs within their allocated property counts. |
 | Thermal | Probe near 0xa58 and selection at 0x2c64. Both complete tables compare byte for byte. The trial requires the matching hardware predicate and an exact 20 or 40 element device-tree array. It uses the smaller of the original validated limit and the matching bank entry. Level zero retains the firmware limit. Higher levels stop at the last entry of a ten-element bank. An unsuccessful wireless read returns an error. These bounds differ from stock. |
 
 Supply property dispatch and change notifications now use SRCU. Unregister marks a supply as removing and drains existing readers before releasing its driver's managed data. The charger shuts down both delayed workers and detaches its callbacks before transport teardown. Real device removal, concurrent thermal updates and GLINK reconnection still require validation.
 
-Five missing imports trace to fast-capacity reporting. The stock property worker uses a random byte and boot time, the fast-capacity worker also reads boot time, and send_capacity_event formats a capacity=%d change event. No synthetic capacity values are generated here. Seven extra imports remain from the generic panel, shutdown and device-tree paths and the new callback cleanup helper. The strict checker exits 1 while differences remain.
+### Fast capacity and the charger class
+
+The vendor_boot image contains 13 base trees with a qcom,battery-charger node. The qcom,fast-capacity-enable property was absent from the supplied image. Board overlays and the live merged tree were unavailable. Probe checks the actual flag. The trial uses the one-entry stock match table and screen_is_on or the screen_on callback in place of the generic panel subscription and PMW6100 class.
+
+The notification path at 0x255c gates property work on that flag. The trial reads OEM type, capacity, status and current. For online type 7 transitions, it seeds hundredths from the low four bits of one random byte when the displayed integer changes. It queues reporting after one second. The worker uses boot time, handles a 16-second reporting window, clamps current-based delays to 120–500 ms and sends capacity=%d change events. The fractional value is display-only. The trial does not reproduce the longer fake-SOC catch-up paths on discharge or pause. It stops on invalid readings, disabled charging and lost transport. A notification gate and synchronous cancellation drain both workers before teardown.
+
+The checker walks the actual class array and compares all 58 names, modes, callback types and their order. It also checks 40 stock ARM64 immediate and opcode-load patterns for the 31 numeric battery and wireless fields. This is a static consistency test. Resistance ID and ADSP debug use separate 16-byte messages (opcodes 0 and 256). The trial validates response sizes and propagates transport errors. Stock extended debug logging is omitted. Writing firmware controls, including wireless voltage, OTG and gauge reset, has not been tested on hardware. Do not run these experiments on a device.
+
+The strict comparison exits 1 for two extra imports. The trial retains kernel_power_off for the existing emergency low-voltage check where the stock driver logs and skips that call. It also requires nx_zte_detach_callbacks for safe teardown. The work does not change signature verification, module version checks or the production boot configuration.
 
 Use the output directories printed by glink-clients.sh, transport.sh, display.sh, charging/compare.sh, the provider build and charging/hardware.sh. Set QTI to the new comparison directory before running the two checks.
 
@@ -111,4 +119,4 @@ bash nx809j/qcom/charging/test-qti.sh "$QTI"
 python3 nx809j/check-qti.py "$BOOT_MODULES" "$QTI"
 ```
 
-The UBSan host test extracts the staged callbacks and works with mocked GLINK, timers and locks. It checks property IDs, cache behavior on failures, scheduling, stop handling, bank indexing and lower limits. It cannot measure charge current or validate the board configuration.
+The UBSan host test extracts the staged callbacks and works with mocked GLINK, timers and locks. It checks property IDs, cache behavior on failures, scheduling, stop handling, polling mask bounds, fractional reporting, bank indexing and lower limits. It cannot measure charge current or validate the board configuration.

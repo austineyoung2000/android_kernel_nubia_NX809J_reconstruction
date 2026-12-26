@@ -48,7 +48,7 @@ static int zte_battery_psy_set_prop(struct zte_power_supply *psy,
 		rc = write_property_id(bc, &bc->psy_list[PSY_TYPE_BATTERY],
 				       NX_BATT_CHG_ENABLED, val->intval ? UINT_MAX : 0);
 		if (!rc)
-			bc->battery_charging_enabled = val->intval;
+			WRITE_ONCE(bc->battery_charging_enabled, val->intval);
 		return rc;
 	default:
 		return -EINVAL;
@@ -112,7 +112,6 @@ static int battery_chg_get_oem_charger_type(char *buf, const void *arg)
 	return scnprintf(buf, PAGE_SIZE, "%d\n", (int)usb->prop[NX_USB_OEM_TYPE]);
 }
 
-/* The two optional property polling masks are zero at stock probe. */
 static void battery_chg_update_soc_work(struct work_struct *work)
 {
 	struct battery_chg_dev *bc = container_of(to_delayed_work(work),
@@ -125,6 +124,7 @@ static void battery_chg_update_soc_work(struct work_struct *work)
 		return;
 	if (!read_property_id(bc, batt, BATT_CAPACITY)) {
 		capacity = batt->prop[BATT_CAPACITY];
+		nx_poll_properties(bc);
 		if (bc->last_capacity && bc->last_capacity != capacity)
 			power_supply_changed(batt->psy);
 		bc->last_capacity = capacity;
@@ -228,8 +228,12 @@ static int nx_register_supplies(struct battery_chg_dev *bc, struct power_supply_
 	psy = zte_devm_power_supply_register(bc->dev, &zte_batt_psy_desc, cfg);
 	if (IS_ERR(psy))
 		return PTR_ERR(psy);
+	bc->zte_battery = psy;
 	psy = zte_devm_power_supply_register(bc->dev, &zte_usb_psy_desc, cfg);
-	return PTR_ERR_OR_ZERO(psy);
+	if (IS_ERR(psy))
+		return PTR_ERR(psy);
+	bc->zte_usb = psy;
+	return 0;
 }
 
 static void nx_stop_supplies(struct battery_chg_dev *bc)

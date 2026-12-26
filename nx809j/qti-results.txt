@@ -1,8 +1,12 @@
-imports matching 76 stock 81 trial 83
-missing ['get_random_bytes', 'kobject_uevent_env', 'ktime_get_with_offset', 'ns_to_timespec64', 'snprintf'] extra ['__of_parse_phandle_with_args', 'kernel_power_off', 'nx_zte_detach_callbacks', 'of_count_phandle_with_args', 'of_device_is_compatible', 'of_drm_find_panel', 'panel_event_notifier_register'] changed []
+imports matching 81 stock 81 trial 83
+missing [] extra ['kernel_power_off', 'nx_zte_detach_callbacks'] changed []
 exports matching 3 stock 3 trial 3
 missing [] extra [] changed []
 Selected metadata matches True
+Class names, modes and callback types matching 58 stock 58 trial 58
+Missing class entries []
+Extra class entries [] different []
+Relative class order matches True
 zte_batt_psy_desc matches True
 zte_battery_props matches True
 zte_battery_psy_get_prop matches True
@@ -20,3 +24,7 @@ oem_charger_type_node matches True
 battery_chg_get_oem_charger_type matches True
 array_100w matches True
 array_80w matches True
+battery_chg_match_table matches True
+battery_chg_update_prop_work matches True
+battery_chg_report_fast_capacity_work matches True
+Stock property ID and opcode offset patterns matched 40

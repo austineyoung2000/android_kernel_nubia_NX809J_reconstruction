@@ -17,11 +17,16 @@ typedef uint32_t u32;
 enum { PSY_TYPE_BATTERY, PSY_TYPE_USB, PAGE_SIZE = 4096 };
 struct work_struct { int unused; };
 struct delayed_work { struct work_struct work; int delay; };
-struct psy_state { u32 prop[BATT_PROP_MAX]; int psy; };
+struct psy_state { u32 prop_count; u32 prop[BATT_PROP_MAX]; int psy; };
 struct battery_chg_dev {
+	int state, last_oem_type, fast_capacity, fast_lock;
+	int64_t fast_started;
+	bool fast_ready;
+	struct work_struct update_prop_work;
+	struct delayed_work report_fast_capacity_work;
 	int zte_lock, screen_lock, curr_thermal_level;
 	bool screen_on, zte_stopped, charging_enabled, battery_charging_enabled;
-	u32 last_capacity;
+	u32 last_capacity, poll_mask[2];
 	struct psy_state psy_list[2];
 	struct delayed_work screen_on_select_fcc_work, update_soc_work;
 };
@@ -30,6 +35,7 @@ union power_supply_propval { int intval; };
 #define zte_power_supply_get_drvdata(p) ((p)->bc)
 #define mutex_lock(p) ((void)(p))
 #define mutex_unlock(p) ((void)(p))
+#define WRITE_ONCE(x,v) ((x) = (v))
 #define guard(t) (void)
 #define scoped_guard(t,l) if ((l) != NULL)
 #define container_of(p,t,m) ((t *)((char *)(p) - offsetof(t,m)))
@@ -39,7 +45,7 @@ union power_supply_propval { int intval; };
 #define cancel_delayed_work(w) ((w)->delay = 0)
 #define cancel_delayed_work_sync(w) cancel_delayed_work(w)
 #define queue_delayed_work(q,w,d) ((w)->delay = (d))
-static int rc, id, notices, detached, applied;
+static int rc, id, notices, detached, applied, reads;
 static u32 payload;
 #define power_supply_changed(p) (++notices)
 #define nx_zte_detach_callbacks(p) (++detached)
@@ -53,7 +59,8 @@ static int kstrtobool(const char *s, bool *on)
 }
 static int read_property_id(struct battery_chg_dev *b, struct psy_state *p, int prop)
 {
-	assert(p == &b->psy_list[prop == BATT_CAPACITY ? PSY_TYPE_BATTERY : PSY_TYPE_USB]);
+	reads++;
+	assert(p == &b->psy_list[(prop == BATT_CAPACITY || prop == BATT_STATUS || prop == BATT_CURR_NOW) ? PSY_TYPE_BATTERY : PSY_TYPE_USB]);
 	id = prop;
 	return rc;
 }
@@ -70,7 +77,99 @@ static int usb_psy_set_icl(struct battery_chg_dev *b, int prop, int v)
 	payload = v;
 	return rc;
 }
+static void nx_poll_properties(struct battery_chg_dev *bc);
 #include "handlers.h"
+typedef int64_t s64;
+typedef uint8_t u8;
+struct timespec64 { s64 tv_sec; };
+static int test_seconds, events, last_wake;
+static char event[64];
+#define ktime_get_boottime_ts64(t) ((t)->tv_sec = test_seconds)
+#define clamp_t(t,x,l,h) ((x) < (l) ? (l) : min(x,h))
+#define pm_wakeup_dev_event(d,t,f) (last_wake = (t))
+#define get_random_bytes(ptr,n) (*(ptr) = 0xfd)
+#define READ_ONCE(x) (x)
+#define atomic_read(p) (*(p))
+#define PMIC_GLINK_STATE_UP 1
+#define POWER_SUPPLY_STATUS_CHARGING 1
+#define POWER_SUPPLY_STATUS_FULL 4
+#define DIV_ROUND_CLOSEST(a,b) (((a) + (b)/2)/(b))
+#define down_write(p) ((void)0)
+#define up_write(p) ((void)0)
+#define cancel_work_sync(w) ((void)0)
+#define KOBJ_CHANGE 2
+#define kobject_uevent_env(k,kind,env) capture_event(kind,env)
+static void capture_event(int kind, char **env)
+{
+	assert(kind == 2 && !env[1] && strlen(env[0]) < sizeof(event));
+	strcpy(event, env[0]);
+	events++;
+}
+#include "fast-capacity.h"
+static void test_fast(void)
+{
+	struct battery_chg_dev b = { .state = 1, .battery_charging_enabled = true,
+				     .fast_capacity = -EINVAL };
+	u32 *usb = b.psy_list[1].prop, *bat = b.psy_list[0].prop;
+	struct delayed_work *report = &b.report_fast_capacity_work;
+
+	assert(nx_fast_delay(5000000, 0) == 120);
+	assert(nx_fast_delay(5000000, 6000000) == 300);
+	assert(nx_fast_delay(5000000, 1000000) == 500);
+	usb[USB_ONLINE] = 1;
+	usb[NX_USB_OEM_TYPE] = 7;
+	b.psy_list[0].prop_count = BATT_PROP_MAX;
+	b.psy_list[1].prop_count = USB_PROP_MAX;
+	b.poll_mask[0] = 1U << BATT_CAPACITY;
+	b.poll_mask[1] = (1U << NX_USB_PRESENT) | (1U << 31);
+	reads = 0;
+	nx_poll_properties(&b);
+	assert(reads == 2 && id == NX_USB_PRESENT);
+	rc = -ETIMEDOUT;
+	nx_poll_properties(&b);
+	assert(reads == 3 && id == BATT_CAPACITY);
+	rc = 0;
+	b.poll_mask[0] = b.poll_mask[1] = 0;
+	bat[BATT_CAPACITY] = 5050;
+	bat[BATT_STATUS] = 1;
+	bat[BATT_CHG_FULL_DESIGN] = 5000000;
+	bat[BATT_CURR_NOW] = 6000000;
+	battery_chg_update_prop_work(&b.update_prop_work);
+	assert(!report->delay);
+	b.fast_ready = true;
+	rc = -ETIMEDOUT;
+	battery_chg_update_prop_work(&b.update_prop_work);
+	assert(!report->delay);
+	rc = 0;
+	battery_chg_update_prop_work(&b.update_prop_work);
+	assert(b.fast_capacity == 5113 && report->delay == 250 && last_wake == 1100);
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(!strcmp(event, "capacity=5114") && report->delay == 75 && last_wake == 400);
+	b.fast_capacity = 5199;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(!strcmp(event, "capacity=5199") && report->delay == 375);
+	bat[BATT_CAPACITY] = 5400;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(!strcmp(event, "capacity=5400") && report->delay == 50);
+	report->delay = 0;
+	usb[USB_ONLINE] = 0;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(events == 3 && !report->delay);
+	usb[USB_ONLINE] = 1;
+	test_seconds = 16;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(events == 4 && !report->delay);
+	b.fast_capacity = 9999;
+	bat[BATT_STATUS] = 4;
+	bat[BATT_CAPACITY] = 10000;
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(events == 5 && !strcmp(event, "capacity=10000") && !report->delay);
+	nx_stop_fast_capacity(&b);
+	battery_chg_update_prop_work(&b.update_prop_work);
+	battery_chg_report_fast_capacity_work(&report->work);
+	assert(!b.fast_ready && events == 5 && !report->delay);
+	puts("Fast capacity gate, timeout, delay bounds, rounding, disconnect, expiry and full passed");
+}
 
 int main(void)
 {
@@ -79,7 +178,7 @@ int main(void)
 	union power_supply_propval v = { 1 };
 	char buf[PAGE_SIZE];
 
-	assert(USB_PROP_MAX == 16 && BATT_PROP_MAX == 39 && BATT_CAPACITY == 4);
+	assert(USB_PROP_MAX == 16 && BATT_PROP_MAX == 51 && BATT_CAPACITY == 4);
 	assert(zte_battery_psy_prop_is_writeable(&p, 3));
 	assert(zte_battery_psy_prop_is_writeable(&p, 4));
 	assert(!zte_battery_psy_set_prop(&p, 3, &v) && id == 5 && payload == UINT_MAX);
@@ -133,5 +232,6 @@ int main(void)
 	assert(nx_bank_limit(40, 0, true, true, 123) == 123);
 	assert(nx_bank_limit(40, 40, true, true, UINT_MAX) == array_100w[39]);
 	assert(nx_bank_limit(19, 1, true, true, 123) == 123);
+	test_fast();
 	puts("QTI properties, error paths, screen and SOC work, shutdown and 60 thermal entries passed");
 }
