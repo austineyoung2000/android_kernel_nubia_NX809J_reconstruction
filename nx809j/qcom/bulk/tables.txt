@@ -1,0 +1,16 @@
+module tables rates selectors_and_dividers parent_names pins
+cambistmclkcc-canoe 1 3 0 0 0
+camcc-alor 15 55 0 0 0
+camcc-canoe 15 55 0 0 0
+debugcc-alor 20 0 311 310 0
+debugcc-canoe 20 0 325 324 0
+dispcc-canoe 4 20 0 0 0
+evacc-canoe 2 6 0 0 0
+gcc-alor 13 95 0 0 0
+gcc-canoe 15 103 0 0 0
+gpucc-canoe 2 10 0 0 0
+pinctrl-alor 1 0 0 0 206
+pinctrl-canoe 1 0 0 0 221
+pinctrl-chora 1 0 0 0 152
+videocc-canoe 7 42 0 0 0
+Total 117 389 636 634 579
