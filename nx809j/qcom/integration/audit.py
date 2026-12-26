@@ -93,6 +93,9 @@ def main():
     p.add_argument("--kernel-output",type=Path,required=True)
     p.add_argument("--report",type=Path,required=True)
     p.add_argument("--pin",action="append",default=[],type=Path,help="Explicit exact candidate, verified against reference")
+    p.add_argument("--prior-inventory",type=Path,help="Pin every previously selected artifact from a complete audited inventory")
+    p.add_argument("--improve",action="append",default=[],type=Path,help="Explicit strictly improved ABI candidate relative to prior inventory")
+    p.add_argument("--refresh-exact",action="append",default=[],type=Path,help="Rebuild a previously exact candidate for an explicitly audited source-consumer change")
     p.add_argument("--common-provider",action="append",default=[],type=Path,help="Explicit existing in-tree .ko outside vendor reference")
     p.add_argument("roots",nargs="+",type=Path)
     a=p.parse_args()
@@ -142,6 +145,43 @@ def main():
                 if str(f.resolve()) in order_paths and str(old["path"].resolve()) not in order_paths:
                     candidates[n][digest]=c
             else: candidates[n][digest]=c
+    if a.prior_inventory:
+        prior=load_rows(a.prior_inventory)
+        if len(prior)!=len(stock) or {r["module"] for r in prior}!=stock.keys():
+            raise SystemExit("Prior inventory must cover every reference module")
+        for r in prior:
+            n=r["module"]
+            digest=r.get("sha256","")
+            if not digest or digest not in candidates[n]:
+                raise SystemExit(f"Prior selected artifact unavailable: {n}")
+            pins[n]=digest
+    elif a.improve or a.refresh_exact:
+        raise SystemExit("--improve and --refresh-exact require --prior-inventory")
+    improvements={}
+    def grade_rank(c,s):
+        if (c["imports"],c["exports"],c["metadata"])==(s["imports"],s["exports"],s["metadata"]):
+            return 2
+        if all(c["imports"].get(k)==v for k,v in s["imports"].items()) and all(c["exports"].get(k)==v for k,v in s["exports"].items()):
+            return 1
+        return 0
+    for f in a.improve:
+        n=name(f.name); digest=sha(f)
+        if n not in stock or digest not in candidates[n] or n in improvements:
+            raise SystemExit(f"Invalid or duplicate improvement: {f}")
+        old=candidates[n][pins[n]]
+        new=candidates[n][digest]
+        st=stock[n]
+        if grade_rank(new,st)<=grade_rank(old,st) or new["metadata"]!=st["metadata"]:
+            raise SystemExit(f"Not a strict reference ABI improvement: {f}")
+        improvements[n]=digest
+    refreshed={}
+    for f in a.refresh_exact:
+        n=name(f.name); digest=sha(f)
+        if n not in stock or digest not in candidates[n] or n in improvements or n in refreshed:
+            raise SystemExit(f"Invalid or duplicate exact refresh: {f}")
+        if grade_rank(candidates[n][pins[n]],stock[n])!=2 or grade_rank(candidates[n][digest],stock[n])!=2:
+            raise SystemExit(f"Exact refresh must preserve all stock ABI and metadata: {f}")
+        refreshed[n]=digest
     explicit={}
     for f in a.pin:
         n=name(f.name); digest=sha(f)
@@ -161,7 +201,9 @@ def main():
         match=[c for c in opts if exact(c)]; cover=[c for c in opts if covered(c)]
         pinned=[c for c in opts if c["sha"]==pins.get(n)]
         reason="missing"; selected=None
-        if n in explicit: selected=candidates[n][explicit[n]];reason="explicit-exact-provider-pin"
+        if n in improvements: selected=candidates[n][improvements[n]];reason="explicit-abi-improvement"
+        elif n in refreshed: selected=candidates[n][refreshed[n]];reason="explicit-exact-consumer-rebuild"
+        elif n in explicit: selected=candidates[n][explicit[n]];reason="explicit-exact-provider-pin"
         elif pinned: selected=pinned[0];reason="pinned-prior-candidate"
         elif n in pins: reason="pinned-artifact-unavailable"
         elif len(match)==1: selected=match[0];reason="unique-exact"

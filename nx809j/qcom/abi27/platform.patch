@@ -1,0 +1,403 @@
+--- a/drivers/soc/qcom/smp2p_sleepstate.c
++++ b/drivers/soc/qcom/smp2p_sleepstate.c
+@@ -148,7 +148,7 @@
+ 
+ 	notify_ws = wakeup_source_register(&pdev->dev, "smp2p-sleepstate");
+ 	if (!notify_ws) {
+-		return -ENOMEM;
++		ret = -ENOMEM;
+ 		goto err_ws;
+ 	}
+ 
+@@ -171,7 +171,7 @@
+ 	return 0;
+ err:
+ 	wakeup_source_unregister(notify_ws);
+-	__pm_relax(notify_ws);
++	notify_ws = NULL;
+ err_ws:
+ 	unregister_pm_notifier(&sleepstate_pm_nb);
+ 	return ret;
+--- a/drivers/soc/qcom/sysmon_subsystem_stats.c
++++ b/drivers/soc/qcom/sysmon_subsystem_stats.c
+@@ -10,6 +10,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/soc/qcom/smem.h>
+ #include <linux/debugfs.h>
++#include <linux/proc_fs.h>
+ #include <linux/delay.h>
+ #include <linux/cdev.h>
+ #include <linux/soc/qcom/sysmon_subsystem_stats.h>
+@@ -1713,6 +1714,23 @@
+ 
+ DEFINE_SHOW_ATTRIBUTE(master_cdsp_stats);
+ 
++static struct proc_dir_entry *proc_entry_adsp_stats;
++static struct proc_dir_entry *proc_entry_cdsp_stats;
++
++static const struct proc_ops master_adsp_zte_stats_fops = {
++	.proc_open = master_adsp_stats_open,
++	.proc_read = seq_read,
++	.proc_lseek = seq_lseek,
++	.proc_release = single_release,
++};
++
++static const struct proc_ops master_cdsp_zte_stats_fops = {
++	.proc_open = master_cdsp_stats_open,
++	.proc_read = seq_read,
++	.proc_lseek = seq_lseek,
++	.proc_release = single_release,
++};
++
+ static long dsp_utilization_stats_ioctl(struct file *file, unsigned int ioctl_num,
+ 			unsigned long ioctl_params)
+ {
+@@ -1792,14 +1810,14 @@
+ static int  __init sysmon_stats_init(void)
+ {
+ 
+-	u32 ret;
++	int ret;
+ 	struct subsystem_stats *me = &g_subsystem_stats;
+ 
+ 	g_sysmon_stats.debugfs_dir = debugfs_create_dir("sysmon_subsystem_stats", NULL);
+ 
+-	if (!g_sysmon_stats.debugfs_dir) {
++	if (IS_ERR_OR_NULL(g_sysmon_stats.debugfs_dir)) {
+ 		pr_err("Failed to create debugfs directory for sysmon_subsystem_stats\n");
+-		goto debugfs_bail;
++		return g_sysmon_stats.debugfs_dir ? PTR_ERR(g_sysmon_stats.debugfs_dir) : -ENOMEM;
+ 	}
+ 
+ 	g_sysmon_stats.debugfs_master_adsp_stats =
+@@ -1826,7 +1844,8 @@
+ 	cdev_init(&me->sysmon_cdev, &sysmon_fops);
+ 	me->sysmon_cdev.owner = THIS_MODULE;
+ 
+-	if ((cdev_add(&me->sysmon_cdev, MKDEV(MAJOR(me->devno), 0), 1)) != 0) {
++	ret = cdev_add(&me->sysmon_cdev, MKDEV(MAJOR(me->devno), 0), 1);
++	if (ret) {
+ 		pr_err("Cannot add the subsystem stats device to the system\n");
+ 		goto cdev_add_fail;
+ 	}
+@@ -1834,6 +1853,7 @@
+ 	me->dev_class = class_create(SUBSYSTEMSTATS_CLASS_NAME_LOCAL);
+ 
+ 	if (IS_ERR(me->dev_class)) {
++		ret = PTR_ERR(me->dev_class);
+ 		pr_err("Cannot create the subsystem stats class\n");
+ 		goto class_bail;
+ 	}
+@@ -1842,9 +1862,20 @@
+ 						MKDEV(MAJOR(me->devno), 0),
+ 						NULL,
+ 						SUBSYSTEMSTATS_DEVICE_NAME_LOCAL))) {
++		ret = -ENODEV;
+ 		pr_err("Cannot create subsystem stats Device\n");
+ 		goto device_bail;
+ 	}
++
++	proc_entry_cdsp_stats = proc_create("master_cdsp_stats", 0, NULL,
++					 &master_cdsp_zte_stats_fops);
++	if (!proc_entry_cdsp_stats)
++		pr_err("Failed to create /proc/master_cdsp_stats\n");
++
++	proc_entry_adsp_stats = proc_create("master_adsp_stats", 0, NULL,
++					 &master_adsp_zte_stats_fops);
++	if (!proc_entry_adsp_stats)
++		pr_err("Failed to create /proc/master_adsp_stats\n");
+ 
+ 	pr_debug("Subsystem stats device inserted\n");
+ 	return 0;
+@@ -1856,12 +1887,15 @@
+ 	unregister_chrdev_region(me->devno, 1);
+ chardev_region_fail:
+ 	debugfs_remove_recursive(g_sysmon_stats.debugfs_dir);
+-debugfs_bail:
+-	return 0;
++	return ret;
+ }
+ 
+ static void __exit sysmon_stats_exit(void)
+ {
++	if (proc_entry_cdsp_stats)
++		remove_proc_entry("master_cdsp_stats", NULL);
++	if (proc_entry_adsp_stats)
++		remove_proc_entry("master_adsp_stats", NULL);
+ 	debugfs_remove_recursive(g_sysmon_stats.debugfs_dir);
+ 	device_destroy(g_subsystem_stats.dev_class, g_subsystem_stats.sysmon_cdev.dev);
+ 	class_destroy(g_subsystem_stats.dev_class);
+--- a/drivers/soc/qcom/msm_show_resume_irq.c
++++ b/drivers/soc/qcom/msm_show_resume_irq.c
+@@ -16,9 +16,237 @@
+ #include <linux/irq.h>
+ #include <linux/irqchip/arm-gic-v3.h>
+ #include <trace/hooks/cpuidle_psci.h>
++#include <linux/cgroup.h>
++#include <linux/cred.h>
++#include <linux/device.h>
++#include <linux/sched/signal.h>
++#include <linux/slab.h>
++#include <linux/workqueue.h>
++#include <trace/hooks/binder.h>
++#include <trace/hooks/signal.h>
++#include <trace/hooks/thermal.h>
++#include "drivers/android/binder_internal.h"
++
++#define UID_SIZE 100
++#define STATE_SIZE 10
++#define MIN_FREE_ASYNC_BINDER_BUFFER_SIZE (50 * 1024)
++
++/* ZTE NX729J source + NX809J stock-observed interfaces; avoid shared
++ * allocation pointer and teardown races in the older vendor implementation. */
++static struct device *unfreeze_dev;
++static struct workqueue_struct *unfreeze_eventqueue;
++static int state = 1;
++static bool notifier_ready;
++struct send_event_data {
++	const char *type;
++	unsigned int uid, pid;
++	struct work_struct work;
++};
++
++/* Layout from this common kernel's legacy_freezer.c, not a guessed offset. */
++struct nx_legacy_freezer {
++	struct cgroup_subsys_state css;
++	unsigned int state;
++};
++static bool cgroup_freezing(struct task_struct *task)
++{
++	struct cgroup_subsys_state *css;
++	bool ret = false;
++
++	rcu_read_lock();
++	css = task_css(task, freezer_cgrp_id);
++	if (css)
++		ret = !!(READ_ONCE(container_of(css, struct nx_legacy_freezer, css)->state) & 0xe);
++	rcu_read_unlock();
++	return ret;
++}
++static bool cgroup_is_cgroup2_freezing(struct task_struct *task)
++{
++	struct cgroup *cgrp;
++	bool ret = false;
++
++	rcu_read_lock();
++	cgrp = task_dfl_cgroup(task);
++	if (cgrp)
++		ret = cgrp->freezer.freeze;
++	rcu_read_unlock();
++	return ret;
++}
++static void sendevent_handler(struct work_struct *work)
++{
++	struct send_event_data *event = container_of(work, struct send_event_data, work);
++	char buf[UID_SIZE], *envp[] = { buf, NULL };
++
++	if (event->pid)
++		snprintf(buf, sizeof(buf), "%sUID=%u:%u", event->type, event->uid, event->pid);
++	else
++		snprintf(buf, sizeof(buf), "%sUID=%u", event->type, event->uid);
++	kobject_uevent_env(&unfreeze_dev->kobj, KOBJ_CHANGE, envp);
++	kfree(event);
++}
++static void send_unfreeze_event_withpid(const char *type, unsigned int uid,
++				       unsigned int pid)
++{
++	struct send_event_data *event;
++
++	if (!READ_ONCE(state) || !READ_ONCE(notifier_ready))
++		return;
++	event = kzalloc(sizeof(*event), GFP_ATOMIC);
++	if (!event)
++		return;
++	event->type = type;
++	event->uid = uid;
++	event->pid = pid;
++	INIT_WORK(&event->work, sendevent_handler);
++	queue_work(unfreeze_eventqueue, &event->work);
++}
++static void send_unfreeze_event(const char *type, unsigned int uid)
++{
++	send_unfreeze_event_withpid(type, uid, 0);
++}
++static ssize_t unfreeze_show_state(struct device *dev, struct device_attribute *attr, char *buf)
++{
++	return snprintf(buf, STATE_SIZE, "%d\n", READ_ONCE(state));
++}
++static ssize_t unfreeze_set_state(struct device *dev, struct device_attribute *attr,
++				 const char *buf, size_t count)
++{
++	int value, ret = kstrtoint(buf, 10, &value);
++
++	if (ret)
++		return ret;
++	WRITE_ONCE(state, value);
++	return count;
++}
++static ssize_t send(struct device *dev, struct device_attribute *attr,
++		    const char *buf, size_t count)
++{
++	char uid[UID_SIZE], *envp[] = { uid, NULL };
++
++	if (READ_ONCE(state) && READ_ONCE(notifier_ready)) {
++		snprintf(uid, sizeof(uid), "UID=%.*s", (int)min(count, sizeof(uid) - 5), buf);
++		send_unfreeze_event("KILL", 1000);
++		kobject_uevent_env(&dev->kobj, KOBJ_CHANGE, envp);
++	}
++	return count;
++}
++static DEVICE_ATTR(test, 0200, NULL, send);
++static DEVICE_ATTR(state, 0644, unfreeze_show_state, unfreeze_set_state);
++static struct attribute *unfreeze_event_attr[] = {
++	&dev_attr_test.attr, &dev_attr_state.attr, NULL,
++};
++static const struct attribute_group unfreeze_event_attr_group = {
++	.attrs = unfreeze_event_attr,
++};
++static const struct class unfreeze_event_class = { .name = "cpufreezer" };
++
++static void signal_catch_for_freeze(void *data, int sig, struct task_struct *killer,
++				   struct task_struct *dst)
++{
++	unsigned int uid;
++	if (!dst || (sig != SIGQUIT && sig != SIGABRT && sig != SIGKILL && sig != SIGSEGV))
++		return;
++	uid = __kuid_val(task_uid(dst));
++	if (cgroup_freezing(dst))
++		send_unfreeze_event_withpid("KILL", uid, dst->pid);
++	else if (cgroup_is_cgroup2_freezing(dst))
++		send_unfreeze_event("KILL", uid);
++}
++static void binder_catch_for_freeze_notify(void *data, struct binder_proc *proc,
++	struct binder_transaction *t, struct task_struct *binder_th_task,
++	bool pending_async, bool sync)
++{
++	struct task_struct *task = proc ? proc->tsk : NULL;
++	unsigned int uid;
++	if (!task || !sync)
++		return;
++	uid = __kuid_val(task_uid(task));
++	if (uid > 10000 && (cgroup_is_cgroup2_freezing(task) || cgroup_freezing(task)))
++		send_unfreeze_event("BINDER", uid);
++}
++static void binder_trans_for_freeze_notify(void *data, struct binder_proc *target_proc,
++	struct binder_proc *proc, struct binder_thread *thread, struct binder_transaction_data *tr)
++{
++	struct task_struct *task = target_proc ? target_proc->tsk : NULL;
++	unsigned int uid;
++	if (!task || !tr || !(tr->flags & TF_ONE_WAY))
++		return;
++	uid = __kuid_val(task_uid(task));
++	if (uid > 10000 && (cgroup_is_cgroup2_freezing(task) || cgroup_freezing(task)) &&
++	    READ_ONCE(target_proc->alloc.free_async_space) <= MIN_FREE_ASYNC_BINDER_BUFFER_SIZE)
++		send_unfreeze_event("BINDER", uid);
++}
++static void zte_thermal_pm_notify_suspend(void *data, struct thermal_zone_device *tz,
++					 int *irq_wakeable)
++{
++	*irq_wakeable = 1;
++}
++static int unfreeze_init(void)
++{
++	int ret;
++	ret = class_register(&unfreeze_event_class);
++	if (ret)
++		return ret;
++	unfreeze_dev = device_create(&unfreeze_event_class, NULL, MKDEV(0, 0), NULL, "unfreezer");
++	if (IS_ERR(unfreeze_dev)) {
++		ret = PTR_ERR(unfreeze_dev);
++		goto class_fail;
++	}
++	unfreeze_eventqueue = create_workqueue("send_unfreeze_event");
++	if (!unfreeze_eventqueue) {
++		ret = -ENOMEM;
++		goto device_fail;
++	}
++	ret = sysfs_create_group(&unfreeze_dev->kobj, &unfreeze_event_attr_group);
++	if (ret)
++		goto queue_fail;
++	ret = register_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
++	if (ret)
++		goto sysfs_fail;
++	ret = register_trace_android_vh_binder_proc_transaction_finish(binder_catch_for_freeze_notify, NULL);
++	if (ret)
++		goto signal_fail;
++	ret = register_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++	if (ret)
++		goto binder_fail;
++	ret = register_trace_android_vh_thermal_pm_notify_suspend(zte_thermal_pm_notify_suspend, NULL);
++	if (ret)
++		goto trans_fail;
++	WRITE_ONCE(notifier_ready, true);
++	return 0;
++trans_fail:
++	unregister_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++binder_fail:
++	unregister_trace_android_vh_binder_proc_transaction_finish(binder_catch_for_freeze_notify, NULL);
++signal_fail:
++	unregister_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
++	tracepoint_synchronize_unregister();
++sysfs_fail:
++	sysfs_remove_group(&unfreeze_dev->kobj, &unfreeze_event_attr_group);
++queue_fail:
++	destroy_workqueue(unfreeze_eventqueue);
++device_fail:
++	device_destroy(&unfreeze_event_class, MKDEV(0, 0));
++class_fail:
++	class_unregister(&unfreeze_event_class);
++	return ret;
++}
++static void unfreeze_exit(void)
++{
++	WRITE_ONCE(notifier_ready, false);
++	unregister_trace_android_vh_thermal_pm_notify_suspend(zte_thermal_pm_notify_suspend, NULL);
++	unregister_trace_android_vh_binder_trans(binder_trans_for_freeze_notify, NULL);
++	unregister_trace_android_vh_binder_proc_transaction_finish(binder_catch_for_freeze_notify, NULL);
++	unregister_trace_android_vh_do_send_sig_info(signal_catch_for_freeze, NULL);
++	tracepoint_synchronize_unregister();
++	sysfs_remove_group(&unfreeze_dev->kobj, &unfreeze_event_attr_group);
++	destroy_workqueue(unfreeze_eventqueue);
++	device_destroy(&unfreeze_event_class, MKDEV(0, 0));
++	class_unregister(&unfreeze_event_class);
++}
+ 
+ static void __iomem *base;
+-static int msm_show_resume_irq_mask;
++static int msm_show_resume_irq_mask = 1;
+ module_param_named(debug_mask, msm_show_resume_irq_mask, int, 0664);
+ 
+ static void msm_show_resume_irqs(void)
+@@ -96,6 +324,7 @@
+ 	unregister_trace_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL);
+ 	unregister_trace_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL);
+ 	unregister_syscore_ops(&gic_syscore_ops);
++	tracepoint_synchronize_unregister();
+ 	iounmap(base);
+ }
+ 
+@@ -113,7 +342,23 @@
+ 		.of_match_table = msm_show_resume_match_table,
+ 	},
+ };
+-module_platform_driver(msm_show_resume_dev_driver);
++static int __init msm_show_resume_irq_init(void)
++{
++	int ret = unfreeze_init();
++	if (ret)
++		return ret;
++	ret = platform_driver_register(&msm_show_resume_dev_driver);
++	if (ret)
++		unfreeze_exit();
++	return ret;
++}
++static void __exit msm_show_resume_irq_exit(void)
++{
++	platform_driver_unregister(&msm_show_resume_dev_driver);
++	unfreeze_exit();
++}
++module_init(msm_show_resume_irq_init);
++module_exit(msm_show_resume_irq_exit);
+ 
+ MODULE_DESCRIPTION("Qualcomm Technologies, Inc. MSM Show resume IRQ");
+ MODULE_LICENSE("GPL");

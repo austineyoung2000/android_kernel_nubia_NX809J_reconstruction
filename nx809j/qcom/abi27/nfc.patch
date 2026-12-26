@@ -1,0 +1,84 @@
+--- a/st21nfc.c
++++ b/st21nfc.c
+@@ -164,67 +164,8 @@
+ 	unsigned int polarity_mode;
+ };
+ 
+-static irqreturn_t st21nfc_clk_irq_threaded_handler(int irq, void *dev_id)
+-{
+-	struct st21nfc_device *st21nfc_dev = dev_id;
+-	bool value;
+-
+-	//pr_info("%s: enter\n",__func__);
+-
+-	value = gpiod_get_value(st21nfc_dev->gpiod_clkreq) > 0 ? true : false;
+-
+-	if (st21nfc_dev->clk_run && !value) {
+-		clk_disable_unprepare(st21nfc_dev->s_clk);
+-		st21nfc_dev->clk_run = false;
+-	} else if (!st21nfc_dev->clk_run && value) {
+-		clk_prepare_enable(st21nfc_dev->s_clk);
+-		st21nfc_dev->clk_run = true;
+-	}
+-
+-	return IRQ_HANDLED;
+-}
+-
+-/*
+- * Routine to enable clock.
+- * this routine can be extended to select from multiple
+- * sources based on clk_src_name.
+- */
+-static int st21nfc_clock_select(struct st21nfc_device *st21nfc_dev)
+-{
+-	int ret = 0;
+-	unsigned int irq = 0;
+-	irq = gpiod_to_irq(st21nfc_dev->gpiod_clkreq);
+-
+-	st21nfc_dev->s_clk = devm_clk_get(&st21nfc_dev->client->dev, "nfc_ref_clk");
+-
+-	/* if NULL we assume external crystal or newer MTK platform, and dont fail */
+-	if (IS_ERR_OR_NULL(st21nfc_dev->s_clk))
+-		return 0;
+-
+-	st21nfc_dev->clk_run = false;
+-
+-	if (st21nfc_dev->clk_run == false) {
+-		ret = clk_prepare_enable(st21nfc_dev->s_clk);
+-
+-		if (ret)
+-			goto err_clk;
+-
+-		st21nfc_dev->clk_run = true;
+-	}
+-
+-	ret = devm_request_threaded_irq(&st21nfc_dev->client->dev, irq, NULL, st21nfc_clk_irq_threaded_handler,
+-			IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
+-			st21nfc_dev->client->name, st21nfc_dev);
+-	if (ret < 0) {
+-		pr_err("%s : failed to register clkreq handler\n", __func__);
+-	}
+-
+-	return ret;
+-
+-err_clk:
+-	return -EINVAL;
+-}
+-
++/* The pinned NX809J reference has no software acquisition/enable path.
++ * Clock ownership remains with the board/pinctrl; keep deselect handling. */
+ /*
+  * Routine to disable clocks
+  */
+@@ -1386,11 +1327,6 @@
+ 		//st21nfc_dev->s_clk = devm_clk_get(dev,"nfc_ref_clk");
+ 		//clk_prepare_enable(st21nfc_dev->s_clk);
+ 
+-		ret = st21nfc_clock_select(st21nfc_dev);
+-		if (ret < 0) {
+-			pr_err("%s : st21nfc_clock_select failed\n", __func__);
+-			goto err_pidle_workqueue;
+-		}
+ 	}
+ 
+ 	client->irq = gpiod_to_irq(st21nfc_dev->gpiod_irq);
