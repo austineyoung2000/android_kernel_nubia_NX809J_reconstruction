@@ -48,6 +48,16 @@ if [[ ${NX_RPROC:-0} == 1 ]]; then
     make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
         M="$tmp/rproc" -j"${JOBS:-8}" rproc_qcom_common.o
 fi
+if [[ ${NX_USB:-0} == 1 ]]; then
+    test -s "$out/Module.symvers" || { echo 'USB requires a full kernel build' >&2; exit 1; }
+    mkdir "$tmp/usb"
+    git -C "$p" archive "$platform:drivers/usb/repeater" repeater.c repeater-qti-pmic-eusb2.c | tar -x -C "$tmp/usb"
+    git -C "$p" archive "$platform" include/linux/usb/{dwc3-msm.h,repeater.h} | tar -x -C "$tmp/usb"
+    git -C "$tmp/usb" apply --no-index "$here/usb/omit-optional.patch"
+    cp "$here/usb/Kbuild" "$tmp/usb/"
+    make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
+        M="$tmp/usb" -j"${JOBS:-8}" modules
+fi
 if [[ -n ${NX_REFERENCES:-} ]]; then
     python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
 fi

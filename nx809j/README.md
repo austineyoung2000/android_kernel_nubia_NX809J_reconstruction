@@ -1,5 +1,7 @@
 # NX809J kernel reconstruction
 
+[July device modules, Synx verification and USB build](DEVICE-MODULES.md)
+
 [Live device comparison and remoteproc results](LIVE-CHECK.md)
 
 [First verified build and unresolved dependencies](RESULTS.md)

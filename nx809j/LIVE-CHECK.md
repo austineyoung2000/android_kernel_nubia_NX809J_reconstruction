@@ -17,7 +17,7 @@ Against the pinned Coding-BR Pro+ vendor_boot inventory in vendor.tsv, compare.p
 
 The different files are msm_drm.ko, nubia_hw_version.ko, qcom_q6v5.ko, qcom_q6v5_pas.ko, repeater-qti-pmic-eusb2.ko, soc_fan.ko, synx-driver.ko, zte_led.ko and zte_misc.ko. Signing or packaging could also change a digest. A loaded name alone cannot identify which bytes were loaded. The capture shows /dev/zte_ir with mode 0660 and the ir_device label. No IR operation was tested.
 
-The observed synx-driver.ko digest is 01b53b07f5f596a01482d5818bd7d203d6e4e388b85b140ff42548be8f084406. Its interfaces still need direct inspection. Keep the pinned reference separate.
+The observed synx-driver.ko digest is 01b53b07f5f596a01482d5818bd7d203d6e4e388b85b140ff42548be8f084406. See [direct interface results](DEVICE-MODULES.md). Keep the pinned reference separate.
 
 ## Source build
 
