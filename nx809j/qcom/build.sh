@@ -40,6 +40,14 @@ cp -R "$root/vendor/qcom/opensource/mm-drivers/hw_fence/"{include,src} "$tmp/fen
 cp "$here/Kbuild" "$tmp/"
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 M="$tmp" \
     -j"${JOBS:-8}" msm-mmrm.o ipclite.o synx-driver.o msm_hw_fence.o
+if [[ ${NX_RPROC:-0} == 1 ]]; then
+    mkdir "$tmp/rproc"
+    git -C "$p" archive "$platform" drivers/remoteproc/{qcom_common.c,qcom_tracepoints.c,qcom_common.h} \
+        include/trace/events/rproc_qcom.h include/linux/{remoteproc/qcom_rproc.h,rpmsg/qcom_glink.h} | tar -x -C "$tmp/rproc"
+    cp "$here/rproc/Kbuild" "$tmp/rproc/"
+    make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
+        M="$tmp/rproc" -j"${JOBS:-8}" rproc_qcom_common.o
+fi
 if [[ -n ${NX_REFERENCES:-} ]]; then
     python3 "$here/../check-vendor.py" "$NX_REFERENCES" "$tmp"
 fi

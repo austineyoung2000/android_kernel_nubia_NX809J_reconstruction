@@ -21,7 +21,10 @@ for cmd in objects.rglob("*.cmd"):
     for name,value in re.findall(r"^#SYMVER (\w+) (0x\w+)",cmd.read_text(),re.M):
         add(versions,name,int(value,16))
 problem = False
-for name in ("zte_ir","msm-mmrm","synx-driver","ipclite","msm_hw_fence"):
+names = ("zte_ir","msm-mmrm","synx-driver","ipclite","msm_hw_fence")
+if (objects / "rproc").is_dir():
+    names += ("rproc_qcom_common",)
+for name in names:
     path = refs / (name+".ko")
     if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[path.name]:
         sys.exit(f"Unexpected stock hash for {name}")

@@ -25,12 +25,16 @@ for command in objects.rglob('*.cmd'):
     for key, value in re.findall(r'^#SYMVER (\w+) (0x\w+)',command.read_text(),re.M):
         if versions.setdefault(key,int(value,16)) != int(value,16):
             sys.exit("Conflicting symbol versions for "+key)
-for name in ("msm-mmrm","ipclite","synx-driver","msm_hw_fence"):
+names = ("msm-mmrm","ipclite","synx-driver","msm_hw_fence")
+if (objects / "rproc").is_dir():
+    names += ("rproc_qcom_common",)
+for name in names:
     stock = reference / (name+".ko")
     if hashlib.sha256(stock.read_bytes()).hexdigest() != hashes[stock.name]:
         sys.exit(f"Unexpected stock hash for {name}")
     expected = symbols(stock,"__ksymtab_")
-    built = symbols(objects / (name+".o"),"__export_symbol_")
+    folder = objects / "rproc" if name == "rproc_qcom_common" else objects
+    built = symbols(folder / (name+".o"),"__export_symbol_")
     for group,a,b in zip(("imports","exports"),expected,built):
         print(name,group,len(a & b),"of",len(a),"missing",sorted(a-b),"added",sorted(b-a))
         mismatch |= a != b

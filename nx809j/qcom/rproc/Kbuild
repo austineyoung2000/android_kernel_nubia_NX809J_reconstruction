@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += rproc_qcom_common.o
+rproc_qcom_common-y := drivers/remoteproc/qcom_common.o drivers/remoteproc/qcom_tracepoints.o
+ccflags-y += -I$(src) -I$(src)/include -DCONFIG_QCOM_RPROC_COMMON_MODULE=1
+ccflags-y += -I$(srctree)
+ccflags-y += -DCONFIG_RPROC_SSR_NOTIF_TIMEOUT=10000 -DCONFIG_RPMSG_QCOM_GLINK_MODULE=1 -DCONFIG_RPMSG_QCOM_GLINK_SMEM_MODULE=1 -DCONFIG_RPMSG_QCOM_SMD_MODULE=1
+ccflags-y += -include $(src)/include/linux/remoteproc/qcom_rproc.h -include $(src)/include/linux/rpmsg/qcom_glink.h

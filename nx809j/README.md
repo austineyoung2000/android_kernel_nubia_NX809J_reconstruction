@@ -1,5 +1,7 @@
 # NX809J kernel reconstruction
 
+[Live device comparison and remoteproc results](LIVE-CHECK.md)
+
 [First verified build and unresolved dependencies](RESULTS.md)
 This branch adds opt-in build tools under `nx809j/`. The original common kernel, vendor files, device trees and boot configuration remain untouched. No installation, automatic module loading, root integration, overclock or packaging is included.
 
@@ -21,6 +23,8 @@ bash nx809j/build.sh check
 bash nx809j/build.sh full
 bash nx809j/qcom/build.sh
 ```
+
+For the additional remoteproc object, run `NX_RPROC=1 bash nx809j/qcom/build.sh` after the kernel build. When checking against references, include rproc_qcom_common.ko in NX_REFERENCES. Both comparison tools include this object automatically when the output directory contains rproc/.
 
 The default check runs the host harness under ASan and UBSan and compiles the ARM64 IR object. Full builds request Image, in-tree modules and the IR module through normal modpost. The optional Qualcomm script creates a fresh directory under NX_OUT and prints its location. It downloads only fixed revisions to an isolated Git cache unless NX_MODULES_REPO and NX_PLATFORM_REPO point to existing clones with the required history. It also links ipclite.ko when the full kernel symbol table exists. The other three candidates stop at relocatable objects. The full provider graph is incomplete. Do not load objects or use a build as a phone update.
 
