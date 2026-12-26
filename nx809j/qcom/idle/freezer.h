@@ -84,17 +84,18 @@ static void sendevent_handler(struct work_struct *work)
 	pr_info("have send event uid is %u, reason is %s\n", uid, reason);
 }
 
-/* Only string literals are passed by the callers. Each work item owns its data. */
-static __always_inline void queue_unfreeze(const char *reason, unsigned int uid,
-					  unsigned int pid)
+static inline bool unfreeze_enabled(void)
 {
-	struct unfreeze_event *e;
+	if (READ_ONCE(state))
+		return true;
+	pr_err("cgroup event module state is %d, not send uevent!!!\n", 0);
+	return false;
+}
 
-	if (!READ_ONCE(state)) {
-		pr_err("cgroup event module state is %d, not send uevent!!!\n", 0);
-		return;
-	}
-	e = kzalloc(sizeof(*e), GFP_ATOMIC);
+/* Each producer has its own allocation tag. Work owns the private payload. */
+static __always_inline void queue_unfreeze(struct unfreeze_event *e,
+		const char *reason, unsigned int uid, unsigned int pid)
+{
 	if (!e) {
 		pr_err("send event malloc workqueue data is error!!!\n");
 		return;
@@ -114,12 +115,16 @@ void send_unfreeze_event_withpid(char *reason,
 				 unsigned int uid, unsigned int pid)
 {
 	pr_info("Need send event uid is %u, reason is %s\n", uid, reason);
-	queue_unfreeze(reason, uid, pid);
+	if (unfreeze_enabled())
+		queue_unfreeze(kzalloc(sizeof(struct unfreeze_event), GFP_ATOMIC),
+			       reason, uid, pid);
 }
 
 void send_unfreeze_event(char *reason, unsigned int uid)
 {
-	queue_unfreeze(reason, uid, 0);
+	if (unfreeze_enabled())
+		queue_unfreeze(kzalloc(sizeof(struct unfreeze_event), GFP_ATOMIC),
+			       reason, uid, 0);
 }
 
 static void signal_catch_for_freeze(void *data, int sig, struct task_struct *killer,
@@ -194,10 +199,11 @@ static ssize_t send(struct device *device, struct device_attribute *attr,
 static ssize_t unfreeze_show_state(struct device *device,
 		struct device_attribute *attr, char *buf)
 {
-	int value = READ_ONCE(state);
-
-	pr_info("show unfreeze event state is %d\n", value);
-	return min(snprintf(buf, 10, "%d\n", value), 9);
+	/* Regular sysfs attributes receive a cleared page from sysfs_kf_seq_show.
+	 * Preserve the vendor 10-byte formatting limit and full reported count.
+	 */
+	pr_info("show unfreeze event state is %d\n", READ_ONCE(state));
+	return snprintf(buf, 10, "%d\n", READ_ONCE(state));
 }
 
 static ssize_t unfreeze_set_state(struct device *device,

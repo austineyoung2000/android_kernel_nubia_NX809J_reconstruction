@@ -46,16 +46,14 @@ pending = {
         "a6680c337e070262e9c8171fd6c3b621b1fe89713988c4f241fa7649d5849a3b",
     ('msm_show_resume_irq.ko', 'send'):
         "1be5ea31b4b6f556b8e3dca2972510b54675a97d8c98150b9fb081b4ace372dd",
-    ('msm_show_resume_irq.ko', 'unfreeze_show_state'):
-        "7142ac616e594bd95ea720ca7f03feed053b3e6202440bc464ee5773cb92536f",
     ('msm_show_resume_irq.ko', 'unfreeze_set_state'):
         "629fcc9483c756eea69dd484c24e9dcbe22d0d80d8b03ca9d39994991ad1e2a9",
     ('msm_show_resume_irq.ko', 'readl_relaxed'):
-        "9d5285d6a48fc90875110684ec213d1e11052a13722f2299c7caec3cfa62503c",
+        "c6f3ca1b5b945e2c2b7657e1f4e11c68656e3c5755299b440a384afb4dcf7801",
     ('msm_show_resume_irq.ko', 'send_unfreeze_event_withpid'):
         "9251b177f7ceaece3e9f1f2fbba87bee05971ac86f417508305fbf40db63b25b",
     ('msm_show_resume_irq.ko', 'send_unfreeze_event'):
-        "41bd9f82e57ad96d9fad63df11f333d4f455bc06fcbb4a77ee0b8df51666b2d5",
+        "3dae383ed8b50827b7563b34a76099f1ec12a96fd09d4d0338cb27d11805f28f",
     ('qcom_lpm.ko', 'cluster_power_down'):
         "a2d89734c54fc1ba64dec9cb8fbe275fd9650e5a40c870f28d2c855c3efa323c",
     ('qcom_lpm.ko', 'lpm_select'):

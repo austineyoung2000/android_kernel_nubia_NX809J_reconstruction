@@ -1,0 +1,10 @@
+msm_show_resume_irq.ko
+Stock matched expected events for 3120 signals, 576 sync-hook and 2880 transaction-hook inputs
+Trial matched expected events for 3120 signals, 576 sync-hook and 2880 transaction-hook inputs
+Matching log formats and arguments 2008
+Matched 40 direct sender cases including allocation failures
+Matched 10 state readbacks
+slc_perfmon.ko
+Matched 50 counter snapshots
+qcom_lpm.ko
+Matched 3072 cluster power-down decisions

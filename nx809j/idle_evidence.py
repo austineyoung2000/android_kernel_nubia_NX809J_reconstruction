@@ -47,7 +47,20 @@ def resolve(path, functions):
     return tags, {k: [(w, named(r)) for w, r in ops] for k, ops in functions.items()}
 
 
+def allocation_tags(path):
+    with path.open("rb") as stream:
+        elf = ELFFile(stream)
+        return {s.name: (s["st_value"], s["st_size"])
+                for s in elf.get_section_by_name(".symtab").iter_symbols()
+                if s.name.endswith("._alloc_tag")}
+
+
 def check_resume(stock, trial, x, y):
+    tags = allocation_tags(stock)
+    sites = {"send_unfreeze_event._alloc_tag", "send_unfreeze_event_withpid._alloc_tag"}
+    if tags.keys() != sites or tags != allocation_tags(trial):
+        raise ValueError("Freezer allocation sites differ")
+    print("Matching freezer allocation tag names, offsets and sizes", len(tags))
     a, left = resolve(stock, x)
     b, right = resolve(trial, y)
     if a.keys() != FREEZER or a != b:

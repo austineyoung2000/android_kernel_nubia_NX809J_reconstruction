@@ -20,7 +20,7 @@ The [resume patch](qcom/idle/thermal.patch) restores the stock debug mask defaul
 
 ## Freezer reconstruction
 
-The [private implementation](qcom/idle/freezer.h) restores the 11 missing functions from the pinned ARM64 module. The trial now covers 41/41 stock imports with matching versions, 14/14 tracked data relocations and the full function name set. Both cgroup helpers now match the resolved stock code exactly. Nine functions still differ in the original comparison. The [additional checks](idle_evidence.py) account for two of those nine without suppressing the raw differences.
+The [private implementation](qcom/idle/freezer.h) restores the 11 missing functions from the pinned ARM64 module. The trial now covers 41/41 stock imports with matching versions, 14/14 tracked data relocations and the full function name set. Both cgroup helpers and the state reader match the resolved stock code exactly. Eight functions still differ in the original comparison. The [additional checks](idle_evidence.py) account for two of those eight without suppressing the raw differences. The remaining six were exercised against stock in emulation.
 
 All 11 freezer functions have the same four-byte ARM64 KCFI type prefixes as the pinned stock module. The cgroup v2 helper and both event senders use stock-style external linkage within the module, with no new exported symbols. The sender reason parameter matches the vendor type and remains read-only in use. The unified_freezing wrapper holds RCU across the cgroup read. A separate throwaway copy with one altered prefix was rejected with status 2.
 
@@ -29,10 +29,22 @@ All 11 freezer functions have the same four-byte ARM64 KCFI type prefixes as the
 | sendevent_handler | All 61 instructions agree after resolving the BSS address of dev by name and size. |
 | send | After resolving dev, only the order of the state load and stack-local environment stores differs. The checker verifies the exact swap. |
 | signal_catch_for_freeze and both Binder hooks | Retain protected task credential and cgroup reads and null handling. Instruction differences remain. |
-| Both send_unfreeze_event variants | Each allocation remains local to its producer. The stock global wsdata assignment is absent. The zero PID case is explicit. |
-| unfreeze_show_state and unfreeze_set_state | Keep a bounded return length, one read snapshot and a checked parse followed by WRITE_ONCE. Invalid writes preserve state and return the input count. |
+| Both send_unfreeze_event variants | Separate allocation sites restore both vendor allocation tags by name, offset and size. Each allocation remains local to its producer. The stock global wsdata assignment is absent. The zero PID case is explicit. |
+| unfreeze_show_state and unfreeze_set_state | The reader uses the stock 10-byte formatting buffer and snprintf return value. The writer keeps a checked parse followed by WRITE_ONCE. Invalid writes preserve state and return the input count. |
 
 Additional tests cover missing targets, zero PID, two outstanding events drained in reverse after disabling, nonzero signed state, maximum signed state display, allocation failures and long test messages. The tests use mock kernel interfaces. They do not execute vendor machine code.
+
+## ARM64 comparison
+
+The [emulator](qcom/idle/compare-events.py) runs the compiled stock and trial functions in isolated Unicorn instances. It checks the stock SHA-256 values against vendor.tsv and resolves the relocations used by these specific modules in memory. Only run it with the pinned stock inputs and trusted local builds. Kernel services, allocations, queue delivery and formatting use test doubles. Event workers run synchronously. Tests do not cover live races, real firmware, enabled tracing or timing on hardware.
+
+Both builds reproduced the same [emulation report](idle-emulation.txt).
+
+- Each module passed the same expected event checks for 3,120 signal inputs, 576 Binder finish inputs and 2,880 Binder transaction inputs. The matrix includes all 16 legacy flag combinations, absent and present unified cgroups, UID and memory boundaries, and a 64-bit free-space value.
+- Both senders were also called directly in 40 cases with enabled and disabled states and allocation failures. All 2,008 recorded log formats and arguments agreed.
+- Ten state readbacks matched including return counts and padding. For values such as 100000000, stock formats nine digits and reports ten bytes. Regular sysfs attributes receive a cleared page from sysfs_kf_seq_show in fs/sysfs/file.c. This matters for the trailing zero bytes. The earlier build failed this check by returning nine. Keep the attribute on the regular sysfs path.
+- The SLC counter reader agreed on 50 synthetic snapshots, including busy sequences, sequence changes during a copy, zero timestamps and varying counter counts.
+- Cluster power down agreed on 3,072 combinations of state index, injected CPU latency budget, CPU mask, timer flags, predicted wakeup and remaining time. The test compares the return value, selected state fields and timer operations. CPU idle state selection in lpm_select remains open.
 
 ## Other driver comparisons
 
@@ -54,7 +66,7 @@ For memlat_update_work, 509 of 510 resolved operations agree. The remaining pair
 
 These hooks report events to userspace. They do not directly thaw tasks or alter Binder transactions. The layout assertions check the task, credential, cgroup and Binder offsets against the prepared kernel. Host tests exercise 48 freezer combinations across 65 signal numbers and 24 Binder inputs per hook, plus allocation failure, state writes and event strings.
 
-Deliberate differences include RCU protection for cgroup and credential reads, private allocations with explicit zero PID, bounded state read length and checked registration. The workqueue exists before sysfs exposure. Failure and removal paths detach callbacks, synchronize, remove sysfs and drain work before destroying the device. This adds five kernel imports listed in the report. No security configuration changed.
+Deliberate differences include RCU protection for cgroup and credential reads, private allocations with explicit zero PID, and checked registration. The workqueue exists before sysfs exposure. Failure and removal paths detach callbacks, synchronize, remove sysfs and drain work before destroying the device. This adds five kernel imports listed in the report. No security configuration changed.
 
 The SLC counter loop still differs. An experimental equality-based retry condition produced more instruction differences and was discarded. The staged source retains the original comparison.
 
@@ -66,6 +78,8 @@ Use the prepared kernel output in NX_OUT and the performance, power and transpor
 bash nx809j/qcom/idle/build.sh "$PERF" "$POWER" "$TRANSPORT"
 bash nx809j/qcom/idle/test.sh "$STAGE"
 bash nx809j/qcom/idle/test-freezer.sh "$STAGE"
+# Requires pyelftools and Unicorn 2.1.4 for the emulation step.
+python3 nx809j/qcom/idle/compare-events.py "$BOOT_MODULES" "$STAGE"
 python3 nx809j/check-idle.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers" "$PERF" "$POWER" "$TRANSPORT"
 ```
 

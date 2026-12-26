@@ -130,7 +130,8 @@ int main(void)
     binder_catch_for_freeze_notify(NULL,&p,NULL,NULL,false,true);
     expect("BINDERUID=10002");
     assert(unfreeze_set_state(dev,NULL,"2147483647",10)==10);
-    assert(unfreeze_show_state(dev,NULL,buf)==9 && !strcmp(buf,"214748364"));
+    memset(buf,0,sizeof(buf));
+    assert(unfreeze_show_state(dev,NULL,buf)==11 && !memcmp(buf,"214748364\0\0",11));
     oom=1;
     binder_catch_for_freeze_notify(NULL,&p,NULL,NULL,false,true);
     signal_catch_for_freeze(NULL,9,NULL,&t);
