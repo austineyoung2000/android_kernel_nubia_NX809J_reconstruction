@@ -1,0 +1,3 @@
+module	path	sha256	imports	exports	vermagic
+rfkill	experimental-global-01/core/net/rfkill/rfkill.ko	ac951655fe6ad5438139bd52ccdf74264cf347b62c3ad701921b29226e901170	57	15	6.12.23-4k SMP preempt mod_unload modversions aarch64
+libarc4	experimental-global-01/core/lib/crypto/libarc4.ko	6b3f60ca2a5a0e5c9c7099a114c05effcbf4a8eba8df4694b3b7508f069f5fa0	1	2	6.12.23-4k SMP preempt mod_unload modversions aarch64

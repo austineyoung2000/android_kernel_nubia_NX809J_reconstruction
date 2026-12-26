@@ -1,0 +1,332 @@
+position	module	explicit_rank	blocklisted	candidate_selected	all_prerequisites
+1	gh_arm_drv	0	0	1	
+2	qti_regmap_debugfs	1	0	1	
+3	clk_scmi	17	0	1	
+4	deferred_free_helper	20	0	1	
+5	qcom_tzmem	25	0	1	
+6	qcom_hwspinlock	26	0	1	
+7	icc_clk	28	0	1	
+8	icc_debug	30	0	1	
+9	qnoc_qos	33	0	1	
+10	iommu_logger	36	0	1	
+11	msm_dma_iommu_mapping	37	0	1	
+12	qcom_ipcc	42	0	1	
+13	qcom_spmi_pmic	43	0	1	qti_regmap_debugfs
+14	qseecom_proxy	44	0	1	
+15	cqhci	45	0	1	
+16	nvmem_qcom_spmi_sdam	47	0	1	
+17	qcom_llcc_pmu	48	0	1	
+18	phy_qcom_ufs	50	0	1	
+19	phy_qcom_ufs_qmp_v4_canoe	51	0	1	phy_qcom_ufs
+20	phy_qcom_ufs_qrbtc_sdm845	52	0	1	phy_qcom_ufs
+21	qcom_reboot_reason	58	0	1	
+22	debug_regulator	59	0	1	
+23	proxy_consumer	60	0	1	
+24	gdsc_regulator	13	0	1	debug_regulator;proxy_consumer
+25	stub_regulator	62	0	1	debug_regulator
+26	rtc_pm8xxx	63	0	1	
+27	sg	64	0	1	
+28	cmd_db	73	0	1	
+29	debug_symbol	75	0	1	
+30	llcc_qcom	77	0	1	
+31	qcom_cpucp	83	0	1	
+32	qcom_scmi_vendor	21	0	1	qcom_cpucp
+33	qcom_scmi_client	68	0	1	qcom_scmi_vendor
+34	qcom_pmu_lib	67	0	1	qcom_llcc_pmu;qcom_scmi_client
+35	qcom_cpu_vendor_hooks	85	0	1	debug_symbol
+36	zte_ramdisk_reboot	91	0	1	
+37	smem	94	0	1	qcom_hwspinlock
+38	socinfo	95	0	1	smem
+39	spmi_pmic_arb	96	0	1	
+40	gh_dbl	100	0	1	
+41	gh_msgq	103	0	1	
+42	gh_rm_drv	104	0	1	gh_arm_drv;gh_dbl;gh_msgq
+43	qcom_scm	24	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_tzmem
+44	si_core_module	23	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem;qseecom_proxy
+45	qcom_iommu_util	39	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+46	arm_smmu	35	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;iommu_logger;qcom_iommu_util;qcom_scm;qcom_tzmem
+47	qcom_iommu_debug	38	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_iommu_util;qcom_scm;qcom_tzmem
+48	arm_smmu_pmu	49	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+49	mem_prot	72	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+50	gic_intr_routing	76	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+51	mdt_loader	78	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+52	qcom_ice	86	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+53	secure_buffer	93	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+54	ufshcd_crypto_qti	98	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_ice;qcom_scm;qcom_tzmem
+55	gh_mem_notifier	101	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv
+56	gh_rm_heap_manager	102	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;mem_prot;qcom_scm;qcom_tzmem
+57	mem_buf_dev	69	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_prot;qcom_scm;qcom_tzmem;secure_buffer
+58	qcom_dma_heaps	19	0	1	deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;msm_dma_iommu_mapping;qcom_scm;qcom_tzmem;secure_buffer
+59	mem_object	22	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;qcom_scm;qcom_tzmem;qseecom_proxy;secure_buffer;si_core_module
+60	mem_buf_msgq	71	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;qcom_scm;qcom_tzmem;secure_buffer
+61	mem_buf	70	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_buf_msgq;mem_prot;qcom_scm;qcom_tzmem;secure_buffer
+62	minidump	80	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+63	memory_dump_v2	79	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+64	qcom_logbuf_boot_log	87	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+65	qcom_logbuf_vendor_hooks	88	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+66	qcom_wdt_core	92	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem;zte_ramdisk_reboot
+67	qcom_soc_wdt	90	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;qcom_wdt_core;secure_buffer;smem;zte_ramdisk_reboot
+68	gh_vcpu_mgr	105	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv
+69	kmparam	106	0	1	
+70	qcom_dload_mode	57	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;kmparam;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;qcom_wdt_core;secure_buffer;smem;zte_ramdisk_reboot
+71	ifas_inner	107	0	1	
+72	sched_walt	108	0	1	smem;socinfo
+73	cpucp_fast	84	0	1	sched_walt;smem;socinfo
+74	qcom_ipc_logging	109	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+75	msm_gpi	18	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+76	i2c_msm_geni	27	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;msm_gpi;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+77	qcom_pdc	40	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+78	pinctrl_msm	54	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_pdc;qcom_scm;qcom_tzmem
+79	pinctrl_canoe	53	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;pinctrl_msm;qcom_scm;qcom_tzmem
+80	pinctrl_alor	55	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;pinctrl_msm;qcom_scm;qcom_tzmem
+81	pinctrl_chora	56	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;pinctrl_msm;qcom_scm;qcom_tzmem
+82	crm_v2	74	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+83	clk_qcom	6	0	1	crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+84	cambistmclkcc_canoe	2	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+85	camcc_alor	3	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+86	camcc_canoe	4	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+87	clk_dummy	5	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+88	debugcc_canoe	8	0	1	clk_dummy;clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+89	dispcc_canoe	9	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+90	evacc_canoe	10	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+91	gcc_alor	11	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+92	gcc_canoe	12	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+93	gpucc_canoe	14	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+94	tcsrcc_canoe	15	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+95	videocc_canoe	16	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+96	sdhci_msm	46	0	1	clk_qcom;cqhci;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_ice;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+97	pmic_pon_log	81	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+98	qcom_aoss	82	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+99	msm_qmp	41	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+100	qcom_rpmh	89	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+101	clk_rpmh	7	0	1	clk_qcom;cmd_db;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem
+102	icc_bcm_voter	29	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem
+103	icc_rpmh	31	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_bcm_voter;icc_debug;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem;socinfo
+104	qnoc_canoe	32	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_bcm_voter;icc_debug;icc_rpmh;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;qnoc_qos;secure_buffer;smem;socinfo
+105	qnoc_alor	34	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_bcm_voter;icc_debug;icc_rpmh;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;qnoc_qos;secure_buffer;smem;socinfo
+106	rpmh_regulator	61	0	1	cmd_db;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem
+107	dcvs_fp	65	0	1	cmd_db;crm_v2;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem
+108	qcom_dcvs	66	0	1	cmd_db;crm_v2;dcvs_fp;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;secure_buffer;smem
+109	qcom_tsens	97	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+110	ufs_qcom	99	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;phy_qcom_ufs;proxy_consumer;qcom_dma_heaps;qcom_ice;qcom_ipc_logging;qcom_scm;qcom_tzmem;sched_walt;secure_buffer;smem;socinfo;ufshcd_crypto_qti
+111	qrtr	110	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+112	rdbg	115	0	1	smem
+113	debugcc_alor	116	0	1	clk_dummy;clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+114	qcom_lpm	117	0	1	sched_walt;smem;socinfo
+115	qcom_rng	118	0	1	
+116	governor_gpubw_mon	119	0	1	
+117	governor_msm_adreno_tz	120	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+118	governor_msm_adreno_ro	121	0	1	
+119	bam_dma	122	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+120	qcom_edac	123	0	1	
+121	lt9611uxc	124	0	1	
+122	drm_display_helper	125	0	1	
+123	hwmon	126	0	1	
+124	qti_btl	128	0	1	hwmon
+125	coresight	134	0	1	
+126	coresight_csr	129	0	1	coresight
+127	coresight_cti	130	0	1	coresight
+128	coresight_funnel	132	0	1	coresight
+129	coresight_replicator	133	0	1	coresight
+130	coresight_tgu	139	0	1	coresight
+131	coresight_tpda	141	0	1	coresight
+132	coresight_tpdm	142	0	1	coresight;coresight_csr;gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+133	coresight_trace_noc	143	0	1	coresight
+134	coresight_uetm	144	0	1	coresight;coresight_csr;qcom_scmi_client
+135	stm_core	146	0	1	
+136	coresight_stm	138	0	1	coresight;coresight_csr;stm_core
+137	stm_console	145	0	1	stm_core
+138	stm_ftrace	147	0	1	stm_core
+139	stm_heartbeat	148	0	1	stm_core
+140	stm_p_ost	149	0	1	stm_core
+141	i3c_master_msm_geni	150	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;msm_gpi;pinctrl_msm;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+142	qcom_vadc_common	152	0	1	
+143	qcom_spmi_adc5_gen3	151	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qcom_vadc_common;secure_buffer;smem
+144	pm8941_pwrkey	154	0	1	kmparam
+145	msm_show_resume_irq	155	0	1	
+146	leds_qcom_lpg	157	0	1	
+147	ledtrig_pattern	159	0	1	
+148	leds_qpnp_vibrator_ldo	160	0	1	
+149	qcom_i2c_pmic	161	0	1	qti_regmap_debugfs
+150	nvmem_qfprom	162	0	1	
+151	phy_qcom_eusb2_repeater	164	0	1	
+152	phy_qcom_m31_eusb2	165	0	1	
+153	phy_qcom_qmp_combo	166	0	1	
+154	pinctrl_spmi_gpio	167	0	1	
+155	pinctrl_spmi_mpp	168	0	1	
+156	reboot_mode	170	0	1	
+157	qcom_pon	169	0	1	reboot_mode
+158	qptf	172	0	1	
+159	qti_power_telemetry	173	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qptf;secure_buffer;smem
+160	qti_ptd_share	174	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qptf;qti_power_telemetry;secure_buffer;smem
+161	qcom_amoled_regulator	175	0	1	debug_regulator
+162	qti_fixed_regulator	176	0	1	debug_regulator;proxy_consumer
+163	qti_ocp_notifier	177	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+164	qcom_pil_info	178	0	1	
+165	qcom_glink	186	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+166	glink_pkt	185	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+167	qcom_glink_smem	187	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+168	qcom_glink_spss	188	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+169	qcom_smd	189	0	1	smem
+170	rproc_qcom_common	184	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;secure_buffer;smem
+171	slimbus	190	0	1	
+172	bwmon	192	0	1	cmd_db;crm_v2;dcvs_fp;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dcvs;qcom_dma_heaps;qcom_ipc_logging;qcom_rpmh;qcom_scm;qcom_tzmem;sched_walt;secure_buffer;smem;socinfo
+173	memlat	193	0	1	cmd_db;crm_v2;dcvs_fp;debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dcvs;qcom_dma_heaps;qcom_ipc_logging;qcom_llcc_pmu;qcom_pmu_lib;qcom_rpmh;qcom_scm;qcom_scmi_client;qcom_tzmem;secure_buffer;smem
+174	sps_drv	196	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+175	qpace_drv	197	0	1	
+176	mpam	198	0	1	qcom_scmi_client
+177	cpu_mpam	199	0	1	mpam;qcom_scmi_client
+178	platform_mpam	200	0	1	mpam;qcom_scmi_client
+179	mpam_msc	201	0	1	
+180	mpam_msc_slc	202	0	1	llcc_qcom;mpam_msc;qcom_scmi_client
+181	slc_mpam	203	0	1	mpam;mpam_msc;platform_mpam;qcom_scmi_client
+182	boot_stats	206	0	1	
+183	cdsprm	207	0	1	
+184	cpucp_log	209	0	1	qcom_scmi_client
+185	cpuss_telemetry	210	0	1	
+186	dcc_v2	211	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+187	eud	213	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+188	qcom_fdcvs	214	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+189	gh_tlmm_vm_mem_access	215	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;pinctrl_msm;qcom_scm;qcom_tzmem
+190	glink_probe	216	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_glink_spss;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+191	hung_task_enh	217	0	1	
+192	llcc_heuristics	218	0	1	llcc_qcom;qcom_scmi_client
+193	mem_offline	219	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+194	mem_hooks	220	0	1	
+195	msm_show_epoch	222	0	1	
+196	qcom_sdei	223	0	1	
+197	msm_performance	224	0	1	qcom_llcc_pmu;qcom_pmu_lib;qcom_scmi_client;sched_walt;smem;socinfo
+198	panel_event_notifier	225	0	1	
+199	qti_amoled_ecm	127	0	1	hwmon;panel_event_notifier
+200	pcie_pdc	226	0	1	
+201	pci_msm_drv	163	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pcie_pdc;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+202	mhi	114	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pci_msm_drv;pcie_pdc;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+203	mhi_dev_satellite	112	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;mhi;minidump;msm_dma_iommu_mapping;pci_msm_drv;pcie_pdc;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+204	mhi_dev_uci	113	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;mhi;minidump;msm_dma_iommu_mapping;pci_msm_drv;pcie_pdc;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+205	qcom_cache_allocation	231	0	1	mpam;mpam_msc;qcom_scmi_client
+206	qcom_cpuss_sleep_stats_v4	232	0	1	cpuss_telemetry
+207	qcom_dynamic_ramoops	233	0	1	
+208	qcom_ramdump	235	0	1	
+209	microdump_collector	221	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_ramdump;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+210	qcom_stats	236	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_aoss;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+211	qcom_va_minidump	237	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+212	qcom_voltage_adj	238	0	1	
+213	qmi_helpers	239	0	1	
+214	coresight_qmi	135	0	1	coresight;qmi_helpers
+215	coresight_dummy	131	0	1	coresight;coresight_csr;coresight_qmi;qmi_helpers
+216	coresight_remote_etm	136	0	1	coresight;coresight_csr;coresight_qmi;qmi_helpers
+217	coresight_tmc_sec	137	0	1	coresight;coresight_csr;coresight_qmi;gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem;qmi_helpers
+218	qcom_sysmon	183	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem
+219	qcom_spss	182	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mdt_loader;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_glink_spss;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_sysmon;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem
+220	heap_mem_ext_v01	194	0	1	qmi_helpers
+221	msm_memshare	195	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;heap_mem_ext_v01;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem
+222	qcom_pdr_msg	228	0	1	qmi_helpers
+223	qcom_pd_mapper	227	0	1	qcom_pdr_msg;qmi_helpers
+224	pdr_interface	229	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem
+225	slim_qcom_ngd_ctrl	191	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;slimbus;smem
+226	qcom_lpm_monitor	234	0	1	qmi_helpers
+227	qsee_ipc_irq_bridge	240	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_ipcc;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+228	qti_pmic_glink	242	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem
+229	qti_glink_adc	153	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+230	altmode_glink	205	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+231	charger_ulog_glink	208	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+232	pmic_glink_debug	230	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+233	qti_battery_debug	241	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+234	slc_perfmon	243	0	1	qcom_scmi_client
+235	smp2p	244	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+236	smp2p_sleepstate	245	0	1	smem
+237	sysmon_subsystem_stats	246	0	1	smem
+238	sys_pm_vx	247	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_aoss;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_stats;qcom_tzmem;secure_buffer;smem
+239	wcd_usbss_i2c	248	0	1	qti_regmap_debugfs
+240	qcom_pmic_ecid	249	0	1	
+241	spi_msm_geni	250	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+242	spmi_pmic_arb_debug	251	0	1	
+243	bcl_pmic5	252	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+244	bcl_soc	253	0	1	
+245	cpu_hotplug	254	0	1	
+246	ddr_cdev	255	0	1	
+247	qcom_spmi_temp_alarm	256	0	1	
+248	qti_cpufreq_cdev	257	0	1	
+249	qti_devfreq_cdev	258	0	1	
+250	qti_qmi_cdev	259	0	1	qmi_helpers
+251	qti_qmi_sensor_v2	260	0	1	qmi_helpers
+252	qti_userspace_cdev	261	0	1	
+253	thermal_config	262	0	1	
+254	thermal_pause	263	0	1	sched_walt;smem;socinfo
+255	qti_thermal_vendor_hooks	264	0	1	
+256	qti_dynamic_hw_trip	265	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_scmi_client;qcom_tzmem;secure_buffer;smem
+257	lmh_stats	266	0	1	
+258	hvc_gunyah	267	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv
+259	msm_geni_serial	268	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+260	msm_sharedmem	269	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem
+261	f_fs_ipc_log	271	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+262	usb_f_ccid	272	0	1	
+263	usb_f_cdev	273	0	1	
+264	phy_generic	276	0	1	
+265	phy_msm_ssusb_qmp	278	0	1	
+266	phy_qcom_emu	279	0	1	
+267	redriver	281	0	1	
+268	nb7vpq904m	280	0	1	redriver
+269	repeater	282	0	1	
+270	phy_msm_m31_eusb2	277	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;qcom_scm;qcom_tzmem;repeater
+271	repeater_qti_pmic_eusb2	283	0	1	repeater
+272	ucsi_qti_glink	284	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem
+273	gh_ctrl	285	0	1	
+274	gh_irq_lend	286	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv
+275	gh_panic_notifier	287	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;gh_vcpu_mgr;qcom_scm;qcom_tzmem
+276	dmesg_dumper	212	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_ctrl;gh_dbl;gh_mem_notifier;gh_msgq;gh_panic_notifier;gh_rm_drv;gh_rm_heap_manager;gh_vcpu_mgr;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer;smem
+277	gh_rm_booster	288	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv
+278	gunyah_trace	289	0	1	
+279	ftmmod	290	0	1	gh_arm_drv;gh_dbl;gh_msgq;gh_rm_drv;kmparam;qcom_scm;qcom_tzmem
+280	zte_imem_info	291	0	1	
+281	pm_debug	292	0	1	smem
+282	zte_stats_info	293	0	1	
+283	zlog_exception	295	0	1	
+284	zlog_common	294	0	1	zlog_exception
+285	zte_led	158	0	1	zlog_common;zlog_exception
+286	qcom_q6v5	179	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_sysmon;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception
+287	zte_reboot_ext	180	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_q6v5;qcom_scm;qcom_smd;qcom_sysmon;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception
+288	qcom_q6v5_pas	181	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mdt_loader;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pil_info;qcom_q6v5;qcom_ramdump;qcom_scm;qcom_smd;qcom_sysmon;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception
+289	adsp_sleepmon	204	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mdt_loader;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_aoss;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pil_info;qcom_q6v5;qcom_q6v5_pas;qcom_ramdump;qcom_scm;qcom_smd;qcom_sysmon;qcom_tzmem;qmi_helpers;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception
+290	nubia_hw_version	297	0	1	
+291	soc_fan	298	0	1	leds_qcom_lpg
+292	gpio_keys_nubia	299	0	1	
+293	zte_misc	300	0	1	
+294	zlog_test	296	0	1	zlog_common;zlog_exception;zte_misc
+295	zte_power_supply	301	0	1	
+296	qti_battery_charger	171	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;nubia_hw_version;panel_event_notifier;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception;zte_misc;zte_power_supply
+297	leds_qcom_flash	156	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;nubia_hw_version;panel_event_notifier;pdr_interface;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qmi_helpers;qti_battery_charger;qti_pmic_glink;rproc_qcom_common;secure_buffer;smem;zlog_common;zlog_exception;zte_misc;zte_power_supply
+298	zte_charger_policy	302	0	1	zte_misc;zte_power_supply
+299	aw9620x	304	0	1	
+300	zte_fingerprint	305	0	1	panel_event_notifier;zlog_common;zlog_exception
+301	fp_goodix	306	0	1	panel_event_notifier;zlog_common;zlog_exception
+302	zte_ir	307	0	1	
+303	st54jnfc	308	0	1	zlog_common;zlog_exception
+304	st54jese	309	0	1	
+305	haptic_86938	310	0	1	
+306	awp1921	311	0	1	
+307	aw86320	312	0	1	
+308	zte_sensor_sensitivity	313	0	1	
+309	msm_sysstats	314	0	1	deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_scm;qcom_tzmem;secure_buffer
+310	zsmalloc	315	0	1	
+311	zram	111	0	1	qpace_drv;zsmalloc
+312	qrtr_gunyah	316	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qrtr;secure_buffer;smem
+313	qrtr_mhi	317	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;mhi;minidump;msm_dma_iommu_mapping;pci_msm_drv;pcie_pdc;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;qrtr;rproc_qcom_common;secure_buffer;smem
+314	qrtr_smd	318	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_ipc_logging;qcom_scm;qcom_tzmem;qrtr;secure_buffer;smem
+315	snd_usb_audio_qmi	319	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qmi_helpers;secure_buffer;smem
+316	msm_ext_display	321	0	1	
+317	sync_fence	322	0	1	
+318	msm_hw_fence	323	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+319	msm_hfi_core	324	0	1	
+320	msm_mmrm	325	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;secure_buffer;smem
+321	smcinvoke_dlkm	326	0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_object;mem_prot;qcom_scm;qcom_tzmem;qseecom_proxy;secure_buffer;si_core_module
+322	ipclite	328	0	1	qcom_hwspinlock
+323	synx_driver	327	0	1	debug_symbol;deferred_free_helper;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;ipclite;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;msm_hw_fence;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_ipc_logging;qcom_scm;qcom_smd;qcom_tzmem;rproc_qcom_common;secure_buffer;smem
+324	hdcp_qseecom_dlkm		0	1	gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;mem_buf_dev;mem_object;mem_prot;qcom_scm;qcom_tzmem;qseecom_proxy;secure_buffer;si_core_module;smcinvoke_dlkm
+325	phy_msm_snps_hs		0	0	
+326	dwc3_msm	270	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;eud;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;phy_generic;phy_msm_snps_hs;phy_msm_ssusb_qmp;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qti_regmap_debugfs;redriver;repeater;secure_buffer;smem;wcd_usbss_i2c
+327	usb_f_gsi	274	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;dwc3_msm;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qti_regmap_debugfs;redriver;repeater;secure_buffer;smem;wcd_usbss_i2c
+328	usb_f_qdss	275	0	1	clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;dwc3_msm;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_ipc_logging;qcom_scm;qcom_tzmem;qti_regmap_debugfs;redriver;repeater;secure_buffer;smem;wcd_usbss_i2c
+329	coresight_tmc	140	0	1	clk_qcom;coresight;coresight_csr;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;dwc3_msm;gdsc_regulator;gh_arm_drv;gh_dbl;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;icc_clk;mem_buf_dev;mem_prot;minidump;msm_dma_iommu_mapping;proxy_consumer;qcom_dma_heaps;qcom_iommu_util;qcom_ipc_logging;qcom_scm;qcom_tzmem;qti_regmap_debugfs;redriver;repeater;secure_buffer;smem;usb_f_qdss;wcd_usbss_i2c
+330	msm_drm	320	0	1	altmode_glink;clk_qcom;crm_v2;debug_regulator;debug_symbol;deferred_free_helper;drm_display_helper;dwc3_msm;gdsc_regulator;gh_arm_drv;gh_dbl;gh_irq_lend;gh_mem_notifier;gh_msgq;gh_rm_drv;gh_rm_heap_manager;hdcp_qseecom_dlkm;icc_clk;ipclite;llcc_qcom;mem_buf_dev;mem_object;mem_prot;minidump;msm_dma_iommu_mapping;msm_ext_display;msm_hfi_core;msm_hw_fence;panel_event_notifier;pdr_interface;pinctrl_msm;proxy_consumer;qcom_dma_heaps;qcom_glink;qcom_glink_smem;qcom_iommu_util;qcom_ipc_logging;qcom_pdr_msg;qcom_scm;qcom_smd;qcom_tzmem;qcom_va_minidump;qmi_helpers;qnoc_canoe;qseecom_proxy;qti_pmic_glink;qti_regmap_debugfs;redriver;repeater;rproc_qcom_common;secure_buffer;si_core_module;smcinvoke_dlkm;smem;socinfo;spmi_pmic_arb;sync_fence;synx_driver;wcd_usbss_i2c
+331	zte_tpd	303	0	1	kmparam;msm_drm;panel_event_notifier;zlog_common;zlog_exception

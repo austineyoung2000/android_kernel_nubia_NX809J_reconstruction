@@ -1,0 +1,39 @@
+--- a/soc_fan.c
++++ b/soc_fan.c
+@@ -231,7 +231,7 @@
+ 	struct device_node *np = dev->of_node;
+ 	struct pinctrl *pins;
+ 	const char *name;
+-	int speed, rc;
++	int speed, rc, label_len;
+ 	u32 uv;
+ 
+ 	if (!np || of_property_read_u32(np, "fan,voltage", &uv) || !uv || uv > INT_MAX)
+@@ -242,12 +242,26 @@
+ 	rc = regulator_set_voltage(f->rail, uv, uv);
+ 	if (rc)
+ 		return rc;
++	/* The reference probe reports the regulator's actual state. Do not
++	 * adopt that state as our enable reference: another consumer can own it.
++	 */
++	rc = regulator_is_enabled(f->rail);
++	if (rc < 0)
++		dev_warn(dev, "fan rail state unavailable: %d\n", rc);
++	else if (rc)
++		dev_warn(dev, "fan rail already enabled at probe\n");
+ 	pins = devm_pinctrl_get_select_default(dev);
+ 	if (IS_ERR(pins))
+ 		return PTR_ERR(pins);
+ 	for_each_available_child_of_node_scoped(np, child) {
+-		if (of_property_read_string(child, "label", &name))
++		/* Match the observed label-or-node-name lookup, but reject malformed
++		 * non-NUL-terminated labels rather than reading past the property.
++		 */
++		name = of_get_property(child, "label", &label_len);
++		if (!name)
+ 			name = child->name;
++		else if (label_len <= 0 || !memchr(name, '\0', label_len))
++			return -EINVAL;
+ 		if (!name || strncmp(name, "fan", 3))
+ 			continue;
+ 		if (f->pwm)

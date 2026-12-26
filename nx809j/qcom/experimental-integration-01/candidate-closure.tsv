@@ -1,0 +1,338 @@
+module	offline_state	prerequisites
+adsp_sleepmon	no-unresolved-static-edge	qcom_q6v5_pas;rproc_qcom_common;smem
+altmode_glink	no-unresolved-static-edge	qcom_ipc_logging;qti_pmic_glink
+arm_smmu	no-unresolved-static-edge	iommu_logger;qcom_iommu_util;qcom_scm
+arm_smmu_pmu	no-unresolved-static-edge	qcom_scm
+aw86320	no-unresolved-static-edge	
+aw9620x	no-unresolved-static-edge	
+awp1921	held	
+bam_dma	no-unresolved-static-edge	qcom_ipc_logging
+bcl_pmic5	no-unresolved-static-edge	qcom_ipc_logging
+bcl_soc	no-unresolved-static-edge	
+boot_stats	no-unresolved-static-edge	
+bwmon	held	qcom_dcvs;sched_walt
+cambistmclkcc_canoe	no-unresolved-static-edge	clk_qcom
+camcc_alor	no-unresolved-static-edge	clk_qcom
+camcc_canoe	no-unresolved-static-edge	clk_qcom
+cdsprm	no-unresolved-static-edge	
+cfg80211	no-unresolved-static-edge	rfkill
+charger_ulog_glink	no-unresolved-static-edge	qcom_ipc_logging;qti_pmic_glink
+clk_dummy	no-unresolved-static-edge	clk_qcom
+clk_qcom	no-unresolved-static-edge	crm_v2;gdsc_regulator;icc_clk;minidump
+clk_rpmh	no-unresolved-static-edge	clk_qcom;cmd_db;qcom_rpmh
+clk_scmi	no-unresolved-static-edge	
+cmd_db	no-unresolved-static-edge	
+coresight	no-unresolved-static-edge	
+coresight_csr	no-unresolved-static-edge	coresight
+coresight_cti	no-unresolved-static-edge	coresight
+coresight_dummy	no-unresolved-static-edge	coresight;coresight_csr;coresight_qmi
+coresight_funnel	no-unresolved-static-edge	coresight
+coresight_qmi	no-unresolved-static-edge	coresight;qmi_helpers
+coresight_remote_etm	no-unresolved-static-edge	coresight;coresight_csr;coresight_qmi
+coresight_replicator	no-unresolved-static-edge	coresight
+coresight_stm	no-unresolved-static-edge	coresight;coresight_csr;stm_core
+coresight_tgu	no-unresolved-static-edge	coresight
+coresight_tmc	held	coresight;coresight_csr;qcom_iommu_util;usb_f_qdss
+coresight_tmc_sec	no-unresolved-static-edge	coresight;coresight_csr;coresight_qmi;qcom_scm
+coresight_tpda	no-unresolved-static-edge	coresight
+coresight_tpdm	no-unresolved-static-edge	coresight;coresight_csr;qcom_scm
+coresight_trace_noc	no-unresolved-static-edge	coresight
+coresight_uetm	no-unresolved-static-edge	coresight;coresight_csr;qcom_scmi_client
+cpu_hotplug	no-unresolved-static-edge	
+cpu_mpam	no-unresolved-static-edge	mpam
+cpucp_fast	held	sched_walt
+cpucp_log	no-unresolved-static-edge	qcom_scmi_client
+cpuss_telemetry	no-unresolved-static-edge	
+cqhci	no-unresolved-static-edge	
+crm_v2	no-unresolved-static-edge	qcom_ipc_logging
+dcc_v2	no-unresolved-static-edge	minidump
+dcvs_fp	no-unresolved-static-edge	cmd_db;qcom_rpmh
+ddr_cdev	no-unresolved-static-edge	
+debug_regulator	no-unresolved-static-edge	
+debug_symbol	no-unresolved-static-edge	
+debugcc_alor	no-unresolved-static-edge	clk_dummy;clk_qcom
+debugcc_canoe	no-unresolved-static-edge	clk_dummy;clk_qcom
+deferred_free_helper	no-unresolved-static-edge	
+dispcc_canoe	no-unresolved-static-edge	clk_qcom
+dmesg_dumper	no-unresolved-static-edge	gh_ctrl;gh_dbl;gh_panic_notifier;gh_rm_drv;minidump;qcom_scm
+drm_display_helper	no-unresolved-static-edge	
+dwc3_msm	held	clk_qcom;qcom_ipc_logging;redriver;repeater;wcd_usbss_i2c
+eud	no-unresolved-static-edge	qcom_scm
+evacc_canoe	no-unresolved-static-edge	clk_qcom
+f_fs_ipc_log	no-unresolved-static-edge	qcom_ipc_logging
+fp_goodix	no-unresolved-static-edge	panel_event_notifier;zlog_common
+ftmmod	no-unresolved-static-edge	kmparam;qcom_scm
+gcc_alor	no-unresolved-static-edge	clk_qcom
+gcc_canoe	no-unresolved-static-edge	clk_qcom
+gdsc_regulator	no-unresolved-static-edge	debug_regulator;proxy_consumer
+gh_arm_drv	no-unresolved-static-edge	
+gh_ctrl	no-unresolved-static-edge	
+gh_dbl	no-unresolved-static-edge	
+gh_irq_lend	no-unresolved-static-edge	gh_rm_drv
+gh_mem_notifier	no-unresolved-static-edge	gh_rm_drv
+gh_msgq	no-unresolved-static-edge	
+gh_panic_notifier	no-unresolved-static-edge	gh_dbl;gh_rm_drv;gh_vcpu_mgr;qcom_scm
+gh_rm_booster	no-unresolved-static-edge	gh_rm_drv
+gh_rm_drv	no-unresolved-static-edge	gh_arm_drv;gh_dbl;gh_msgq
+gh_rm_heap_manager	no-unresolved-static-edge	gh_rm_drv;mem_prot
+gh_tlmm_vm_mem_access	no-unresolved-static-edge	gh_mem_notifier;gh_rm_drv;pinctrl_msm
+gh_vcpu_mgr	no-unresolved-static-edge	gh_rm_drv
+gic_intr_routing	no-unresolved-static-edge	qcom_scm
+glink_pkt	no-unresolved-static-edge	qcom_glink;qcom_ipc_logging
+glink_probe	no-unresolved-static-edge	qcom_glink;qcom_glink_smem;qcom_glink_spss;qcom_ipc_logging;rproc_qcom_common
+governor_gpubw_mon	no-unresolved-static-edge	
+governor_msm_adreno_ro	no-unresolved-static-edge	
+governor_msm_adreno_tz	no-unresolved-static-edge	qcom_scm
+gpio_keys_nubia	no-unresolved-static-edge	
+gpucc_canoe	no-unresolved-static-edge	clk_qcom
+gunyah_trace	no-unresolved-static-edge	
+haptic_86938	held	
+hdcp_qseecom_dlkm	no-unresolved-static-edge	qcom_scm;qseecom_proxy;smcinvoke_dlkm
+heap_mem_ext_v01	no-unresolved-static-edge	qmi_helpers
+hung_task_enh	no-unresolved-static-edge	
+hvc_gunyah	no-unresolved-static-edge	gh_rm_drv
+hwmon	no-unresolved-static-edge	
+i2c_msm_geni	no-unresolved-static-edge	msm_gpi;qcom_ipc_logging
+i3c_master_msm_geni	no-unresolved-static-edge	msm_gpi;pinctrl_msm;qcom_ipc_logging
+icc_bcm_voter	no-unresolved-static-edge	crm_v2;qcom_rpmh
+icc_clk	no-unresolved-static-edge	
+icc_debug	no-unresolved-static-edge	
+icc_rpmh	no-unresolved-static-edge	cmd_db;icc_bcm_voter;icc_debug;socinfo
+ifas_inner	no-unresolved-static-edge	
+iommu_logger	no-unresolved-static-edge	
+ipclite	no-unresolved-static-edge	
+kmparam	no-unresolved-static-edge	
+leds_qcom_flash	no-unresolved-static-edge	qti_battery_charger
+leds_qcom_lpg	no-unresolved-static-edge	
+leds_qpnp_vibrator_ldo	no-unresolved-static-edge	
+ledtrig_pattern	no-unresolved-static-edge	
+libarc4	no-unresolved-static-edge	
+llcc_heuristics	no-unresolved-static-edge	qcom_scmi_client
+llcc_qcom	no-unresolved-static-edge	
+lmh_stats	no-unresolved-static-edge	
+lt9611uxc	no-unresolved-static-edge	
+mac80211	no-unresolved-static-edge	cfg80211;libarc4
+mdt_loader	no-unresolved-static-edge	qcom_scm
+mem_buf	no-unresolved-static-edge	mem_buf_dev;mem_buf_msgq
+mem_buf_dev	no-unresolved-static-edge	gh_mem_notifier;gh_rm_drv;gh_rm_heap_manager;secure_buffer
+mem_buf_msgq	no-unresolved-static-edge	gh_msgq;mem_buf_dev
+mem_hooks	no-unresolved-static-edge	
+mem_object	no-unresolved-static-edge	mem_buf_dev;qcom_scm;si_core_module
+mem_offline	no-unresolved-static-edge	qcom_aoss
+mem_prot	no-unresolved-static-edge	qcom_scm
+memlat	no-unresolved-static-edge	qcom_dcvs;qcom_pmu_lib;qcom_scmi_client
+memory_dump_v2	no-unresolved-static-edge	minidump;qcom_scm
+mhi	held	pci_msm_drv;qcom_ipc_logging
+mhi_dev_satellite	held	mhi;qcom_ipc_logging
+mhi_dev_uci	held	mhi;qcom_ipc_logging
+microdump_collector	no-unresolved-static-edge	qcom_ramdump;rproc_qcom_common;smem
+minidump	no-unresolved-static-edge	debug_symbol;qcom_dma_heaps;smem
+mpam	no-unresolved-static-edge	qcom_scmi_client
+mpam_msc	no-unresolved-static-edge	
+mpam_msc_slc	no-unresolved-static-edge	mpam_msc;qcom_scmi_client
+msm_dma_iommu_mapping	no-unresolved-static-edge	
+msm_drm	held	altmode_glink;clk_qcom;crm_v2;drm_display_helper;dwc3_msm;gh_irq_lend;gh_mem_notifier;gh_msgq;gh_rm_drv;hdcp_qseecom_dlkm;llcc_qcom;mem_buf_dev;msm_dma_iommu_mapping;msm_ext_display;msm_hfi_core;msm_hw_fence;panel_event_notifier;pinctrl_msm;qcom_iommu_util;qcom_ipc_logging;qcom_scm;qcom_va_minidump;socinfo;spmi_pmic_arb;sync_fence;synx_driver;wcd_usbss_i2c
+msm_ext_display	no-unresolved-static-edge	
+msm_geni_serial	no-unresolved-static-edge	qcom_ipc_logging
+msm_gpi	no-unresolved-static-edge	qcom_ipc_logging;smem
+msm_hfi_core	no-unresolved-static-edge	
+msm_hw_fence	no-unresolved-static-edge	gh_dbl;gh_rm_drv;qcom_scm;rproc_qcom_common
+msm_memshare	no-unresolved-static-edge	heap_mem_ext_v01;qcom_glink;qcom_scm;qmi_helpers;rproc_qcom_common
+msm_mmrm	no-unresolved-static-edge	clk_qcom
+msm_performance	held	qcom_pmu_lib;sched_walt
+msm_qmp	no-unresolved-static-edge	qcom_aoss;qcom_ipc_logging;smem
+msm_sharedmem	no-unresolved-static-edge	qcom_scm
+msm_show_epoch	no-unresolved-static-edge	
+msm_show_resume_irq	no-unresolved-static-edge	
+msm_sysstats	no-unresolved-static-edge	qcom_dma_heaps
+nb7vpq904m	no-unresolved-static-edge	redriver
+nubia_hw_version	no-unresolved-static-edge	
+nvmem_qcom_spmi_sdam	no-unresolved-static-edge	
+nvmem_qfprom	no-unresolved-static-edge	
+panel_event_notifier	no-unresolved-static-edge	
+pci_msm_drv	held	clk_qcom;crm_v2;pcie_pdc;pinctrl_msm;qcom_ipc_logging;rproc_qcom_common
+pcie_pdc	no-unresolved-static-edge	
+pdr_interface	no-unresolved-static-edge	qcom_pdr_msg;qmi_helpers;rproc_qcom_common
+phy_generic	no-unresolved-static-edge	
+phy_msm_m31_eusb2	no-unresolved-static-edge	qcom_scm;repeater
+phy_msm_ssusb_qmp	no-unresolved-static-edge	
+phy_qcom_emu	no-unresolved-static-edge	
+phy_qcom_eusb2_repeater	no-unresolved-static-edge	
+phy_qcom_m31_eusb2	no-unresolved-static-edge	
+phy_qcom_qmp_combo	no-unresolved-static-edge	
+phy_qcom_ufs	no-unresolved-static-edge	
+phy_qcom_ufs_qmp_v4_canoe	no-unresolved-static-edge	phy_qcom_ufs
+phy_qcom_ufs_qrbtc_sdm845	no-unresolved-static-edge	phy_qcom_ufs
+pinctrl_alor	no-unresolved-static-edge	pinctrl_msm
+pinctrl_canoe	no-unresolved-static-edge	pinctrl_msm
+pinctrl_chora	no-unresolved-static-edge	pinctrl_msm
+pinctrl_msm	no-unresolved-static-edge	qcom_scm
+pinctrl_spmi_gpio	no-unresolved-static-edge	
+pinctrl_spmi_mpp	no-unresolved-static-edge	
+platform_mpam	no-unresolved-static-edge	mpam
+pm8941_pwrkey	held	kmparam
+pm_debug	no-unresolved-static-edge	smem
+pmic_glink_debug	no-unresolved-static-edge	qti_pmic_glink
+pmic_pon_log	no-unresolved-static-edge	qcom_ipc_logging
+proxy_consumer	no-unresolved-static-edge	
+qcom_amoled_regulator	no-unresolved-static-edge	debug_regulator
+qcom_aoss	no-unresolved-static-edge	qcom_ipc_logging
+qcom_cache_allocation	no-unresolved-static-edge	mpam;mpam_msc
+qcom_cpu_vendor_hooks	no-unresolved-static-edge	debug_symbol
+qcom_cpucp	no-unresolved-static-edge	
+qcom_cpuss_sleep_stats_v4	no-unresolved-static-edge	cpuss_telemetry
+qcom_dcvs	no-unresolved-static-edge	dcvs_fp
+qcom_dload_mode	held	kmparam;minidump;qcom_scm
+qcom_dma_heaps	no-unresolved-static-edge	deferred_free_helper;mem_buf_dev;msm_dma_iommu_mapping;qcom_scm;secure_buffer
+qcom_dynamic_ramoops	no-unresolved-static-edge	
+qcom_edac	no-unresolved-static-edge	
+qcom_fdcvs	no-unresolved-static-edge	qcom_aoss
+qcom_glink	no-unresolved-static-edge	qcom_ipc_logging
+qcom_glink_smem	no-unresolved-static-edge	qcom_glink;qcom_ipc_logging;smem
+qcom_glink_spss	no-unresolved-static-edge	qcom_glink;smem
+qcom_hwspinlock	no-unresolved-static-edge	
+qcom_i2c_pmic	held	qti_regmap_debugfs
+qcom_ice	no-unresolved-static-edge	qcom_scm
+qcom_iommu_debug	no-unresolved-static-edge	qcom_iommu_util
+qcom_iommu_util	no-unresolved-static-edge	qcom_scm
+qcom_ipc_logging	no-unresolved-static-edge	minidump
+qcom_ipcc	no-unresolved-static-edge	
+qcom_llcc_pmu	no-unresolved-static-edge	
+qcom_logbuf_boot_log	no-unresolved-static-edge	minidump
+qcom_logbuf_vendor_hooks	no-unresolved-static-edge	debug_symbol;minidump
+qcom_lpm	held	sched_walt
+qcom_lpm_monitor	no-unresolved-static-edge	qmi_helpers
+qcom_pd_mapper	no-unresolved-static-edge	qcom_pdr_msg;qmi_helpers
+qcom_pdc	no-unresolved-static-edge	qcom_ipc_logging;qcom_scm
+qcom_pdr_msg	no-unresolved-static-edge	qmi_helpers
+qcom_pil_info	no-unresolved-static-edge	
+qcom_pmic_ecid	no-unresolved-static-edge	
+qcom_pmu_lib	no-unresolved-static-edge	qcom_llcc_pmu;qcom_scmi_client
+qcom_pon	no-unresolved-static-edge	reboot_mode
+qcom_q6v5	no-unresolved-static-edge	qcom_aoss;qcom_sysmon;rproc_qcom_common;smem;zlog_common
+qcom_q6v5_pas	no-unresolved-static-edge	mdt_loader;qcom_pil_info;qcom_q6v5;qcom_ramdump;qcom_scm;qcom_sysmon;rproc_qcom_common;smem
+qcom_ramdump	no-unresolved-static-edge	
+qcom_reboot_reason	no-unresolved-static-edge	
+qcom_rng	no-unresolved-static-edge	
+qcom_rpmh	no-unresolved-static-edge	cmd_db;crm_v2;qcom_ipc_logging
+qcom_scm	no-unresolved-static-edge	gh_rm_drv;qcom_tzmem
+qcom_scmi_client	no-unresolved-static-edge	
+qcom_scmi_vendor	no-unresolved-static-edge	
+qcom_sdei	no-unresolved-static-edge	
+qcom_smd	no-unresolved-static-edge	smem
+qcom_soc_wdt	held	qcom_wdt_core
+qcom_spmi_adc5_gen3	no-unresolved-static-edge	qcom_ipc_logging;qcom_vadc_common
+qcom_spmi_pmic	held	qti_regmap_debugfs
+qcom_spmi_temp_alarm	no-unresolved-static-edge	
+qcom_spss	no-unresolved-static-edge	mdt_loader;qcom_aoss;qcom_glink;qcom_glink_spss;qcom_scm;qcom_sysmon;rproc_qcom_common
+qcom_stats	no-unresolved-static-edge	clk_qcom;qcom_aoss;smem
+qcom_sysmon	no-unresolved-static-edge	qmi_helpers;rproc_qcom_common
+qcom_tsens	no-unresolved-static-edge	qcom_ipc_logging
+qcom_tzmem	no-unresolved-static-edge	
+qcom_va_minidump	no-unresolved-static-edge	minidump
+qcom_vadc_common	no-unresolved-static-edge	
+qcom_voltage_adj	no-unresolved-static-edge	
+qcom_wdt_core	held	minidump;qcom_scm
+qmi_helpers	no-unresolved-static-edge	
+qnoc_alor	no-unresolved-static-edge	icc_rpmh;qnoc_qos
+qnoc_canoe	no-unresolved-static-edge	icc_rpmh;qnoc_qos
+qnoc_qos	no-unresolved-static-edge	
+qpace_drv	no-unresolved-static-edge	
+qptf	no-unresolved-static-edge	
+qrtr	no-unresolved-static-edge	qcom_ipc_logging
+qrtr_gunyah	no-unresolved-static-edge	gh_dbl;gh_rm_drv;qcom_scm;qrtr
+qrtr_mhi	held	mhi;qrtr
+qrtr_smd	no-unresolved-static-edge	qcom_glink;qrtr
+qsee_ipc_irq_bridge	no-unresolved-static-edge	qcom_ipc_logging;rproc_qcom_common
+qseecom_proxy	no-unresolved-static-edge	
+qti_amoled_ecm	no-unresolved-static-edge	hwmon;panel_event_notifier
+qti_battery_charger	no-unresolved-static-edge	nubia_hw_version;panel_event_notifier;qti_pmic_glink;zlog_common;zte_misc;zte_power_supply
+qti_battery_debug	no-unresolved-static-edge	qti_pmic_glink
+qti_btl	no-unresolved-static-edge	hwmon
+qti_cpufreq_cdev	no-unresolved-static-edge	
+qti_devfreq_cdev	no-unresolved-static-edge	
+qti_dynamic_hw_trip	no-unresolved-static-edge	qcom_ipc_logging;qcom_scmi_client
+qti_fixed_regulator	no-unresolved-static-edge	debug_regulator;proxy_consumer
+qti_glink_adc	no-unresolved-static-edge	qti_pmic_glink
+qti_ocp_notifier	no-unresolved-static-edge	qcom_ipc_logging
+qti_pmic_glink	no-unresolved-static-edge	pdr_interface;qcom_ipc_logging;rproc_qcom_common
+qti_power_telemetry	no-unresolved-static-edge	qcom_ipc_logging;qptf
+qti_ptd_share	no-unresolved-static-edge	qcom_ipc_logging;qptf;smem
+qti_qmi_cdev	no-unresolved-static-edge	qmi_helpers
+qti_qmi_sensor_v2	no-unresolved-static-edge	qmi_helpers
+qti_regmap_debugfs	held	
+qti_thermal_vendor_hooks	no-unresolved-static-edge	
+qti_userspace_cdev	no-unresolved-static-edge	
+rdbg	no-unresolved-static-edge	smem
+reboot_mode	no-unresolved-static-edge	
+redriver	no-unresolved-static-edge	
+repeater	no-unresolved-static-edge	
+repeater_qti_pmic_eusb2	held	repeater
+rfkill	no-unresolved-static-edge	
+rpmh_regulator	no-unresolved-static-edge	cmd_db;debug_regulator;proxy_consumer;qcom_ipc_logging;qcom_rpmh
+rproc_qcom_common	no-unresolved-static-edge	qcom_glink;qcom_glink_smem;qcom_smd;smem
+rtc_pm8xxx	no-unresolved-static-edge	
+sched_walt	held	socinfo
+sdhci_msm	no-unresolved-static-edge	clk_qcom;cqhci;pinctrl_msm;qcom_ice;qcom_ipc_logging
+secure_buffer	no-unresolved-static-edge	gh_rm_drv;qcom_scm
+sg	no-unresolved-static-edge	
+si_core_module	no-unresolved-static-edge	qcom_scm;qseecom_proxy
+slc_mpam	no-unresolved-static-edge	mpam_msc;platform_mpam
+slc_perfmon	no-unresolved-static-edge	qcom_scmi_client
+slim_qcom_ngd_ctrl	no-unresolved-static-edge	pdr_interface;qcom_ipc_logging;qmi_helpers;rproc_qcom_common;slimbus
+slimbus	no-unresolved-static-edge	
+smcinvoke_dlkm	no-unresolved-static-edge	mem_object;qcom_scm;qseecom_proxy;si_core_module
+smem	no-unresolved-static-edge	
+smmu_proxy_dlkm	no-unresolved-static-edge	gh_msgq;mem_buf_dev;qcom_dma_heaps;smcinvoke_dlkm
+smp2p	no-unresolved-static-edge	qcom_ipc_logging;smem
+smp2p_sleepstate	no-unresolved-static-edge	smem
+snd_usb_audio_qmi	no-unresolved-static-edge	qcom_ipc_logging;qmi_helpers
+soc_fan	held	
+socinfo	no-unresolved-static-edge	smem
+spi_msm_geni	no-unresolved-static-edge	qcom_ipc_logging
+spmi_pmic_arb	no-unresolved-static-edge	
+spmi_pmic_arb_debug	no-unresolved-static-edge	
+sps_drv	no-unresolved-static-edge	qcom_ipc_logging
+st54jese	no-unresolved-static-edge	
+st54jnfc	no-unresolved-static-edge	zlog_common
+stm_console	no-unresolved-static-edge	stm_core
+stm_core	no-unresolved-static-edge	
+stm_ftrace	no-unresolved-static-edge	stm_core
+stm_heartbeat	no-unresolved-static-edge	stm_core
+stm_p_ost	no-unresolved-static-edge	stm_core
+stub_regulator	no-unresolved-static-edge	debug_regulator
+sync_fence	no-unresolved-static-edge	
+synx_driver	no-unresolved-static-edge	ipclite;msm_hw_fence;rproc_qcom_common
+sys_pm_vx	no-unresolved-static-edge	qcom_aoss;qcom_stats
+sysmon_subsystem_stats	no-unresolved-static-edge	smem
+tcsrcc_canoe	no-unresolved-static-edge	clk_qcom
+thermal_config	no-unresolved-static-edge	
+thermal_pause	held	sched_walt
+tmecom_intf_dlkm	no-unresolved-static-edge	
+tz_log_dlkm	no-unresolved-static-edge	qcom_scm;tmecom_intf_dlkm
+ucsi_qti_glink	no-unresolved-static-edge	qcom_ipc_logging;qti_pmic_glink
+ufs_qcom	held	clk_qcom;minidump;phy_qcom_ufs;qcom_ice;qcom_ipc_logging;sched_walt;ufshcd_crypto_qti
+ufshcd_crypto_qti	no-unresolved-static-edge	qcom_ice
+usb_f_ccid	no-unresolved-static-edge	
+usb_f_cdev	no-unresolved-static-edge	
+usb_f_gsi	held	dwc3_msm;qcom_ipc_logging
+usb_f_qdss	held	dwc3_msm;qcom_ipc_logging
+videocc_canoe	no-unresolved-static-edge	clk_qcom
+wcd_usbss_i2c	held	qti_regmap_debugfs
+zlog_common	no-unresolved-static-edge	zlog_exception
+zlog_exception	no-unresolved-static-edge	
+zlog_test	no-unresolved-static-edge	zlog_common;zte_misc
+zram	no-unresolved-static-edge	qpace_drv;zsmalloc
+zsmalloc	no-unresolved-static-edge	
+zte_charger_policy	no-unresolved-static-edge	zte_misc;zte_power_supply
+zte_fingerprint	no-unresolved-static-edge	panel_event_notifier;zlog_common
+zte_imem_info	no-unresolved-static-edge	
+zte_ir	no-unresolved-static-edge	
+zte_led	no-unresolved-static-edge	zlog_common
+zte_misc	no-unresolved-static-edge	
+zte_power_supply	no-unresolved-static-edge	
+zte_ramdisk_reboot	held	
+zte_reboot_ext	no-unresolved-static-edge	qcom_q6v5
+zte_sensor_sensitivity	no-unresolved-static-edge	
+zte_stats_info	no-unresolved-static-edge	
+zte_tpd	held	kmparam;panel_event_notifier;zlog_common
