@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += qti_cpufreq_cdev.o qti_devfreq_cdev.o ddr_cdev.o
+qti_cpufreq_cdev-y := drivers/thermal/qcom/qti_cpufreq_cdev.o
+qti_devfreq_cdev-y := drivers/thermal/qcom/qti_devfreq_cdev.o
+ddr_cdev-y := drivers/thermal/qcom/ddr_cdev.o

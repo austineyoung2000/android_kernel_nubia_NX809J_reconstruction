@@ -1,0 +1,12 @@
+qti_cpufreq_cdev.ko matching imports 29 exports 0 selected metadata matches
+Matching named objects 5 data relocations 11
+Matching executable sections 2 of 3
+Resolved .text differences ['cpufreq_cdev_probe']
+qti_devfreq_cdev.ko matching imports 18 exports 0 selected metadata matches
+Matching named objects 3 data relocations 7
+Matching executable sections 3 of 3
+Resolved .text differences []
+ddr_cdev.ko matching imports 12 exports 0 selected metadata matches
+Matching named objects 3 data relocations 7
+Matching executable sections 2 of 3
+Resolved .text differences ['ddr_cdev_probe']

@@ -35,3 +35,5 @@ python3 nx809j/check-thermal.py "$BOOT_MODULES" "$THERMAL" "$NX_OUT/Module.symve
 ```
 
 Two clean builds produced identical reports. The host test extracts actual functions from the staged sources and uses GCC with undefined behavior sanitization and mock services. It does not exercise kernel concurrency or physical devices.
+
+The [CPU, GPU and DDR cooling builds](COOLING.md) cover the frequency and bandwidth controls separately.
