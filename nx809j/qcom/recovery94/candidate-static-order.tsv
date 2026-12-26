@@ -1,0 +1,338 @@
+position	module	classification	prerequisites
+1	gh_arm_drv	hard-edge-clear	
+2	qti_regmap_debugfs	held	
+3	clk_scmi	hard-edge-clear	
+4	deferred_free_helper	hard-edge-clear	
+5	qcom_tzmem	hard-edge-clear	
+6	qcom_hwspinlock	hard-edge-clear	
+7	icc_clk	hard-edge-clear	
+8	icc_debug	hard-edge-clear	
+9	qnoc_qos	hard-edge-clear	
+10	iommu_logger	hard-edge-clear	
+11	msm_dma_iommu_mapping	hard-edge-clear	
+12	qcom_ipcc	hard-edge-clear	
+13	qcom_spmi_pmic	held	qti_regmap_debugfs
+14	qseecom_proxy	hard-edge-clear	
+15	cqhci	hard-edge-clear	
+16	nvmem_qcom_spmi_sdam	hard-edge-clear	
+17	qcom_llcc_pmu	hard-edge-clear	
+18	phy_qcom_ufs	hard-edge-clear	
+19	phy_qcom_ufs_qmp_v4_canoe	hard-edge-clear	phy_qcom_ufs
+20	phy_qcom_ufs_qrbtc_sdm845	hard-edge-clear	phy_qcom_ufs
+21	qcom_reboot_reason	hard-edge-clear	
+22	debug_regulator	hard-edge-clear	
+23	proxy_consumer	hard-edge-clear	
+24	gdsc_regulator	hard-edge-clear	debug_regulator;proxy_consumer
+25	stub_regulator	hard-edge-clear	debug_regulator
+26	rtc_pm8xxx	hard-edge-clear	
+27	sg	hard-edge-clear	
+28	cmd_db	hard-edge-clear	
+29	debug_symbol	hard-edge-clear	
+30	llcc_qcom	hard-edge-clear	
+31	qcom_cpucp	hard-edge-clear	
+32	qcom_scmi_vendor	hard-edge-clear	qcom_cpucp
+33	qcom_scmi_client	hard-edge-clear	qcom_scmi_vendor
+34	qcom_pmu_lib	hard-edge-clear	qcom_llcc_pmu;qcom_scmi_client
+35	qcom_cpu_vendor_hooks	hard-edge-clear	debug_symbol
+36	zte_ramdisk_reboot	held	
+37	smem	hard-edge-clear	qcom_hwspinlock
+38	socinfo	hard-edge-clear	smem
+39	spmi_pmic_arb	hard-edge-clear	
+40	gh_dbl	hard-edge-clear	
+41	gh_msgq	hard-edge-clear	
+42	gh_rm_drv	hard-edge-clear	gh_arm_drv;gh_dbl;gh_msgq
+43	qcom_scm	hard-edge-clear	gh_rm_drv;qcom_tzmem
+44	si_core_module	hard-edge-clear	qcom_scm;qseecom_proxy
+45	qcom_iommu_util	hard-edge-clear	qcom_scm
+46	arm_smmu	hard-edge-clear	iommu_logger;qcom_iommu_util;qcom_scm
+47	qcom_iommu_debug	hard-edge-clear	qcom_iommu_util
+48	arm_smmu_pmu	hard-edge-clear	qcom_scm
+49	mem_prot	hard-edge-clear	qcom_scm
+50	gic_intr_routing	hard-edge-clear	qcom_scm
+51	mdt_loader	hard-edge-clear	qcom_scm
+52	qcom_ice	hard-edge-clear	qcom_scm
+53	secure_buffer	hard-edge-clear	gh_rm_drv;qcom_scm
+54	ufshcd_crypto_qti	hard-edge-clear	qcom_ice
+55	gh_mem_notifier	hard-edge-clear	gh_rm_drv
+56	gh_rm_heap_manager	hard-edge-clear	gh_rm_drv;mem_prot
+57	mem_buf_dev	hard-edge-clear	gh_mem_notifier;gh_rm_drv;gh_rm_heap_manager;secure_buffer
+58	qcom_dma_heaps	hard-edge-clear	deferred_free_helper;mem_buf_dev;msm_dma_iommu_mapping;qcom_scm;secure_buffer
+59	mem_object	hard-edge-clear	mem_buf_dev;qcom_scm;si_core_module
+60	mem_buf_msgq	hard-edge-clear	gh_msgq;mem_buf_dev
+61	mem_buf	hard-edge-clear	mem_buf_dev;mem_buf_msgq
+62	minidump	hard-edge-clear	debug_symbol;qcom_dma_heaps;smem
+63	memory_dump_v2	hard-edge-clear	minidump;qcom_scm
+64	qcom_logbuf_boot_log	hard-edge-clear	minidump
+65	qcom_logbuf_vendor_hooks	hard-edge-clear	debug_symbol;minidump
+66	qcom_wdt_core	held	minidump;qcom_scm
+67	qcom_soc_wdt	held	qcom_wdt_core
+68	gh_vcpu_mgr	hard-edge-clear	gh_rm_drv
+69	kmparam	hard-edge-clear	
+70	qcom_dload_mode	held	kmparam;minidump;qcom_scm
+71	ifas_inner	hard-edge-clear	
+72	sched_walt	held	socinfo
+73	cpucp_fast	held	sched_walt
+74	qcom_ipc_logging	hard-edge-clear	minidump
+75	msm_gpi	held	qcom_ipc_logging;smem
+76	i2c_msm_geni	held	msm_gpi;qcom_ipc_logging
+77	qcom_pdc	hard-edge-clear	qcom_ipc_logging;qcom_scm
+78	pinctrl_msm	held	qcom_pdc;qcom_scm
+79	pinctrl_canoe	held	pinctrl_msm
+80	pinctrl_alor	held	pinctrl_msm
+81	pinctrl_chora	held	pinctrl_msm
+82	crm_v2	hard-edge-clear	qcom_ipc_logging
+83	clk_qcom	hard-edge-clear	crm_v2;gdsc_regulator;icc_clk;minidump
+84	cambistmclkcc_canoe	hard-edge-clear	clk_qcom
+85	camcc_alor	hard-edge-clear	clk_qcom
+86	camcc_canoe	hard-edge-clear	clk_qcom
+87	clk_dummy	hard-edge-clear	clk_qcom
+88	debugcc_canoe	hard-edge-clear	clk_dummy;clk_qcom
+89	dispcc_canoe	hard-edge-clear	clk_qcom
+90	evacc_canoe	hard-edge-clear	clk_qcom
+91	gcc_alor	hard-edge-clear	clk_qcom
+92	gcc_canoe	hard-edge-clear	clk_qcom
+93	gpucc_canoe	hard-edge-clear	clk_qcom
+94	tcsrcc_canoe	hard-edge-clear	clk_qcom
+95	videocc_canoe	hard-edge-clear	clk_qcom
+96	sdhci_msm	held	clk_qcom;cqhci;pinctrl_msm;qcom_ice;qcom_ipc_logging
+97	pmic_pon_log	hard-edge-clear	qcom_ipc_logging
+98	qcom_aoss	hard-edge-clear	qcom_ipc_logging
+99	msm_qmp	hard-edge-clear	qcom_aoss;qcom_ipc_logging;smem
+100	qcom_rpmh	hard-edge-clear	cmd_db;crm_v2;qcom_ipc_logging
+101	clk_rpmh	hard-edge-clear	clk_qcom;cmd_db;qcom_rpmh
+102	icc_bcm_voter	hard-edge-clear	crm_v2;qcom_rpmh
+103	icc_rpmh	hard-edge-clear	cmd_db;icc_bcm_voter;icc_debug;socinfo
+104	qnoc_canoe	hard-edge-clear	icc_rpmh;qnoc_qos
+105	qnoc_alor	hard-edge-clear	icc_rpmh;qnoc_qos
+106	rpmh_regulator	hard-edge-clear	cmd_db;debug_regulator;proxy_consumer;qcom_ipc_logging;qcom_rpmh
+107	dcvs_fp	hard-edge-clear	cmd_db;qcom_rpmh
+108	qcom_dcvs	hard-edge-clear	dcvs_fp
+109	qcom_tsens	hard-edge-clear	qcom_ipc_logging
+110	ufs_qcom	held	clk_qcom;minidump;phy_qcom_ufs;qcom_ice;qcom_ipc_logging;sched_walt;ufshcd_crypto_qti
+111	qrtr	hard-edge-clear	qcom_ipc_logging
+112	smcinvoke_dlkm	hard-edge-clear	mem_object;qcom_scm;qseecom_proxy;si_core_module
+113	rdbg	hard-edge-clear	smem
+114	debugcc_alor	hard-edge-clear	clk_dummy;clk_qcom
+115	qcom_lpm	held	sched_walt
+116	qcom_rng	hard-edge-clear	
+117	governor_gpubw_mon	hard-edge-clear	
+118	governor_msm_adreno_tz	hard-edge-clear	qcom_scm
+119	governor_msm_adreno_ro	hard-edge-clear	
+120	bam_dma	hard-edge-clear	qcom_ipc_logging
+121	qcom_edac	hard-edge-clear	
+122	lt9611uxc	hard-edge-clear	
+123	drm_display_helper	hard-edge-clear	
+124	hwmon	hard-edge-clear	
+125	qti_btl	hard-edge-clear	hwmon
+126	coresight	hard-edge-clear	
+127	coresight_csr	hard-edge-clear	coresight
+128	coresight_cti	hard-edge-clear	coresight
+129	coresight_funnel	hard-edge-clear	coresight
+130	coresight_replicator	hard-edge-clear	coresight
+131	coresight_tgu	hard-edge-clear	coresight
+132	coresight_tpda	hard-edge-clear	coresight
+133	coresight_tpdm	hard-edge-clear	coresight;coresight_csr;qcom_scm
+134	coresight_trace_noc	hard-edge-clear	coresight
+135	coresight_uetm	hard-edge-clear	coresight;coresight_csr;qcom_scmi_client
+136	stm_core	hard-edge-clear	
+137	coresight_stm	hard-edge-clear	coresight;coresight_csr;stm_core
+138	stm_console	hard-edge-clear	stm_core
+139	stm_ftrace	hard-edge-clear	stm_core
+140	stm_heartbeat	hard-edge-clear	stm_core
+141	stm_p_ost	hard-edge-clear	stm_core
+142	i3c_master_msm_geni	held	msm_gpi;pinctrl_msm;qcom_ipc_logging
+143	qcom_vadc_common	hard-edge-clear	
+144	qcom_spmi_adc5_gen3	hard-edge-clear	qcom_ipc_logging;qcom_vadc_common
+145	pm8941_pwrkey	held	kmparam
+146	msm_show_resume_irq	held	
+147	leds_qcom_lpg	hard-edge-clear	
+148	ledtrig_pattern	hard-edge-clear	
+149	leds_qpnp_vibrator_ldo	hard-edge-clear	
+150	qcom_i2c_pmic	held	qti_regmap_debugfs
+151	nvmem_qfprom	hard-edge-clear	
+152	phy_qcom_eusb2_repeater	hard-edge-clear	
+153	phy_qcom_m31_eusb2	hard-edge-clear	
+154	phy_qcom_qmp_combo	hard-edge-clear	
+155	pinctrl_spmi_gpio	hard-edge-clear	
+156	pinctrl_spmi_mpp	hard-edge-clear	
+157	reboot_mode	hard-edge-clear	
+158	qcom_pon	hard-edge-clear	reboot_mode
+159	qptf	hard-edge-clear	
+160	qti_power_telemetry	hard-edge-clear	qcom_ipc_logging;qptf
+161	qti_ptd_share	hard-edge-clear	qcom_ipc_logging;qptf;qti_power_telemetry;smem
+162	qcom_amoled_regulator	hard-edge-clear	debug_regulator
+163	qti_fixed_regulator	hard-edge-clear	debug_regulator;proxy_consumer
+164	qti_ocp_notifier	hard-edge-clear	qcom_ipc_logging
+165	qcom_pil_info	hard-edge-clear	
+166	qcom_glink	hard-edge-clear	qcom_ipc_logging
+167	glink_pkt	hard-edge-clear	qcom_glink;qcom_ipc_logging
+168	qcom_glink_smem	hard-edge-clear	qcom_glink;qcom_ipc_logging;smem
+169	qcom_glink_spss	hard-edge-clear	qcom_glink;smem
+170	qcom_smd	hard-edge-clear	smem
+171	rproc_qcom_common	hard-edge-clear	qcom_glink;qcom_glink_smem;qcom_smd;smem
+172	slimbus	hard-edge-clear	
+173	bwmon	held	qcom_dcvs;sched_walt
+174	memlat	hard-edge-clear	qcom_dcvs;qcom_pmu_lib;qcom_scmi_client
+175	sps_drv	hard-edge-clear	qcom_ipc_logging
+176	qpace_drv	hard-edge-clear	
+177	mpam	hard-edge-clear	qcom_scmi_client
+178	cpu_mpam	hard-edge-clear	mpam
+179	platform_mpam	hard-edge-clear	mpam
+180	mpam_msc	hard-edge-clear	
+181	mpam_msc_slc	hard-edge-clear	llcc_qcom;mpam_msc;qcom_scmi_client
+182	slc_mpam	hard-edge-clear	mpam;mpam_msc;platform_mpam
+183	boot_stats	hard-edge-clear	
+184	cdsprm	hard-edge-clear	
+185	cpucp_log	hard-edge-clear	qcom_scmi_client
+186	cpuss_telemetry	hard-edge-clear	
+187	dcc_v2	hard-edge-clear	minidump
+188	eud	hard-edge-clear	qcom_scm
+189	qcom_fdcvs	hard-edge-clear	qcom_aoss
+190	gh_tlmm_vm_mem_access	held	gh_mem_notifier;gh_rm_drv;pinctrl_msm
+191	glink_probe	hard-edge-clear	qcom_glink;qcom_glink_smem;qcom_glink_spss;qcom_ipc_logging;rproc_qcom_common
+192	hung_task_enh	hard-edge-clear	
+193	llcc_heuristics	hard-edge-clear	llcc_qcom;qcom_scmi_client
+194	mem_offline	hard-edge-clear	qcom_aoss
+195	mem_hooks	hard-edge-clear	
+196	msm_show_epoch	hard-edge-clear	
+197	qcom_sdei	hard-edge-clear	
+198	msm_performance	held	qcom_pmu_lib;sched_walt
+199	panel_event_notifier	hard-edge-clear	
+200	qti_amoled_ecm	hard-edge-clear	hwmon;panel_event_notifier
+201	pcie_pdc	hard-edge-clear	
+202	pci_msm_drv	held	clk_qcom;crm_v2;pcie_pdc;pinctrl_msm;qcom_ipc_logging;rproc_qcom_common
+203	mhi	held	pci_msm_drv;qcom_ipc_logging
+204	mhi_dev_satellite	held	mhi;qcom_ipc_logging
+205	mhi_dev_uci	held	mhi;qcom_ipc_logging
+206	qcom_cache_allocation	hard-edge-clear	mpam;mpam_msc
+207	qcom_cpuss_sleep_stats_v4	hard-edge-clear	cpuss_telemetry
+208	qcom_dynamic_ramoops	hard-edge-clear	
+209	qcom_ramdump	hard-edge-clear	
+210	microdump_collector	hard-edge-clear	qcom_ramdump;rproc_qcom_common;smem
+211	qcom_stats	hard-edge-clear	clk_qcom;qcom_aoss;smem
+212	qcom_va_minidump	hard-edge-clear	minidump
+213	qcom_voltage_adj	hard-edge-clear	
+214	qmi_helpers	hard-edge-clear	
+215	coresight_qmi	hard-edge-clear	coresight;qmi_helpers
+216	coresight_dummy	hard-edge-clear	coresight;coresight_csr;coresight_qmi
+217	coresight_remote_etm	hard-edge-clear	coresight;coresight_csr;coresight_qmi
+218	coresight_tmc_sec	hard-edge-clear	coresight;coresight_csr;coresight_qmi;qcom_scm
+219	qcom_sysmon	hard-edge-clear	qmi_helpers;rproc_qcom_common
+220	qcom_spss	hard-edge-clear	mdt_loader;qcom_aoss;qcom_glink;qcom_glink_spss;qcom_scm;qcom_sysmon;rproc_qcom_common
+221	heap_mem_ext_v01	hard-edge-clear	qmi_helpers
+222	msm_memshare	hard-edge-clear	heap_mem_ext_v01;qcom_glink;qcom_scm;qmi_helpers;rproc_qcom_common
+223	qcom_pdr_msg	hard-edge-clear	qmi_helpers
+224	qcom_pd_mapper	hard-edge-clear	qcom_pdr_msg;qmi_helpers
+225	pdr_interface	hard-edge-clear	qcom_pdr_msg;qmi_helpers;rproc_qcom_common
+226	slim_qcom_ngd_ctrl	hard-edge-clear	pdr_interface;qcom_ipc_logging;qmi_helpers;rproc_qcom_common;slimbus
+227	qcom_lpm_monitor	hard-edge-clear	qmi_helpers
+228	qsee_ipc_irq_bridge	hard-edge-clear	qcom_ipc_logging;qcom_ipcc;rproc_qcom_common
+229	qti_pmic_glink	hard-edge-clear	pdr_interface;qcom_ipc_logging;rproc_qcom_common
+230	qti_glink_adc	hard-edge-clear	qti_pmic_glink
+231	altmode_glink	hard-edge-clear	qcom_ipc_logging;qti_pmic_glink
+232	charger_ulog_glink	hard-edge-clear	qcom_ipc_logging;qti_pmic_glink
+233	pmic_glink_debug	hard-edge-clear	qti_pmic_glink
+234	qti_battery_debug	hard-edge-clear	qti_pmic_glink
+235	slc_perfmon	hard-edge-clear	qcom_scmi_client
+236	smp2p	hard-edge-clear	qcom_ipc_logging;smem
+237	smp2p_sleepstate	hard-edge-clear	smem
+238	sysmon_subsystem_stats	held	smem
+239	sys_pm_vx	hard-edge-clear	qcom_aoss;qcom_stats
+240	wcd_usbss_i2c	held	qti_regmap_debugfs
+241	qcom_pmic_ecid	hard-edge-clear	
+242	spi_msm_geni	hard-edge-clear	qcom_ipc_logging
+243	spmi_pmic_arb_debug	hard-edge-clear	
+244	bcl_pmic5	hard-edge-clear	qcom_ipc_logging
+245	bcl_soc	hard-edge-clear	
+246	cpu_hotplug	hard-edge-clear	
+247	ddr_cdev	hard-edge-clear	
+248	qcom_spmi_temp_alarm	hard-edge-clear	
+249	qti_cpufreq_cdev	hard-edge-clear	
+250	qti_devfreq_cdev	hard-edge-clear	
+251	qti_qmi_cdev	hard-edge-clear	qmi_helpers
+252	qti_qmi_sensor_v2	hard-edge-clear	qmi_helpers
+253	qti_userspace_cdev	hard-edge-clear	
+254	thermal_config	hard-edge-clear	
+255	thermal_pause	held	sched_walt
+256	qti_thermal_vendor_hooks	hard-edge-clear	
+257	qti_dynamic_hw_trip	hard-edge-clear	qcom_ipc_logging;qcom_scmi_client
+258	lmh_stats	hard-edge-clear	
+259	hvc_gunyah	hard-edge-clear	gh_rm_drv
+260	msm_geni_serial	hard-edge-clear	qcom_ipc_logging
+261	msm_sharedmem	hard-edge-clear	qcom_scm
+262	f_fs_ipc_log	hard-edge-clear	qcom_ipc_logging
+263	usb_f_ccid	hard-edge-clear	
+264	usb_f_cdev	hard-edge-clear	
+265	phy_generic	hard-edge-clear	
+266	phy_msm_ssusb_qmp	hard-edge-clear	
+267	phy_qcom_emu	hard-edge-clear	
+268	redriver	hard-edge-clear	
+269	nb7vpq904m	hard-edge-clear	redriver
+270	repeater	hard-edge-clear	
+271	phy_msm_m31_eusb2	hard-edge-clear	qcom_scm;repeater
+272	repeater_qti_pmic_eusb2	held	repeater
+273	ucsi_qti_glink	hard-edge-clear	qcom_ipc_logging;qti_pmic_glink
+274	gh_ctrl	hard-edge-clear	
+275	gh_irq_lend	hard-edge-clear	gh_rm_drv
+276	gh_panic_notifier	hard-edge-clear	gh_dbl;gh_rm_drv;gh_vcpu_mgr;qcom_scm
+277	dmesg_dumper	hard-edge-clear	gh_ctrl;gh_dbl;gh_panic_notifier;gh_rm_drv;minidump;qcom_scm
+278	gh_rm_booster	hard-edge-clear	gh_rm_drv
+279	gunyah_trace	hard-edge-clear	
+280	ftmmod	hard-edge-clear	kmparam;qcom_scm
+281	zte_imem_info	hard-edge-clear	
+282	pm_debug	hard-edge-clear	smem
+283	zte_stats_info	hard-edge-clear	
+284	zlog_exception	hard-edge-clear	
+285	zlog_common	hard-edge-clear	zlog_exception
+286	zte_led	hard-edge-clear	zlog_common
+287	qcom_q6v5	hard-edge-clear	qcom_aoss;qcom_sysmon;rproc_qcom_common;smem;zlog_common
+288	zte_reboot_ext	hard-edge-clear	qcom_q6v5
+289	qcom_q6v5_pas	hard-edge-clear	mdt_loader;qcom_pil_info;qcom_q6v5;qcom_ramdump;qcom_scm;qcom_sysmon;rproc_qcom_common;smem
+290	adsp_sleepmon	hard-edge-clear	qcom_q6v5_pas;rproc_qcom_common;smem
+291	nubia_hw_version	hard-edge-clear	
+292	soc_fan	held	leds_qcom_lpg
+293	gpio_keys_nubia	hard-edge-clear	
+294	zte_misc	hard-edge-clear	
+295	zlog_test	hard-edge-clear	zlog_common;zte_misc
+296	zte_power_supply	hard-edge-clear	
+297	qti_battery_charger	hard-edge-clear	nubia_hw_version;panel_event_notifier;qti_pmic_glink;zlog_common;zte_misc;zte_power_supply
+298	leds_qcom_flash	hard-edge-clear	qti_battery_charger
+299	zte_charger_policy	hard-edge-clear	zte_misc;zte_power_supply
+300	aw9620x	hard-edge-clear	
+301	zte_fingerprint	hard-edge-clear	panel_event_notifier;zlog_common
+302	fp_goodix	hard-edge-clear	panel_event_notifier;zlog_common
+303	zte_ir	hard-edge-clear	
+304	st54jnfc	hard-edge-clear	zlog_common
+305	st54jese	hard-edge-clear	
+306	haptic_86938	held	
+307	awp1921	held	
+308	aw86320	hard-edge-clear	
+309	zte_sensor_sensitivity	hard-edge-clear	
+310	msm_sysstats	hard-edge-clear	qcom_dma_heaps
+311	zsmalloc	hard-edge-clear	
+312	zram	hard-edge-clear	qpace_drv;zsmalloc
+313	qrtr_gunyah	hard-edge-clear	gh_dbl;gh_rm_drv;qcom_scm;qrtr
+314	qrtr_mhi	held	mhi;qrtr
+315	qrtr_smd	hard-edge-clear	qcom_glink;qrtr
+316	snd_usb_audio_qmi	hard-edge-clear	qcom_ipc_logging;qmi_helpers
+317	msm_ext_display	hard-edge-clear	
+318	sync_fence	hard-edge-clear	
+319	msm_hw_fence	hard-edge-clear	gh_dbl;gh_rm_drv;qcom_scm;rproc_qcom_common
+320	msm_hfi_core	hard-edge-clear	
+321	msm_mmrm	hard-edge-clear	clk_qcom
+322	ipclite	hard-edge-clear	qcom_hwspinlock
+323	synx_driver	hard-edge-clear	ipclite;msm_hw_fence;rproc_qcom_common
+324	hdcp_qseecom_dlkm	hard-edge-clear	qcom_scm;qseecom_proxy;smcinvoke_dlkm
+325	dwc3_msm	held	clk_qcom;eud;phy_generic;phy_msm_ssusb_qmp;qcom_ipc_logging;redriver;repeater;wcd_usbss_i2c
+326	usb_f_gsi	held	dwc3_msm;qcom_ipc_logging
+327	usb_f_qdss	held	dwc3_msm;qcom_ipc_logging
+328	coresight_tmc	held	coresight;coresight_csr;qcom_iommu_util;usb_f_qdss
+329	msm_drm	held	altmode_glink;clk_qcom;crm_v2;drm_display_helper;dwc3_msm;gh_irq_lend;gh_mem_notifier;gh_msgq;gh_rm_drv;hdcp_qseecom_dlkm;llcc_qcom;mem_buf_dev;msm_dma_iommu_mapping;msm_ext_display;msm_hfi_core;msm_hw_fence;panel_event_notifier;pinctrl_msm;qcom_iommu_util;qcom_ipc_logging;qcom_scm;qcom_va_minidump;qnoc_canoe;socinfo;spmi_pmic_arb;sync_fence;synx_driver;wcd_usbss_i2c
+330	zte_tpd	held	kmparam;msm_drm;panel_event_notifier;zlog_common
+331	libarc4	hard-edge-clear	
+332	rfkill	hard-edge-clear	
+333	cfg80211	hard-edge-clear	rfkill
+334	mac80211	hard-edge-clear	cfg80211;libarc4
+335	smmu_proxy_dlkm	hard-edge-clear	gh_msgq;mem_buf_dev;qcom_dma_heaps;smcinvoke_dlkm
+336	tmecom_intf_dlkm	hard-edge-clear	
+337	tz_log_dlkm	hard-edge-clear	qcom_scm;tmecom_intf_dlkm
