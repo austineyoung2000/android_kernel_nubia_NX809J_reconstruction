@@ -40,7 +40,7 @@ The [CPU, GPU and DDR cooling builds](COOLING.md) cover the frequency and bandwi
 
 ## Stock callback comparison
 
-The [comparison](qcom/thermal/compare.py) checks 29 callbacks in 12 stock modules against extracted C compiled on the host with GCC and UBSan. The [report](thermal-callbacks.txt) records 6,138 matching cases. The ARM64 emulator checks module hashes against vendor.tsv and runs stock instructions with simulated kernel services. The tests compare return values, state changes and selected calls under synthetic inputs. They do not establish full module equivalence, concurrent behavior or physical mitigation.
+The [comparison](qcom/thermal/compare.py) checks 39 callbacks in 12 stock modules against extracted C compiled on the host with GCC and UBSan. The [report](thermal-callbacks.txt) records 7,736 matching cases. The ARM64 emulator checks module hashes against vendor.tsv and runs stock instructions with simulated kernel services. The tests compare return values, state changes and selected calls under synthetic inputs. They do not establish full module equivalence, concurrent behavior or physical mitigation.
 
 The battery trend mock now follows the ZTE header order of stable (0), raising (1) and dropping (2). Symbolic checks previously missed the wrong numeric values. Restoring the old order causes the first bcl_soc_get_trend comparison to fail.
 
@@ -57,3 +57,14 @@ bash nx809j/qcom/thermal/compare.sh "$BOOT_MODULES" "$COOLING" "$THERMAL" "$THER
 The 914 additional cases exercise 12 current and maximum state getters, battery trip programming, PMIC interrupt notification and two QMI sensor callbacks. Getter checks cover full 64-bit output and missing private data where the driver explicitly handles it. An unchanged battery threshold leaves the enable flag untouched. Changing to INT_MAX disables evaluation, while a changed finite threshold queues work under the lock. The simulated PMIC interrupt issues one zone update and returns IRQ_HANDLED.
 
 The sensor tests intercept qmi_ts_request in both implementations. A connected, awake read requests a refresh and returns the cached temperature even on request failure. Suspend and disconnect skip refresh. Changed thresholds are stored before submission and retained on failure. An identical pair skips submission. These tests cover the caller's decisions only. They do not simulate asynchronous sensor reports or prove wakeup timing. Removing the suspend guard in a scratch source copy caused the comparison to fail.
+
+### Power transitions, trip programming and disconnects
+
+The next ten callbacks add 1,598 cases. The tests compare the extracted C with the pinned ARM64 modules and assert the following outcomes independently.
+
+- Freeze frees a positive IRQ. Restore requests a positive IRQ before initialization, selects both edges for subtype 9 and rising only otherwise, and skips initialization if registration fails. Suspend and resume perform those operations only for suspend-to-RAM. These 384 cases intercept IRQ services and chip initialization.
+- Both DAC and Lite trip callbacks store the original index, call the threshold helper under the lock and increment the index even on failure. The 150 cases inject helper results and compare the forwarded temperature, index and return code. They do not access PMIC registers.
+- Only the exact supply name `battery` queues evaluation across the 24 battery notifier cases. The 18 QMI power notifier cases check both initial suspend states across prepare, post and unrelated events.
+- The cooling and sensor disconnect callbacks clear every connection flag for all 511 initial patterns per module across lists of zero to eight entries. These synthetic lists exercise forward traversal only. A scratch change that forced sensor flags on after disconnect failed the comparison.
+
+Hardware IRQ delivery, asynchronous work, concurrent list changes and actual suspend cycles remain untested.

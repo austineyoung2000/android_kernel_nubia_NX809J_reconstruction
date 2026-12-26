@@ -27,4 +27,14 @@ qti_userspace_cdev userspace_get_cur_state 56
 qti_userspace_cdev userspace_get_max_state 56
 qti_qmi_cdev qmi_get_cur_state 56
 qti_qmi_cdev qmi_get_max_state 56
-Matching stock and extracted-source cases 6138
+qcom-spmi-temp-alarm qpnp_tm_freeze 48
+qcom-spmi-temp-alarm qpnp_tm_suspend 48
+qcom-spmi-temp-alarm qpnp_tm_restore 144
+qcom-spmi-temp-alarm qpnp_tm_resume 144
+qcom-spmi-temp-alarm qpnp_tm_temp_dac_configure_trip_temp 75
+qcom-spmi-temp-alarm qpnp_tm_temp_lite_configure_trip_temp 75
+bcl_soc battery_supply_callback 24
+qti_qmi_sensor_v2 qmi_sensor_pm_notify 18
+qti_qmi_cdev thermal_qmi_del_server 511
+qti_qmi_sensor_v2 thermal_qmi_del_server 511
+Matching stock and extracted-source cases 7736

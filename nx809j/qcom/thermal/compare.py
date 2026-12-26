@@ -41,16 +41,35 @@ for index, prefix in enumerate(("cpufreq_cdev", "devfreq_cdev", "ddr",
         NAMES.append((NAMES[index][0], prefix + "_" + suffix))
 
 
+NAMES.extend(("qcom-spmi-temp-alarm", "qpnp_tm_"+name) for name in (
+    "freeze", "suspend", "restore", "resume", "temp_dac_configure_trip_temp",
+    "temp_lite_configure_trip_temp"))
+NAMES.extend([
+    ("bcl_soc", "battery_supply_callback"),
+    ("qti_qmi_sensor_v2", "qmi_sensor_pm_notify"),
+    ("qti_qmi_cdev", "thermal_qmi_del_server"),
+    ("qti_qmi_sensor_v2", "thermal_qmi_del_server"),
+])
+
+
 class Thermal(emu["Module"]):
     def __init__(self, path, target):
         self.targets = [target]
         if target == "qmi_set_cur_state":
             self.targets.append("qmi_tmd_send_state_request")
         super().__init__(path)
-        if target in ("qmi_sensor_read", "qmi_sensor_set_trips"):
+        boundary = {
+            "qpnp_tm_restore": "qpnp_tm_init",
+            "qpnp_tm_resume": "qpnp_tm_init",
+            "qpnp_tm_temp_dac_configure_trip_temp": "qpnp_tm_set_temp_dac_thresh",
+            "qpnp_tm_temp_lite_configure_trip_temp": "qpnp_tm_set_temp_lite_thresh",
+            "qmi_sensor_read": "qmi_ts_request",
+            "qmi_sensor_set_trips": "qmi_ts_request",
+        }.get(target)
+        if boundary:
             # Observe the internal request boundary without running transport.
-            addr = self.sym["qmi_ts_request"]
-            self.stub[addr] = "qmi_ts_request"
+            addr = self.sym[boundary]
+            self.stub[addr] = boundary
             self.u.hook_add(UC_HOOK_CODE, self.call, begin=addr, end=addr)
 
 
@@ -58,7 +77,30 @@ class Thermal(emu["Module"]):
         name = self.stub[pc]
         a, b, c, d = [u.reg_read(UC_ARM64_REG_X0+i) for i in range(4)]
         result = 0
-        if name == "qmi_ts_request":
+        if name == "devm_free_irq":
+            require((a, b, c) == (A, self.get(B+56, 4), B), name)
+            self.calls += 1
+        elif name == "devm_request_threaded_irq":
+            require((a, b, c, d) == (A, self.get(B+56, 4), 0, self.sym["qpnp_tm_isr"]), name)
+            require([u.reg_read(UC_ARM64_REG_X0+j) for j in (5, 6)] == [D, B], name)
+            self.vote = u.reg_read(UC_ARM64_REG_X0+4)
+            self.calls = 10*self.calls + 2
+            result = -16 if self.error == 1 else 0
+        elif name in ("qpnp_tm_init", "qpnp_tm_set_temp_dac_thresh", "qpnp_tm_set_temp_lite_thresh"):
+            require(a == B, name)
+            if name == "qpnp_tm_init":
+                self.calls = 10*self.calls + 3
+                result = -5 if self.error == 2 else 0
+            else:
+                require(self.depth and b == self.get(B+52, 4), name)
+                self.calls = 10*self.calls + (1 if "dac" in name else 2)
+                self.vote = c & MASK
+                result = self.error
+            u.reg_write(emu["UC_ARM64_REG_PC"], u.reg_read(emu["UC_ARM64_REG_LR"]))
+        elif name == "strcmp":
+            require(a == D and self.string(b) == b"battery", name)
+            result = int(self.string(a) != self.string(b))
+        elif name == "qmi_ts_request":
             require(a == B and b in (0, 1), name)
             self.calls += 1 + b
             result = self.error
@@ -78,7 +120,7 @@ class Thermal(emu["Module"]):
             self.depth = 0
         elif name == "queue_work_on":
             require(self.depth == int(self.targets[0] == "bcl_set_soc") and a == 32, name)
-            if self.depth:
+            if self.depth or self.targets[0] == "battery_supply_callback":
                 require(c == B+32, name)
             self.calls += 1
             result = 1
@@ -129,7 +171,39 @@ class Thermal(emu["Module"]):
         self.connection = None
         arg = [A, b, C]
         field, width = C, 4
-        if i >= 17:
+        if 29 <= i <= 32:
+            self.put(A+0x98, B)
+            self.put(A+0x2e8, C)
+            self.put(C, D)
+            self.put(B+56, a, 4)
+            self.put(B+24, b, 4)
+            if i in (30, 32):
+                self.put(self.sym["pm_suspend_target_state"], c, 4)
+            arg, field = [A], D
+        elif i in (33, 34):
+            self.put(A, b, 4)
+            self.put(A+16, -1)
+            self.put(B+52, a, 4)
+            arg, field = [A, B], B+52
+        elif i == 35:
+            self.put(self.sym["bcl_perph"], B)
+            self.put(A, C)
+            self.put(C, D)
+            self.u.mem_write(D, (b"battery", b"Battery", b"usb", b"battery1", b"", b"batt")[a]+bytes(1))
+            arg, field = [0, b, A], B
+        elif i == 36:
+            field = self.sym["in_suspend"]
+            self.put(field, a, 4)
+            arg = [0, b, 0]
+        elif i in (37, 38):
+            head = A+0x168
+            nodes = [B+64*j+8 for j in range(a)]
+            self.put(head, nodes[0] if nodes else head)
+            for j, node in enumerate(nodes):
+                self.put(node, nodes[j+1] if j+1 < a else head)
+                self.put(node-8, (b >> j) & 1, 1)
+            arg = [A, C]
+        elif 17 <= i < 29:
             device = (i-17)//2
             self.put(A+0x3b0, 0 if c else B)
             offset, width = [(32, 8), (32, 4), (0, 4), (20, 1), (40, 4), (104, 4)][device]
@@ -205,7 +279,12 @@ class Thermal(emu["Module"]):
             self.vote = self.get(B+128, 1)
         if i == 16:
             self.vote = self.get(B+88, 4)
-        if i == 13 or i >= 17:
+        if i in (33, 34):
+            port = self.get(A+16)
+        if i in (37, 38):
+            rc = 0  # void callback
+            value = sum(self.get(node-8, 1) << j for j, node in enumerate(nodes))
+        if i == 13 or 17 <= i < 29:
             port, value = value >> 32, value & MASK
         if i in (11, 12):
             value, self.vote, port = self.connection
@@ -213,7 +292,17 @@ class Thermal(emu["Module"]):
 
 
 def cases(i):
-    if i >= 17:
+    if 29 <= i <= 32:
+        return product((-1, 0, 1, 255), (8, 9, 10), range(4), range(3) if i >= 31 else (0,))
+    if i in (33, 34):
+        return product(range(5), (-40000, 0, 90000, 125000, 160000), (0,), (0, -5, -22))
+    if i == 35:
+        return product(range(6), (0, 1, 2, 255), (0,), (0,))
+    if i == 36:
+        return product(range(2), range(9), (0,), (0,))
+    if i in (37, 38):
+        return ((n, flags, 0, 0) for n in range(9) for flags in range(1 << n))
+    if 17 <= i < 29:
         device = (i-17)//2
         levels = (0, 1, 3, 7, 255, 65536, 2147483647)
         return ((a, b, c, 0) for a in levels for b in levels if a <= b
@@ -288,12 +377,40 @@ def main(boot, lib):
                 sent = online and (low, high) != (10000, 70000)
                 require(expected == (error & MASK if sent else 0, high, int(sent),
                                      low & MASK, 0), (target, args))
-            if i >= 17:
+            if 17 <= i < 29:
                 current, maximum, missing, _ = args
                 state = current if (i-17) % 2 == 0 else maximum
                 result = ((-22 & MASK, MASK, 0, 0, MASK) if missing else
                           (0, state, 0, 0, 0))
                 require(expected == result, (target, args, expected))
+            if 29 <= i <= 32:
+                irq, subtype, mode, failure = args
+                active = i in (29, 31) or mode == 3
+                restore = active and i >= 31
+                request = restore and irq > 0
+                # Trace digits in order: free=1, request=2, init=3.
+                trace = int(active and not restore and irq > 0)
+                rc = flags = 0
+                if request:
+                    flags = 0x2003 if subtype == 9 else 0x2001
+                    trace = 2
+                    rc = -16 if failure == 1 else 0
+                if restore and not rc:
+                    trace = trace*10 + 3
+                    rc = -5 if failure == 2 else 0
+                require(expected == (rc & MASK, 0, trace, flags, 0), (target, args))
+            if i in (33, 34):
+                index, temp, _, rc = args
+                require(expected == (rc & MASK, index+1, i-32, temp & MASK, index),
+                        (target, args))
+            if i == 35:
+                require(expected == (1, 0, int(args[0] == 0), 0, 0), (target, args))
+            if i == 36:
+                initial, event = args[:2]
+                state = event % 2 if 1 <= event <= 6 else initial
+                require(expected == (0, state, 0, 0, 0), (target, args))
+            if i in (37, 38):
+                require(expected == (0, 0, 0, 0, 0), (target, args))
             count += 1
         print(module, target, count)
         total += count
