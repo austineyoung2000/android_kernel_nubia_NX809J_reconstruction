@@ -27,7 +27,7 @@ done <<'BLOBS'
 6b772bf275fa497a06d2d6208642cfde42c11549 zlog_exception.h
 BLOBS
 # Both operands are size_t. Keep the compiler's format checks enabled.
-sed -i 's/count(%d) != zlog_cmd_t(%d)/count(%zu) != zlog_cmd_t(%zu)/' zlog_common.c
+sed -i 's/count(%d) != zlog_cmd_t(%d)/count(%zu) != zlog_cmd_t(%lu)/' zlog_common.c
 cat >Kbuild <<'KBUILD'
 obj-m += zlog_common.o zlog_exception.o
 ccflags-y += -I$(src) -DCONFIG_VENDOR_ZTE_LOG_EXCEPTION=1

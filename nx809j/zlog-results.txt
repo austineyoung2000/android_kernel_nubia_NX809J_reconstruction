@@ -18,13 +18,22 @@ qcom_ramdump.ko imports matching 35 stock 35 trial 35
 qcom_ramdump.ko exports matching 6 stock 6 trial 6
 Selected metadata matches True executable sections match True
 Different function bytes []
+Registration block mapping, relocation targets and slot checks passed
 zte_led.ko ZLOG versions 3 of 3 combined coverage 62 of 62
 Unresolved []
 qcom_q6v5.ko ZLOG versions 3 of 3 combined coverage 47 of 47
 Unresolved []
-qcom_q6v5.ko source imports matching 43 of 47
-Absent ['strstr', 'zlog_client_notify', 'zlog_client_record', 'zlog_register_client'] extra [] changed []
-qcom_q6v5.ko source exports matching 11 of 13
-Absent ['get_ss_panic_buf_byte', 'set_ss_panic_buf_byte'] extra [] changed []
+qcom_q6v5.ko source imports matching 47 of 47
+Absent [] extra [] changed []
+qcom_q6v5.ko source exports matching 13 of 13
+Absent [] extra [] changed []
+Different Q6V5 functions ['qcom_q6v5_request_stop']
+Selected Q6V5 metadata matches True executable sections match False
+Panic accessors, name helper, type words and static client data match
+Matched diagnostic relocation targets 245
 qcom_q6v5_pas.ko before Q6V5 131 after 142 of 142
 Unresolved []
+qcom_q6v5_pas.ko source imports matching 142 of 142 trial 142
+qcom_q6v5_pas.ko source exports matching 1 of 1 trial 1
+Selected PAS metadata matches True stock aliases 164 executable sections match False
+Different PAS functions ['adsp_probe', 'adsp_remove', 'adsp_start', 'adsp_stop', 'qcom_pas_handover', 'rproc_panic_handler']

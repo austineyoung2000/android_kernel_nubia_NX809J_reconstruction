@@ -5,6 +5,7 @@ import re
 import sys
 from elftools.elf.elffile import ELFFile
 from module_versions import inspect, add, module_metadata
+from q6_compare import check_registration, callback_data, diagnostic_targets
 
 
 def functions(path):
@@ -58,6 +59,8 @@ for name in ("zlog_exception.ko", "zlog_common.ko", "qcom_sysmon.ko", "qcom_pil_
     print("Different function bytes", sorted(k for k in left.keys() | right.keys()
                                               if left.get(k) != right.get(k)))
     failed |= not metadata or a[2] != b[2]
+check_registration(refs/"zlog_common.ko", stage/"zlog_common.ko")
+print("Registration block mapping, relocation targets and slot checks passed")
 for name in ("zte_led.ko", "qcom_q6v5.ko"):
     req = inspect(device/name, july[name])[0]
     needed = {k: v for k, v in req.items() if k.startswith("zlog_")}
@@ -73,7 +76,18 @@ for label, x, y in zip(("imports", "exports"), a, b):
     print(name, "source", label, "matching", len(x.items() & y.items()), "of", len(x))
     print("Absent", sorted(x.keys() - y.keys()), "extra", sorted(y.keys() - x.keys()),
           "changed", sorted(k for k in x.keys() & y.keys() if x[k] != y[k]))
-failed |= a != b
+left, right = functions(device/name), functions(sysmon/name)
+print("Different Q6V5 functions", sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k)))
+print("Selected Q6V5 metadata matches", module_metadata(device/name) == module_metadata(sysmon/name), "executable sections match", a[2] == b[2])
+metadata = module_metadata(device/name) == module_metadata(sysmon/name)
+if callback_data(device/name) != callback_data(sysmon/name):
+    raise ValueError("Unexpected callback code, type words or Q6V5 client data")
+print("Panic accessors, name helper, type words and static client data match")
+targets = diagnostic_targets(device/name)
+if targets != diagnostic_targets(sysmon/name):
+    raise ValueError("Q6V5 diagnostic references differ")
+print("Matched diagnostic relocation targets", len(targets))
+failed |= a != b or not metadata
 if not b[0].items() <= versions.items():
     raise ValueError("Missing build dependencies for " + name)
 name = "qcom_q6v5_pas.ko"
@@ -84,4 +98,17 @@ for key, crc in b[1].items():
 print(name, "before Q6V5", before, "after", len(req.items() & versions.items()), "of", len(req))
 print("Unresolved", sorted(k for k, v in req.items() if versions.get(k) != v))
 failed |= not req.items() <= versions.items()
+a, b = inspect(device/name, july[name]), inspect(sysmon/name)
+for label, x, y in zip(("imports", "exports"), a, b):
+    print(name, "source", label, "matching", len(x.items() & y.items()), "of", len(x),
+          "trial", len(y))
+if not b[0].items() <= versions.items():
+    raise ValueError("Missing build dependencies for " + name)
+stock, built = module_metadata(device/name), module_metadata(sysmon/name)
+print("Selected PAS metadata matches", stock == built, "stock aliases", len(stock["alias"]),
+      "executable sections match", a[2] == b[2])
+left, right = functions(device/name), functions(sysmon/name)
+print("Different PAS functions", sorted(k for k in left.keys() | right.keys()
+                                         if left.get(k) != right.get(k)))
+failed |= a != b or stock != built
 sys.exit(int(failed))
