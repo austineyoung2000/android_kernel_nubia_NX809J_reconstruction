@@ -36,11 +36,10 @@ pdr_interface.ko 46 required, 4 exported
 qcom_pdr_msg.ko 2 required, 12 exported
 qmi_helpers.ko 38 required, 13 exported
 pinctrl-msm.ko 113 required, 15 exported
-required missing ['__kmalloc_large_noprof', '__tracepoint_suspend_resume', 'debugfs_create_dir', 'debugfs_create_file', 'debugfs_remove', 'generic_file_llseek', 'param_ops_int', 'seq_lseek', 'seq_read', 'seq_release', 'seq_write', 'simple_attr_open', 'simple_attr_read', 'simple_attr_release', 'simple_attr_write', 'single_open', 'single_release', 'snprintf', 'tracepoint_probe_register'] added [] different CRC []
-exported missing ['vendor_free_gpio_buffer', 'vendor_print_gpio_buffer', 'zte_pm_vendor_before_powercollapse'] added [] different CRC ['msm_pinctrl_dev_pm_ops', 'msm_pinctrl_probe', 'msm_pinctrl_remove', 'noirq_msm_pinctrl_dev_pm_ops']
+required missing ['generic_file_llseek', 'seq_release', 'simple_attr_open', 'simple_attr_read', 'simple_attr_release', 'simple_attr_write', 'snprintf'] added ['_raw_spin_lock', '_raw_spin_trylock', '_raw_spin_unlock', 'mutex_lock', 'mutex_unlock', 'synchronize_rcu', 'synchronize_srcu', 'tracepoint_probe_unregister', 'tracepoint_srcu'] different CRC []
 spmi-pmic-arb.ko 56 required, 1 exported
 dwc3-msm.ko 210 required, 10 exported
-required missing ['class_create', 'device_create', 'device_create_file', 'device_destroy', 'kobject_uevent_env', 'kstrtoint'] added [] different CRC []
+required missing [] added ['class_destroy', 'device_remove_file'] different CRC []
 redriver.ko 8 required, 10 exported
 qti-regmap-debugfs.ko 37 required, 4 exported
 required missing ['__arch_copy_from_user', 'kstrtoull', 'param_ops_int', 'regmap_write'] added [] different CRC []
@@ -52,6 +51,10 @@ smcinvoke_dlkm.ko 82 required, 2 exported
 hdcp_qseecom_dlkm.ko 22 required, 16 exported
 msm_kgsl.ko 536 required, 5 exported
 GPU metadata matches {'alias': 2, 'parm': 4, 'parmtype': 4, 'firmware': 0, 'depends': 18}
+
+pinctrl-msm.ko shared imports 106 of 113 exports 15 targeted checks passed
+dwc3-msm.ko shared imports 210 of 210 exports 10 targeted checks passed
+qti-regmap-debugfs.ko shared imports 33 of 37 exports 4 targeted checks passed
 
 Matching imports 305 of 308
 Matching exports 24 of 24

@@ -1,0 +1,40 @@
+--- a/drivers/base/regmap/qti-regmap-debugfs.c
++++ b/drivers/base/regmap/qti-regmap-debugfs.c
+@@ -414,6 +414,10 @@
+ 
+ #ifdef CONFIG_REGMAP_QTI_DEBUGFS_ALLOW_WRITE
+ 
++/* Mirror the vendor permission and deny-by-default check if built for debug. */
++static int regmap_data_write;
++module_param(regmap_data_write, int, 0600);
++
+ static ssize_t regmap_data_write_file(struct file *file,
+ 				     const char __user *user_buf,
+ 				     size_t count, loff_t *ppos)
+@@ -421,11 +425,15 @@
+ 	char buf[32];
+ 	size_t buf_size;
+ 	char *start = buf;
+-	unsigned long value;
++	unsigned long long value;
+ 	struct regmap_qti_debugfs *debug_map = file->private_data;
+ 	int ret;
+ 
+-	buf_size = min(count, (sizeof(buf)-1));
++	if (READ_ONCE(regmap_data_write) < 5)
++		return -EFAULT;
++	if (count >= sizeof(buf))
++		return -EINVAL;
++	buf_size = count;
+ 	if (copy_from_user(buf, user_buf, buf_size))
+ 		return -EFAULT;
+ 	buf[buf_size] = 0;
+@@ -433,7 +441,7 @@
+ 	while (*start == ' ')
+ 		start++;
+ 
+-	if (kstrtoul(start, 16, &value))
++	if (kstrtoull(start, 16, &value) || value > U32_MAX)
+ 		return -EINVAL;
+ 
+ 	/* Userspace has been fiddling around behind the kernel's back */

@@ -1,0 +1,36 @@
+--- a/drivers/pinctrl/qcom/pinctrl-msm.c
++++ b/drivers/pinctrl/qcom/pinctrl-msm.c
+@@ -5,6 +5,8 @@
+  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+  */
+ 
++#include <linux/debugfs.h>
++#include <trace/events/power.h>
+ #include <linux/delay.h>
+ #include <linux/err.h>
+ #include <linux/gpio/driver.h>
+@@ -2178,6 +2180,8 @@
+ }
+ EXPORT_SYMBOL_GPL(msm_spare_read);
+ 
++#include "canoe-gpio.h"
++
+ int msm_pinctrl_probe(struct platform_device *pdev,
+ 		      const struct msm_pinctrl_soc_data *soc_data)
+ {
+@@ -2266,6 +2270,7 @@
+ 		return ret;
+ #endif
+ 
++	canoe_debug_init(pctrl);
+ 	dev_dbg(&pdev->dev, "Probed Qualcomm pinctrl driver\n");
+ 
+ 	return 0;
+@@ -2276,6 +2281,7 @@
+ {
+ 	struct msm_pinctrl *pctrl = platform_get_drvdata(pdev);
+ 
++	canoe_debug_exit(pctrl);
+ 	gpiochip_remove(&pctrl->chip);
+ 
+ 	unregister_restart_handler(&pctrl->restart_nb);
