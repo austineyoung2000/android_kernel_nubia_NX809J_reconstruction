@@ -19,3 +19,17 @@ sed -n -e '/^static int charger_policy_get_prop_by_name(/,/^}/p' \
 cc -std=c11 -Wall -Werror -O2 -fsanitize=undefined -fno-sanitize-recover=all \
     -I"$tmp" "$here/test.c" -o "$tmp/test"
 "$tmp/test"
+sed -n '/^int zte_power_supply_ocv2cap_simple(/,/^}/p' \
+    "$stage/zte_power_supply.c" >"$tmp/interpolate.h"
+cc -std=c11 -Wall -Werror -O2 -fsanitize=undefined -fno-sanitize-recover=all \
+    -I"$tmp" -I"$stage" "$here/test-battery.c" -o "$tmp/battery"
+"$tmp/battery"
+sed -n -e '/^static int policy_psy_get_property(/,/^}/p' \
+    -e '/^static int policy_psy_set_property(/,/^}/p' \
+    -e '/^static int policy_property_is_writeable(/,/^}/p' \
+    "$stage/zte_charger_policy.c" >"$tmp/policy.h"
+sed -n '/^int zte_misc_register_callback(/,/^}/p' "$stage/zte_misc.c" >>"$tmp/policy.h"
+sed -n '/^static int _zte_power_supply_changed_work(/,/^}/p' "$stage/zte_power_supply.c" >>"$tmp/policy.h"
+cc -std=c11 -Wall -Werror -O2 -fsanitize=undefined -fno-sanitize-recover=all \
+    -I"$tmp" -I"$stage" "$here/test-policy.c" -o "$tmp/policy"
+"$tmp/policy"

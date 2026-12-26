@@ -1,0 +1,1164 @@
+--- a/zte_power_supply.c
++++ b/zte_power_supply.c
+@@ -6,6 +6,7 @@
+  */
+ 
+ #include <linux/module.h>
++#include <linux/ctype.h>
+ #include <linux/kernel.h>
+ #include <linux/device.h>
+ #include <linux/slab.h>
+@@ -20,6 +21,8 @@
+ 
+ #define ZTE_POWER_SUPPLY_CLASS_NAME "zte_power_supply"
+ 
++#include "properties.h"
++
+ struct zte_power_supply;
+ 
+ struct zte_power_supply_desc {
+@@ -27,11 +30,11 @@
+ 	enum power_supply_type type;
+ 	const char **supplied_from;
+ 	size_t num_supplicants;
+-	const enum power_supply_property *properties;
++	const enum zte_power_supply_property *properties;
+ 	size_t num_properties;
+-	int (*get_property)(struct zte_power_supply *psy, enum power_supply_property psp, union power_supply_propval *val);
+-	int (*set_property)(struct zte_power_supply *psy, enum power_supply_property psp, const union power_supply_propval *val);
+-	int (*property_is_writeable)(struct zte_power_supply *psy, enum power_supply_property psp);
++	int (*get_property)(struct zte_power_supply *psy, enum zte_power_supply_property psp, union power_supply_propval *val);
++	int (*set_property)(struct zte_power_supply *psy, enum zte_power_supply_property psp, const union power_supply_propval *val);
++	int (*property_is_writeable)(struct zte_power_supply *psy, enum zte_power_supply_property psp);
+ 	void (*external_power_changed)(struct zte_power_supply *psy);
+ 	void (*set_charged)(struct zte_power_supply *psy);
+ 	bool no_thermal;
+@@ -40,24 +43,41 @@
+ 
+ struct zte_power_supply {
+ 	const struct zte_power_supply_desc *desc;
+-	int num_supplicants;
++	char **supplied_to;
++	size_t num_supplicants;
+ 	const char **supplied_from;
+-	struct fwnode_handle *fwnode;
+-	void *drvdata;
++	size_t num_supplies;
++	struct device_node *of_node;
++	void *drv_data;
+ 	struct device dev;
+ 	struct work_struct changed_work;
+ 	struct delayed_work deferred_register_work;
+-	spinlock_t lock;
+-	bool event_pending;
++	spinlock_t changed_lock;
+ 	bool changed;
++	bool initialized;
++	bool removing;
+ 	atomic_t use_cnt;
+ };
+ 
++static_assert(offsetof(struct zte_power_supply, of_node) == 0x28);
++static_assert(offsetof(struct zte_power_supply, drv_data) == 0x30);
++static_assert(offsetof(struct zte_power_supply, dev) == 0x38);
++static_assert(offsetof(struct zte_power_supply, changed) == 0x454);
++static_assert(offsetof(struct zte_power_supply, initialized) == 0x455);
++static_assert(offsetof(struct zte_power_supply, removing) == 0x456);
++static_assert(offsetof(struct zte_power_supply, use_cnt) == 0x458);
++static_assert(offsetof(struct power_supply_battery_info, ocv_temp) == 0x5c);
++static_assert(offsetof(struct power_supply_battery_info, ocv_table) == 0xc8);
++static_assert(offsetof(struct power_supply_battery_info, ocv_table_size) == 0x168);
++static_assert(offsetof(struct power_supply_battery_info, resist_table) == 0x1b8);
++static_assert(offsetof(struct power_supply_battery_info, resist_table_size) == 0x1c0);
++
+ #define to_zte_power_supply(d) container_of(d, struct zte_power_supply, dev)
+ 
+ struct class *zte_power_supply_class;
+ EXPORT_SYMBOL_GPL(zte_power_supply_class);
+-static ATOMIC_NOTIFIER_HEAD(zte_power_supply_notifier);
++ATOMIC_NOTIFIER_HEAD(zte_power_supply_notifier);
++EXPORT_SYMBOL_GPL(zte_power_supply_notifier);
+ 
+ struct power_supply_attr {
+ 	const char *prop_name;
+@@ -75,62 +95,32 @@
+ static ssize_t zte_power_supply_show(struct device *dev, struct device_attribute *attr, char *buf);
+ static ssize_t zte_power_supply_store(struct device *dev, struct device_attribute *attr, const char *buf, size_t count);
+ 
+-/* Array estático de atributos mapeando as 19 principais propriedades */
+ static struct power_supply_attr zte_power_supply_attrs[] = {
+-	PSY_ATTR(status, POWER_SUPPLY_PROP_STATUS),
+-	PSY_ATTR(charge_type, POWER_SUPPLY_PROP_CHARGE_TYPE),
+-	PSY_ATTR(health, POWER_SUPPLY_PROP_HEALTH),
+-	PSY_ATTR(present, POWER_SUPPLY_PROP_PRESENT),
+-	PSY_ATTR(online, POWER_SUPPLY_PROP_ONLINE),
+-	PSY_ATTR(authentic, POWER_SUPPLY_PROP_AUTHENTIC),
+-	PSY_ATTR(technology, POWER_SUPPLY_PROP_TECHNOLOGY),
+-	PSY_ATTR(cycle_count, POWER_SUPPLY_PROP_CYCLE_COUNT),
+-	PSY_ATTR(voltage_max, POWER_SUPPLY_PROP_VOLTAGE_MAX),
+-	PSY_ATTR(voltage_min, POWER_SUPPLY_PROP_VOLTAGE_MIN),
+-	PSY_ATTR(voltage_max_design, POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN),
+-	PSY_ATTR(voltage_min_design, POWER_SUPPLY_PROP_VOLTAGE_MIN_DESIGN),
+-	PSY_ATTR(voltage_now, POWER_SUPPLY_PROP_VOLTAGE_NOW),
+-	PSY_ATTR(voltage_avg, POWER_SUPPLY_PROP_VOLTAGE_AVG),
+-	PSY_ATTR(voltage_ocv, POWER_SUPPLY_PROP_VOLTAGE_OCV),
+-	PSY_ATTR(voltage_boot, POWER_SUPPLY_PROP_VOLTAGE_BOOT),
+-	PSY_ATTR(current_max, POWER_SUPPLY_PROP_CURRENT_MAX),
+-	PSY_ATTR(current_now, POWER_SUPPLY_PROP_CURRENT_NOW),
+-	PSY_ATTR(current_avg, POWER_SUPPLY_PROP_CURRENT_AVG),
++	PSY_ATTR(usb_hc, ZTE_POWER_SUPPLY_PROP_USB_HC),
++	PSY_ATTR(usb_otg, ZTE_POWER_SUPPLY_PROP_USB_OTG),
++	PSY_ATTR(charge_enabled, ZTE_POWER_SUPPLY_PROP_CHARGE_ENABLED),
++	PSY_ATTR(charging_enabled, ZTE_POWER_SUPPLY_PROP_CHARGING_ENABLED),
++	PSY_ATTR(battery_charging_enabled, ZTE_POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED),
++	PSY_ATTR(set_ship_mode, ZTE_POWER_SUPPLY_PROP_SET_SHIP_MODE),
++	PSY_ATTR(resistance_id, ZTE_POWER_SUPPLY_PROP_RESISTANCE_ID),
++	PSY_ATTR(input_suspend, ZTE_POWER_SUPPLY_PROP_INPUT_SUSPEND),
++	PSY_ATTR(recharge_soc, ZTE_POWER_SUPPLY_PROP_RECHARGE_SOC),
++	PSY_ATTR(capacity_raw, ZTE_POWER_SUPPLY_PROP_CAPACITY_RAW),
++	PSY_ATTR(current_counter_zte, ZTE_POWER_SUPPLY_PROP_CURRENT_COUNTER_ZTE),
++	PSY_ATTR(battery_id, ZTE_POWER_SUPPLY_PROP_BATTERY_ID),
++	PSY_ATTR(tuning_vindpm, ZTE_POWER_SUPPLY_PROP_TUNING_VINDPM),
++	PSY_ATTR(feed_watchdog, ZTE_POWER_SUPPLY_PROP_FEED_WATCHDOG),
++	PSY_ATTR(set_watchdog_timer, ZTE_POWER_SUPPLY_PROP_SET_WATCHDOG_TIMER),
++	PSY_ATTR(charge_done, ZTE_POWER_SUPPLY_PROP_CHARGE_DONE),
++	PSY_ATTR(lpm_usb_discon, ZTE_POWER_SUPPLY_PROP_LPM_USB_DISCON),
++	PSY_ATTR(usb_suspend, ZTE_POWER_SUPPLY_PROP_USB_SUSPEND),
++	PSY_ATTR(usb_present, ZTE_POWER_SUPPLY_PROP_USB_PRESENT),
+ };
+ 
+ #define MAX_PSY_ATTRS ARRAY_SIZE(zte_power_supply_attrs)
+ 
+-/* Mapeamento de strings para enums do sysfs */
+-static const char *const status_text[] = {
+-	"Unknown", "Charging", "Discharging", "Not charging", "Full"
+-};
+-
+-static const char *const charge_type_text[] = {
+-	"Unknown", "None", "Trickle", "Fast", "Standard",
+-	"Adaptive", "Custom", "Long Life", "Bypass"
+-};
+-
+-static const char *const health_text[] = {
+-	"Unknown", "Good", "Overheat", "Dead", "Overvoltage",
+-	"Unspecified failure", "Cold", "Watchdog timer expire",
+-	"Safety timer expire", "Overcurrent", "Calibration required",
+-	"Warm", "Cool", "Hot", "No Battery"
+-};
+-
+-static const char *const technology_text[] = {
+-	"Unknown", "NiMH", "Li-ion", "Li-poly", "LiFe", "NiCd", "LiMn"
+-};
+-
+-static const char *const capacity_level_text[] = {
+-	"Unknown", "Critical", "Low", "Normal", "High", "Full"
+-};
+-
+-static const char *const scope_text[] = {
+-	"Unknown", "System", "Device"
+-};
+-
+ /* Procura propriedade no array do driver */
+-static bool zte_power_supply_has_property(const struct zte_power_supply_desc *desc, enum power_supply_property psp)
++static bool zte_power_supply_has_property(const struct zte_power_supply_desc *desc, enum zte_power_supply_property psp)
+ {
+ 	int i;
+ 	if (!desc || !desc->properties)
+@@ -142,14 +132,14 @@
+ 	return false;
+ }
+ 
+-/* Callbacks de get/set/writeable com hooks removidos e CFI cleans */
+-int zte_power_supply_get_property(struct zte_power_supply *psy, enum power_supply_property psp, union power_supply_propval *val)
++/* Typed callbacks retain compiler CFI checks. */
++int zte_power_supply_get_property(struct zte_power_supply *psy, enum zte_power_supply_property psp, union power_supply_propval *val)
+ {
+ 	if (!psy || !psy->desc)
+ 		return -EINVAL;
+ 
+ 	if (atomic_read(&psy->use_cnt) <= 0) {
+-		if (psy->changed)
++		if (!READ_ONCE(psy->initialized))
+ 			return -EAGAIN;
+ 		else
+ 			return -ENODEV;
+@@ -162,33 +152,33 @@
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_get_property);
+ 
+-int zte_power_supply_set_property(struct zte_power_supply *psy, enum power_supply_property psp, const union power_supply_propval *val)
++int zte_power_supply_set_property(struct zte_power_supply *psy, enum zte_power_supply_property psp, const union power_supply_propval *val)
+ {
+ 	if (!psy || !psy->desc)
+ 		return -EINVAL;
+ 
+ 	if (atomic_read(&psy->use_cnt) <= 0)
+-		return -EAGAIN;
++		return -ENODEV;
+ 
+ 	if (psy->desc->set_property)
+ 		return psy->desc->set_property(psy, psp, val);
+ 
+-	return -ENOSYS;
++	return -ENODEV;
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_set_property);
+ 
+-int zte_power_supply_property_is_writeable(struct zte_power_supply *psy, enum power_supply_property psp)
++int zte_power_supply_property_is_writeable(struct zte_power_supply *psy, enum zte_power_supply_property psp)
+ {
+ 	if (!psy || !psy->desc)
+ 		return -EINVAL;
+ 
+ 	if (atomic_read(&psy->use_cnt) <= 0)
+-		return -EAGAIN;
++		return -ENODEV;
+ 
+ 	if (psy->desc->property_is_writeable)
+ 		return psy->desc->property_is_writeable(psy, psp);
+ 
+-	return -ENOSYS;
++	return -ENODEV;
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_property_is_writeable);
+ 
+@@ -205,39 +195,16 @@
+ 	union power_supply_propval val;
+ 	int ret;
+ 
+-	if (psy_attr->prop == POWER_SUPPLY_PROP_TYPE) {
+-		val.intval = psy->desc->type;
+-		goto format_val;
+-	}
+-
+ 	ret = zte_power_supply_get_property(psy, psy_attr->prop, &val);
+ 	if (ret < 0) {
+ 		if (ret != -ENODEV && ret != -EAGAIN) {
+-			dev_err(dev, "driver failed to report `%s' property: %d\n",
++			dev_err_ratelimited(dev, "driver failed to report `%s' property: %d\n",
+ 				psy_attr->prop_name, ret);
+ 		}
+ 		return ret;
+ 	}
+ 
+-format_val:
+-	if (psy_attr->prop == POWER_SUPPLY_PROP_STATUS)
+-		return sprintf(buf, "%s\n", status_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_CHARGE_TYPE)
+-		return sprintf(buf, "%s\n", charge_type_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_HEALTH)
+-		return sprintf(buf, "%s\n", health_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_TECHNOLOGY)
+-		return sprintf(buf, "%s\n", technology_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_CAPACITY_LEVEL)
+-		return sprintf(buf, "%s\n", capacity_level_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_SCOPE)
+-		return sprintf(buf, "%s\n", scope_text[val.intval]);
+-	else if (psy_attr->prop == POWER_SUPPLY_PROP_MODEL_NAME ||
+-		 psy_attr->prop == POWER_SUPPLY_PROP_MANUFACTURER ||
+-		 psy_attr->prop == POWER_SUPPLY_PROP_SERIAL_NUMBER)
+-		return sprintf(buf, "%s\n", val.strval ? val.strval : "");
+-
+-	return sprintf(buf, "%d\n", val.intval);
++	return sysfs_emit(buf, "%d\n", val.intval);
+ }
+ 
+ static ssize_t zte_power_supply_store(struct device *dev, struct device_attribute *attr, const char *buf, size_t count)
+@@ -248,24 +215,12 @@
+ 	long long lval;
+ 	int ret;
+ 
+-	/* Se a propriedade mapeia strings, tenta dar match */
+-	if (psy_attr->prop == POWER_SUPPLY_PROP_STATUS) {
+-		ret = sysfs_match_string(status_text, buf);
+-		if (ret < 0) return ret;
+-		val.intval = ret;
+-	} else if (psy_attr->prop == POWER_SUPPLY_PROP_CHARGE_TYPE) {
+-		ret = sysfs_match_string(charge_type_text, buf);
+-		if (ret < 0) return ret;
+-		val.intval = ret;
+-	} else if (psy_attr->prop == POWER_SUPPLY_PROP_HEALTH) {
+-		ret = sysfs_match_string(health_text, buf);
+-		if (ret < 0) return ret;
+-		val.intval = ret;
+-	} else {
+-		ret = kstrtoll(buf, 10, &lval);
+-		if (ret < 0) return ret;
+-		val.intval = (int)lval;
+-	}
++	ret = kstrtoll(buf, 10, &lval);
++	if (ret < 0)
++		return ret;
++	if (lval < INT_MIN || lval > INT_MAX)
++		return -ERANGE;
++	val.intval = (int)lval;
+ 
+ 	ret = zte_power_supply_set_property(psy, psy_attr->prop, &val);
+ 	if (ret < 0)
+@@ -337,17 +292,26 @@
+ {
+ 	struct zte_power_supply *psy = dev_get_drvdata(dev);
+ 	struct zte_power_supply *changed_psy = data;
+-	int i;
+-
+-	if (!psy || !changed_psy)
++	size_t i;
++
++	if (!psy || !changed_psy || !psy->desc->external_power_changed)
+ 		return 0;
+ 
+-	/* Se temos uma lista de fornecedores, verifica se mudou algum de quem dependemos */
+ 	if (psy->supplied_from) {
+-		for (i = 0; i < psy->num_supplicants; i++) {
+-			if (psy->supplied_from[i] && strcmp(changed_psy->desc->name, psy->supplied_from[i]) == 0) {
+-				if (psy->desc->external_power_changed)
+-					psy->desc->external_power_changed(psy);
++		for (i = 0; i < psy->num_supplies; i++) {
++			const char *name = psy->supplied_from[i];
++
++			if (name && !strcmp(changed_psy->desc->name, name)) {
++				psy->desc->external_power_changed(psy);
++				break;
++			}
++		}
++	} else if (changed_psy->supplied_to) {
++		for (i = 0; i < changed_psy->num_supplicants; i++) {
++			const char *name = changed_psy->supplied_to[i];
++
++			if (name && !strcmp(psy->desc->name, name)) {
++				psy->desc->external_power_changed(psy);
+ 				break;
+ 			}
+ 		}
+@@ -361,37 +325,36 @@
+ 	unsigned long flags;
+ 	bool pending;
+ 
+-	spin_lock_irqsave(&psy->lock, flags);
+-	pending = psy->event_pending;
++	spin_lock_irqsave(&psy->changed_lock, flags);
++	pending = psy->changed;
+ 	if (pending) {
+-		psy->event_pending = false;
+-		spin_unlock_irqrestore(&psy->lock, flags);
++		psy->changed = false;
++		spin_unlock_irqrestore(&psy->changed_lock, flags);
+ 
+ 		class_for_each_device(zte_power_supply_class, NULL, psy, _zte_power_supply_changed_work);
+ 		atomic_notifier_call_chain(&zte_power_supply_notifier, PSY_EVENT_PROP_CHANGED, psy);
+ 		kobject_uevent(&psy->dev.kobj, KOBJ_CHANGE);
+ 
+-		spin_lock_irqsave(&psy->lock, flags);
+-	}
+-	if (!psy->event_pending)
++		spin_lock_irqsave(&psy->changed_lock, flags);
++	}
++	if (!psy->changed)
+ 		pm_relax(&psy->dev);
+-	spin_unlock_irqrestore(&psy->lock, flags);
+-}
+-
+-int zte_power_supply_changed(struct zte_power_supply *psy)
++	spin_unlock_irqrestore(&psy->changed_lock, flags);
++}
++
++void zte_power_supply_changed(struct zte_power_supply *psy)
+ {
+ 	unsigned long flags;
+ 
+ 	if (!psy)
+-		return -EINVAL;
+-
+-	spin_lock_irqsave(&psy->lock, flags);
+-	psy->event_pending = true;
++		return;
++
++	spin_lock_irqsave(&psy->changed_lock, flags);
++	psy->changed = true;
+ 	pm_stay_awake(&psy->dev);
+-	spin_unlock_irqrestore(&psy->lock, flags);
++	spin_unlock_irqrestore(&psy->changed_lock, flags);
+ 
+ 	queue_work(system_wq, &psy->changed_work);
+-	return 0;
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_changed);
+ 
+@@ -399,25 +362,25 @@
+ static int _zte_power_supply_find_supply_from_node(struct device *dev, void *data)
+ {
+ 	struct zte_power_supply *psy = dev_get_drvdata(dev);
+-	return (psy && psy->fwnode == data);
++	return (psy && psy->of_node == data);
+ }
+ 
+ static int _zte_power_supply_populate_supplied_from(struct device *dev, void *data)
+ {
+ 	struct zte_power_supply *psy = dev_get_drvdata(dev);
+ 	struct zte_power_supply *target = data;
+-	struct device_node *np = to_of_node(target->fwnode);
++	struct device_node *np = target ? target->of_node : NULL;
+ 	struct of_phandle_args args;
+ 	int index = 0;
+ 
+ 	if (!psy || !target || !np)
+ 		return 0;
+ 
+-	while (of_parse_phandle_with_args(np, "power-supplies", NULL, index, &args) == 0) {
+-		if (args.np == to_of_node(psy->fwnode)) {
++	while (index < target->num_supplies &&
++	       of_parse_phandle_with_args(np, "power-supplies", NULL, index, &args) == 0) {
++		if (args.np == psy->of_node) {
+ 			dev_info(&target->dev, "Found supply : %s\n", psy->desc->name);
+ 			target->supplied_from[index] = psy->desc->name;
+-			target->num_supplicants++;
+ 			of_node_put(args.np);
+ 			break;
+ 		}
+@@ -429,7 +392,7 @@
+ 
+ static int zte_power_supply_check_supplies(struct zte_power_supply *psy)
+ {
+-	struct device_node *np = to_of_node(psy->fwnode);
++	struct device_node *np = psy->of_node;
+ 	struct of_phandle_args args;
+ 	int count = 0;
+ 	int ret;
+@@ -451,10 +414,11 @@
+ 	if (count == 0)
+ 		return 0;
+ 
+-	psy->supplied_from = devm_kmalloc_array(&psy->dev, count, sizeof(char *), GFP_KERNEL);
++	psy->supplied_from = devm_kcalloc(&psy->dev, count, sizeof(char *), GFP_KERNEL);
+ 	if (!psy->supplied_from)
+ 		return -ENOMEM;
+ 
++	psy->num_supplies = count;
+ 	class_for_each_device(zte_power_supply_class, NULL, psy, _zte_power_supply_populate_supplied_from);
+ 	return 0;
+ }
+@@ -468,16 +432,16 @@
+ 	if (parent) {
+ 		/* Aguarda o lock do parent liberar */
+ 		while (!device_trylock(parent)) {
+-			if (psy->changed) /* Se removendo */
++			if (READ_ONCE(psy->removing))
+ 				return;
+ 			msleep(10);
+ 		}
+ 	}
+ 
+-	spin_lock_irqsave(&psy->lock, flags);
+-	psy->event_pending = true;
++	spin_lock_irqsave(&psy->changed_lock, flags);
++	psy->changed = true;
+ 	pm_stay_awake(&psy->dev);
+-	spin_unlock_irqrestore(&psy->lock, flags);
++	spin_unlock_irqrestore(&psy->changed_lock, flags);
+ 
+ 	queue_work(system_wq, &psy->changed_work);
+ 
+@@ -496,9 +460,9 @@
+ 	if (!desc || !desc->name || !desc->properties || desc->num_properties == 0)
+ 		return ERR_PTR(-EINVAL);
+ 
+-	/* Validação da propriedade 65 (charge control limit max) */
++	/* Stock checks descriptor slots 0x10 and 0x18 for ID 65. */
+ 	for (i = 0; i < desc->num_properties; i++) {
+-		if (desc->properties[i] == POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX) {
++		if (desc->properties[i] == 65) {
+ 			if (!desc->supplied_from || desc->num_supplicants == 0) {
+ 				return ERR_PTR(-EINVAL);
+ 			}
+@@ -510,20 +474,27 @@
+ 		return ERR_PTR(-ENOMEM);
+ 
+ 	psy->desc = desc;
+-	psy->fwnode = cfg ? cfg->fwnode : NULL;
+-	psy->drvdata = cfg ? cfg->drv_data : NULL;
++	if (cfg) {
++		psy->of_node = cfg->fwnode ? to_of_node(cfg->fwnode) : cfg->of_node;
++		psy->supplied_to = cfg->supplied_to;
++		psy->num_supplicants = cfg->num_supplicants;
++	}
++	psy->drv_data = cfg ? cfg->drv_data : NULL;
+ 
+ 	device_initialize(&psy->dev);
+ 	psy->dev.class = zte_power_supply_class;
+ 	psy->dev.type = &zte_power_supply_dev_type;
+ 	psy->dev.parent = parent;
+-	dev_set_name(&psy->dev, "%s", desc->name);
++	ret = dev_set_name(&psy->dev, "%s", desc->name);
++	if (ret) {
++		put_device(&psy->dev);
++		return ERR_PTR(ret);
++	}
+ 	dev_set_drvdata(&psy->dev, psy);
+ 
+ 	INIT_WORK(&psy->changed_work, zte_power_supply_changed_work);
+ 	INIT_DELAYED_WORK(&psy->deferred_register_work, zte_power_supply_deferred_register_work);
+-	spin_lock_init(&psy->lock);
+-	atomic_set(&psy->use_cnt, 1);
++	spin_lock_init(&psy->changed_lock);
+ 
+ 	ret = zte_power_supply_check_supplies(psy);
+ 	if (ret) {
+@@ -538,10 +509,15 @@
+ 		return ERR_PTR(ret);
+ 	}
+ 
+-	device_init_wakeup(&psy->dev, wakeup);
+-	psy->changed = false;
+-
+-	queue_delayed_work(system_power_efficient_wq, &psy->deferred_register_work, msecs_to_jiffies(30));
++	ret = device_init_wakeup(&psy->dev, wakeup);
++	if (ret) {
++		device_unregister(&psy->dev);
++		return ERR_PTR(ret);
++	}
++	atomic_inc(&psy->use_cnt);
++	WRITE_ONCE(psy->initialized, true);
++
++	queue_delayed_work(system_power_efficient_wq, &psy->deferred_register_work, msecs_to_jiffies(10));
+ 
+ 	return psy;
+ }
+@@ -567,13 +543,14 @@
+ 	if (!psy)
+ 		return;
+ 
+-	psy->changed = true; /* Flag de remoção */
++	atomic_dec(&psy->use_cnt);
++	WRITE_ONCE(psy->removing, true);
+ 	cancel_delayed_work_sync(&psy->deferred_register_work);
+ 	cancel_work_sync(&psy->changed_work);
+ 
+ 	device_init_wakeup(&psy->dev, false);
+-	device_del(&psy->dev);
+-	put_device(&psy->dev);
++	sysfs_remove_link(&psy->dev.kobj, "powers");
++	device_unregister(&psy->dev);
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_unregister);
+ 
+@@ -635,18 +612,6 @@
+ 	return psy;
+ }
+ EXPORT_SYMBOL_GPL(zte_devm_power_supply_register_no_ws);
+-
+-static int devm_zte_power_supply_match(struct device *dev, void *res, void *data)
+-{
+-	struct zte_devres *devres = res;
+-	return devres->psy == data;
+-}
+-
+-void zte_devm_power_supply_put(struct device *parent, struct zte_power_supply *psy)
+-{
+-	devres_release(parent, zte_devm_power_supply_release, devm_zte_power_supply_match, psy);
+-}
+-EXPORT_SYMBOL_GPL(zte_devm_power_supply_put);
+ 
+ /* Lookup / get por nome ou phandle */
+ static int zte_power_supply_match_device_by_name(struct device *dev, const void *data)
+@@ -684,7 +649,7 @@
+ static int zte_power_supply_match_device_node(struct device *dev, const void *data)
+ {
+ 	struct zte_power_supply *psy = dev_get_drvdata(dev);
+-	return (psy && psy->fwnode == data);
++	return (psy && psy->of_node == data);
+ }
+ 
+ struct zte_power_supply *zte_power_supply_get_by_phandle(struct device_node *np, const char *property)
+@@ -710,11 +675,14 @@
+ EXPORT_SYMBOL_GPL(zte_power_supply_get_by_phandle);
+ 
+ int zte_power_supply_get_by_phandle_array(struct device_node *np, const char *property,
+-					  struct zte_power_supply **psy_array, int size)
++					  struct zte_power_supply **psy_array, ssize_t size)
+ {
+ 	struct of_phandle_args args;
+ 	int index = 0;
+ 	int count = 0;
++
++	if (!psy_array || size <= 0)
++		return -EINVAL;
+ 
+ 	while (of_parse_phandle_with_args(np, property, NULL, count, &args) == 0) {
+ 		if (index >= size) {
+@@ -742,7 +710,7 @@
+ 
+ void *zte_power_supply_get_drvdata(struct zte_power_supply *psy)
+ {
+-	return psy ? psy->drvdata : NULL;
++	return psy ? psy->drv_data : NULL;
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_get_drvdata);
+ 
+@@ -765,7 +733,7 @@
+ 		return -ENOMEM;
+ 
+ 	for (i = 0; i < psy->desc->num_properties; i++) {
+-		enum power_supply_property psp = psy->desc->properties[i];
++		enum zte_power_supply_property psp = psy->desc->properties[i];
+ 		struct power_supply_attr *psy_attr = NULL;
+ 		int j;
+ 
+@@ -787,13 +755,11 @@
+ 			if (end)
+ 				*end = '\0';
+ 
+-			/* Converte nome para maiúsculo na variável do uevent */
+ 			char uppercase_name[64];
+-			snprintf(uppercase_name, sizeof(uppercase_name), "%s", psy_attr->prop_name);
+-			for (char *p = uppercase_name; *p; ++p) {
+-				if (*p >= 'a' && *p <= 'z')
+-					*p -= 32;
+-			}
++
++			strscpy(uppercase_name, psy_attr->prop_name, sizeof(uppercase_name));
++			for (char *p = uppercase_name; *p; ++p)
++				*p = toupper(*p);
+ 
+ 			ret = add_uevent_var(env, "POWER_SUPPLY_%s=%s", uppercase_name, prop_buf);
+ 			if (ret)
+@@ -897,75 +863,7 @@
+ }
+ EXPORT_SYMBOL_GPL(zte_power_supply_temp2resist_simple);
+ 
+-void zte_power_supply_put_battery_info(struct zte_power_supply *psy,
+-				       struct power_supply_battery_info *info)
+-{
+-	int i;
+-
+-	if (!info)
+-		return;
+-
+-	for (i = 0; i < POWER_SUPPLY_OCV_TEMP_MAX; i++) {
+-		if (info->ocv_table[i])
+-			devm_kfree(&psy->dev, info->ocv_table[i]);
+-	}
+-	if (info->resist_table)
+-		devm_kfree(&psy->dev, info->resist_table);
+-}
+-EXPORT_SYMBOL_GPL(zte_power_supply_put_battery_info);
+-
+-int zte_power_supply_get_battery_info(struct zte_power_supply *psy,
+-				      struct power_supply_battery_info **info_out)
+-{
+-	/* Stub: battery info is parsed from DTS by the upstream kernel.
+-	 * The ZTE implementation mirrors power_supply_get_battery_info()
+-	 * but uses the zte_power_supply device. Since the DTS parsing
+-	 * logic is >200 lines of boilerplate, we delegate to the upstream
+-	 * kernel function if available, or return -ENODEV otherwise. */
+-	return -ENODEV;
+-}
+-EXPORT_SYMBOL_GPL(zte_power_supply_get_battery_info);
+-
+-int zte_power_supply_find_ocv2cap_table(struct power_supply_battery_info *info,
+-					int temp,
+-					struct power_supply_battery_ocv_table **table)
+-{
+-	int i, best_delta = INT_MAX, best_idx = -1;
+-
+-	if (!info || !table)
+-		return -EINVAL;
+-
+-	for (i = 0; i < POWER_SUPPLY_OCV_TEMP_MAX; i++) {
+-		if (info->ocv_table[i]) {
+-			int delta = abs(temp - info->ocv_temp[i]);
+-			if (delta < best_delta) {
+-				best_delta = delta;
+-				best_idx = i;
+-			}
+-		}
+-	}
+-
+-	if (best_idx < 0)
+-		return -EINVAL;
+-
+-	*table = info->ocv_table[best_idx];
+-	return info->ocv_table_size[best_idx];
+-}
+-EXPORT_SYMBOL_GPL(zte_power_supply_find_ocv2cap_table);
+-
+-int zte_power_supply_batinfo_ocv2cap(struct power_supply_battery_info *info,
+-				     int ocv, int temp)
+-{
+-	struct power_supply_battery_ocv_table *table;
+-	int table_len;
+-
+-	table_len = zte_power_supply_find_ocv2cap_table(info, temp, &table);
+-	if (table_len < 0)
+-		return table_len;
+-
+-	return zte_power_supply_ocv2cap_simple(table, table_len, ocv);
+-}
+-EXPORT_SYMBOL_GPL(zte_power_supply_batinfo_ocv2cap);
++#include "battery.h"
+ 
+ /* Devres get_by_phandle */
+ static void zte_devm_psy_put_release(struct device *dev, void *res)
+--- a/zte_misc.c
++++ b/zte_misc.c
+@@ -30,13 +30,7 @@
+  * Structures and Globals
+  * ====================================================================== */
+ 
+-struct zte_node_ops {
+-	const char *name;
+-	int (*set)(const char *buf, void *priv);
+-	int (*get)(char *buf, void *priv);
+-	int (*show)(char *buf, void *priv);
+-	void *priv;
+-};
++#include "callbacks.h"
+ 
+ struct zte_gpio_entry {
+ 	int gpio;
+@@ -48,7 +42,7 @@
+ 
+ static bool zte_poweroff_charging;
+ static bool zte_poweroff_charging_param;
+-static long zte_timezone;
++static int zte_timezone;
+ 
+ /* Static table of ZTE node properties (callbacks registered dynamically) */
+ static struct zte_node_ops node_ops_list[] = {
+@@ -96,7 +90,7 @@
+  * Registered Callbacks & Node Values API
+  * ====================================================================== */
+ 
+-int zte_misc_register_callback(const void *cb_struct, void *priv)
++int zte_misc_register_callback(struct zte_node_ops *cb_struct, void *priv)
+ {
+ 	const char *name;
+ 	size_t name_len;
+@@ -105,7 +99,7 @@
+ 	if (!cb_struct)
+ 		return -EINVAL;
+ 
+-	name = *(const char **)cb_struct;
++	name = cb_struct->name;
+ 	if (!name)
+ 		return -EINVAL;
+ 
+@@ -124,21 +118,21 @@
+ 	pr_info("%s: %s index %d\n", __func__, name, i);
+ 
+ 	/* Check if already registered */
+-	if (node_ops_list[i].set || node_ops_list[i].get || node_ops_list[i].show) {
++	if (node_ops_list[i].set || node_ops_list[i].get || node_ops_list[i].show || node_ops_list[i].priv) {
+ 		pr_info("%s: %s already registered at index %d\n", __func__, name, i);
+-		return -EBUSY;
+-	}
+-
+-	node_ops_list[i].set = *(int (**)(const char *, void *))((char *)cb_struct + 8);
+-	node_ops_list[i].get = *(int (**)(char *, void *))((char *)cb_struct + 16);
+-	node_ops_list[i].show = *(int (**)(char *, void *))((char *)cb_struct + 24);
+-	node_ops_list[i].priv = priv ? priv : *(void **)((char *)cb_struct + 32);
++		return -EFAULT;
++	}
++
++	node_ops_list[i].set = cb_struct->set;
++	node_ops_list[i].get = cb_struct->get;
++	node_ops_list[i].show = cb_struct->show;
++	node_ops_list[i].priv = priv ? priv : cb_struct->priv;
+ 
+ 	return 0;
+ }
+ EXPORT_SYMBOL(zte_misc_register_callback);
+ 
+-long long zte_misc_get_node_val(const char *name)
++int zte_misc_get_node_val(const char *name)
+ {
+ 	char buf[64];
+ 	size_t len;
+@@ -205,7 +199,6 @@
+ 
+ 	return -EINVAL;
+ }
+-EXPORT_SYMBOL(zte_misc_common_callback_get);
+ 
+ int zte_misc_common_callback_set(void *a1, const char **val_ptr)
+ {
+@@ -232,52 +225,12 @@
+ 
+ 	return -EINVAL;
+ }
+-EXPORT_SYMBOL(zte_misc_common_callback_set);
+ 
+ /* ======================================================================
+  * Battery Capacity & OEM Pack Helpers
+  * ====================================================================== */
+ 
+-static const int battery_vendor_id[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+-static int resistance_kohm[] = { 10, 20, 30, 40, 50, 60, 70, 80 };
+-
+-ssize_t battery_module_pack_vendor_get(char *buf)
+-{
+-	struct power_supply *psy;
+-	union power_supply_propval val;
+-	int temp_resistance = 0;
+-	int vendor_idx = 0;
+-	int i;
+-
+-	psy = power_supply_get_by_name("battery");
+-	if (!psy) {
+-		pr_err("%s: battery power supply not found\n", __func__);
+-		return -ENODEV;
+-	}
+-
+-	/* Read resistance property (assuming property index 36 matches ZTE customization) */
+-	if (power_supply_get_property(psy, 36, &val) == 0) {
+-		temp_resistance = val.intval;
+-	}
+-	power_supply_put(psy);
+-
+-	pr_info("%s: battery resistance = %d\n", __func__, temp_resistance);
+-
+-	/* Determine vendor based on closest resistance bracket */
+-	for (i = 0; i < ARRAY_SIZE(resistance_kohm); i++) {
+-		if (temp_resistance < resistance_kohm[i]) {
+-			vendor_idx = i;
+-			break;
+-		}
+-	}
+-	if (i == ARRAY_SIZE(resistance_kohm))
+-		vendor_idx = ARRAY_SIZE(resistance_kohm) - 1;
+-
+-	int vendor = battery_vendor_id[vendor_idx];
+-	pr_info("%s: vendor_idx = %d, vendor = %d\n", __func__, vendor_idx, vendor);
+-
+-	return snprintf(buf, PAGE_SIZE, "%2d", vendor);
+-}
++#include "pack.h"
+ 
+ int zte_misc_get_design_capacity(char *buf)
+ {
+@@ -287,8 +240,8 @@
+ 
+ 	psy = power_supply_get_by_name("battery");
+ 	if (psy) {
+-		/* Read design capacity (assuming property index 22 matches ZTE customization) */
+-		if (power_supply_get_property(psy, 22, &val) != 0) {
++		static_assert(POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN == 22);
++		if (power_supply_get_property(psy, POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN, &val) != 0) {
+ 			pr_err("%s: failed to get design capacity property\n", __func__);
+ 		} else {
+ 			cap = val.intval;
+@@ -304,7 +257,6 @@
+ 	pr_info("%s: capacity = %d\n", __func__, cap);
+ 	return snprintf(buf, PAGE_SIZE, "%d", cap);
+ }
+-EXPORT_SYMBOL(zte_misc_get_design_capacity);
+ 
+ /* ======================================================================
+  * Timezone, Power-off Charging and GPIO Helpers
+@@ -312,17 +264,16 @@
+ 
+ int zte_timezone_setup(const char *val)
+ {
+-	long tz;
++	long long tz;
+ 	int ret;
+ 
+-	ret = kstrtol(val, 10, &tz);
++	ret = kstrtoll(val, 0, &tz);
+ 	if (!ret) {
+ 		zte_timezone = tz;
+ 		return 1;
+ 	}
+ 	return ret;
+ }
+-EXPORT_SYMBOL(zte_timezone_setup);
+ 
+ int zte_poweroff_charging_handle(const char *val)
+ {
+@@ -330,7 +281,6 @@
+ 	pr_info("%s: charger option = %d\n", __func__, zte_poweroff_charging);
+ 	return 0;
+ }
+-EXPORT_SYMBOL(zte_poweroff_charging_handle);
+ 
+ int zte_poweroff_charging_status(void)
+ {
+@@ -351,7 +301,6 @@
+ 	}
+ 	return 0;
+ }
+-EXPORT_SYMBOL(get_sysnumber_byname);
+ 
+ /* ======================================================================
+  * Module Parameters
+@@ -368,7 +317,7 @@
+ module_param_cb(battery_module_pack_vendor, &battery_vendor_param_ops, NULL, 0444);
+ 
+ /* Timezone param */
+-module_param(zte_timezone, long, 0644);
++module_param(zte_timezone, int, 0644);
+ 
+ static int param_get_design_capacity(char *buffer, const struct kernel_param *kp)
+ {
+@@ -502,6 +451,7 @@
+ 	/* Parse child nodes for GPIO mappings */
+ 	for_each_child_of_node(np, child) {
+ 		const char *label;
++		int len;
+ 
+ 		if (!of_find_property(child, "label", NULL)) {
+ 			dev_warn(&pdev->dev, "Found node without label\n");
+@@ -514,11 +464,14 @@
+ 			break;
+ 		}
+ 
+-		if (of_property_read_string(child, "label", &label) == 0) {
++		label = of_get_property(child, "label", &len);
++		if (label && len > 0 && strnlen(label, len) < len) {
+ 			int gpio = of_get_named_gpio(child, "zte-misc", 0);
+ 			if (gpio_is_valid(gpio)) {
+ 				zte_gpios[gpio_idx].gpio = gpio;
+ 				zte_gpios[gpio_idx].label = kstrdup(label, GFP_KERNEL);
++				if (!zte_gpios[gpio_idx].label)
++					continue;
+ 				pr_info("%s: index %d, label '%s' mapped to GPIO %d\n",
+ 					__func__, gpio_idx, label, gpio);
+ 				gpio_idx++;
+--- a/zte_charger_policy.c
++++ b/zte_charger_policy.c
+@@ -21,23 +21,17 @@
+ /* Custom ZTE API declarations */
+ extern struct zte_power_supply *zte_power_supply_get_by_name(const char *name);
+ extern void zte_power_supply_put(struct zte_power_supply *psy);
++#include "properties.h"
+ extern int zte_power_supply_get_property(struct zte_power_supply *psy,
+-					 enum power_supply_property psp,
++					 enum zte_power_supply_property psp,
+ 					 union power_supply_propval *val);
+ extern int zte_power_supply_set_property(struct zte_power_supply *psy,
+-					 enum power_supply_property psp,
++					 enum zte_power_supply_property psp,
+ 					 const union power_supply_propval *val);
+ extern int zte_poweroff_charging_status(void);
+ 
+-struct zte_misc_cb {
+-	const char *name;
+-	int (*set)(const char *val, void *priv);
+-	int (*get)(char *val, void *priv);
+-	int (*show)(char *val, void *priv);
+-	void *priv;
+-};
+-
+-extern int zte_misc_register_callback(const struct zte_misc_cb *cb, void *priv);
++#include "callbacks.h"
++
+ 
+ /* Layout of struct charger_policy aligned 1:1 with binary (544 bytes) */
+ struct charger_policy {
+@@ -253,7 +247,7 @@
+ 	pr_info("policy: %s(): charging_enabled: %d\n", "charger_policy_ctrl_charging_enable", is_charging);
+ 
+ 	/* Property index 3 for ZTE battery is CHARGING_ENABLED */
+-	ret = zte_charger_policy_get_prop_by_name(policy->zte_battery_phy_name, 3, &cur_chg_enabled);
++	ret = zte_charger_policy_get_prop_by_name(policy->zte_battery_phy_name, ZTE_POWER_SUPPLY_PROP_CHARGING_ENABLED, &cur_chg_enabled);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): Failed to get POWER_SUPPLY_PROP_CHARGING_ENABLED!\n", "charger_policy_ctrl_charging_enable");
+ 		return 0;
+@@ -262,7 +256,7 @@
+ 	pr_info("policy: %s(): current charging enabled status: %u\n", "charger_policy_ctrl_charging_enable", cur_chg_enabled);
+ 
+ 	/* Property index 4 for ZTE battery is BATTERY_CHARGING_ENABLED */
+-	ret = zte_charger_policy_get_prop_by_name(policy->zte_battery_phy_name, 4, &cur_batt_enabled);
++	ret = zte_charger_policy_get_prop_by_name(policy->zte_battery_phy_name, ZTE_POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED, &cur_batt_enabled);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): Failed to get POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED!\n", "charger_policy_ctrl_charging_enable");
+ 		return 0;
+@@ -272,7 +266,7 @@
+ 
+ 	if (cur_chg_enabled != global_chg) {
+ 		pr_info("policy: %s(): setting charging_enabled to %u\n", "charger_policy_ctrl_charging_enable", global_chg);
+-		ret = zte_charger_policy_set_prop_by_name(policy->zte_battery_phy_name, 3, global_chg);
++		ret = zte_charger_policy_set_prop_by_name(policy->zte_battery_phy_name, ZTE_POWER_SUPPLY_PROP_CHARGING_ENABLED, global_chg);
+ 		if (ret < 0) {
+ 			pr_info("policy: %s(): Set CHARGING_ENABLED failed\n", "charger_policy_ctrl_charging_enable");
+ 			return 0;
+@@ -281,7 +275,7 @@
+ 
+ 	if (cur_batt_enabled != batt_chg) {
+ 		pr_info("policy: %s(): setting battery_charging_enabled to %u\n", "charger_policy_ctrl_charging_enable", batt_chg);
+-		ret = zte_charger_policy_set_prop_by_name(policy->zte_battery_phy_name, 4, batt_chg);
++		ret = zte_charger_policy_set_prop_by_name(policy->zte_battery_phy_name, ZTE_POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED, batt_chg);
+ 		if (ret < 0) {
+ 			pr_info("policy: %s(): Set BATTERY_CHARGING_ENABLED failed\n", "charger_policy_ctrl_charging_enable");
+ 			return 0;
+@@ -349,7 +343,7 @@
+ 	pr_info("policy: %s(): usb_online: %u\n", "charger_policy_check_usb_present", online);
+ 
+ 	/* Property index 17 for USB is USB_SUSPEND */
+-	ret = zte_charger_policy_get_prop_by_name(policy->zte_usb_phy_name, 17, &suspend);
++	ret = zte_charger_policy_get_prop_by_name(policy->zte_usb_phy_name, ZTE_POWER_SUPPLY_PROP_USB_SUSPEND, &suspend);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): Get POWER_SUPPLY_PROP_USB_SUSPEND failed\n", "charger_policy_check_usb_present");
+ 	}
+@@ -357,7 +351,7 @@
+ 	pr_info("policy: %s(): usb_suspend: %u\n", "charger_policy_check_usb_present", suspend);
+ 
+ 	/* Property index 18 for USB is USB_PRESENT */
+-	ret = zte_charger_policy_get_prop_by_name(policy->zte_usb_phy_name, 18, &present);
++	ret = zte_charger_policy_get_prop_by_name(policy->zte_usb_phy_name, ZTE_POWER_SUPPLY_PROP_USB_PRESENT, &present);
+ 	if (ret < 0) {
+ 		pr_info("policy: %s(): Get POWER_SUPPLY_PROP_USB_PRESENT failed\n", "charger_policy_check_usb_present");
+ 	}
+@@ -814,7 +808,7 @@
+ 
+ 	alarm_start_relative(alarm, ns_to_ktime(1000000LL * policy->force_discharging_sec_nanoseconds));
+ 	if (!delayed_work_pending(&policy->timeout_work)) {
+-		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(25));
++		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(100));
+ 	}
+ 	return ALARMTIMER_RESTART;
+ }
+@@ -831,7 +825,7 @@
+ 	if (!delayed_work_pending(&policy->timeout_work)) {
+ 		if (strcmp(psy->desc->name, policy->battery_phy_name) == 0 ||
+ 		    strcmp(psy->desc->name, "usb") == 0) {
+-			queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(50));
++			queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(200));
+ 		}
+ 	}
+ 
+@@ -867,7 +861,7 @@
+ 				__pm_relax(policy->ws);
+ 			}
+ 		}
+-		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(25));
++		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(100));
+ 	}
+ 
+ 	return 0;
+@@ -1058,42 +1052,42 @@
+ }
+ 
+ /* zte_misc node structure registrations */
+-static const struct zte_misc_cb demo_charging_policy_node = {
++static struct zte_node_ops demo_charging_policy_node = {
+ 	.name = "demo_charging_policy",
+ 	.set = charger_policy_demo_sts_set,
+ 	.get = charger_policy_demo_sts_get,
+ };
+ 
+-static const struct zte_misc_cb expired_charging_policy_node = {
++static struct zte_node_ops expired_charging_policy_node = {
+ 	.name = "expired_charging_policy",
+ 	.get = charger_policy_expired_sts_get,
+ };
+ 
+-static const struct zte_misc_cb charging_time_sec_node = {
++static struct zte_node_ops charging_time_sec_node = {
+ 	.name = "charging_time_sec",
+ 	.set = charger_policy_expired_sec_set,
+ 	.get = charger_policy_expired_sec_get,
+ };
+ 
+-static const struct zte_misc_cb force_disching_sec_node = {
++static struct zte_node_ops force_disching_sec_node = {
+ 	.name = "force_disching_sec",
+ 	.set = charger_policy_force_disching_sec_set,
+ 	.get = charger_policy_force_disching_sec_get,
+ };
+ 
+-static const struct zte_misc_cb policy_cap_min_node = {
++static struct zte_node_ops policy_cap_min_node = {
+ 	.name = "policy_cap_min",
+ 	.set = charger_policy_cap_min_set,
+ 	.get = charger_policy_cap_min_get,
+ };
+ 
+-static const struct zte_misc_cb policy_cap_max_node = {
++static struct zte_node_ops policy_cap_max_node = {
+ 	.name = "policy_cap_max",
+ 	.set = charger_policy_cap_max_set,
+ 	.get = charger_policy_cap_max_get,
+ };
+ 
+-static const struct zte_misc_cb policy_enable_node = {
++static struct zte_node_ops policy_enable_node = {
+ 	.name = "policy_enable",
+ 	.set = charger_policy_enable_status_set,
+ 	.get = charger_policy_enable_status_get,
+@@ -1101,9 +1095,9 @@
+ 
+ /* Power supply properties and implementation of the standard driver interface */
+ static enum power_supply_property policy_psy_properties[] = {
++	POWER_SUPPLY_PROP_AUTHENTIC,
++	POWER_SUPPLY_PROP_ONLINE,
+ 	POWER_SUPPLY_PROP_PRESENT,
+-	POWER_SUPPLY_PROP_ONLINE,
+-	POWER_SUPPLY_PROP_AUTHENTIC,
+ };
+ 
+ static int policy_psy_get_property(struct power_supply *psy,
+@@ -1122,9 +1116,9 @@
+ 		val->intval = policy->status;
+ 		break;
+ 	case POWER_SUPPLY_PROP_AUTHENTIC:
+-		if (policy->demo_sts && charger_policy_check_usb_present(policy)) {
++		if (policy->demo_sts == 1 && charger_policy_check_usb_present(policy)) {
+ 			val->intval = 1;
+-		} else if (policy->expired_sts && policy->running_discharging) {
++		} else if (policy->expired_sts == 1 && policy->running_discharging == 1) {
+ 			val->intval = 1;
+ 		} else {
+ 			val->intval = 0;
+@@ -1146,6 +1140,7 @@
+ 				   const union power_supply_propval *val)
+ {
+ 	struct charger_policy *policy = power_supply_get_drvdata(psy);
++	int ret = 0;
+ 
+ 	if (!policy) {
+ 		pr_info("policy: %s(): policy_info is null!!!\n", "policy_psy_set_property");
+@@ -1161,11 +1156,12 @@
+ 		policy->policy_disabled = (val->intval == 0);
+ 		break;
+ 	default:
+-		return -EINVAL;
+-	}
+-
+-	queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(25));
+-	return 0;
++		ret = -EINVAL;
++		break;
++	}
++
++	queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(100));
++	return ret;
+ }
+ 
+ static int policy_property_is_writeable(struct power_supply *psy,
+@@ -1259,7 +1255,7 @@
+ 
+ 	policy->ws = wakeup_source_register(policy->dev, "charger_policy_service");
+ 	if (policy->ws) {
+-		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(25));
++		queue_delayed_work(policy->timeout_wq, &policy->timeout_work, msecs_to_jiffies(100));
+ 		pr_info("policy: %s(): probe successfully completed\n", "charger_policy_probe_work");
+ 		return;
+ 	}
+@@ -1279,7 +1275,7 @@
+ 	}
+ 
+ 	pr_info("policy: %s(): charger policy driver retry[%d]!!!\n", "charger_policy_probe_work", charger_policy_check_retry_probe_count);
+-	queue_delayed_work(policy->probe_wq, &policy->probe_work, msecs_to_jiffies(1250));
++	queue_delayed_work(policy->probe_wq, &policy->probe_work, msecs_to_jiffies(5000));
+ }
+ 
+ /* Probe driver initialization */
+@@ -1408,7 +1404,7 @@
+ 			return -ENOMEM;
+ 
+ 		INIT_DELAYED_WORK(&policy->probe_work, charger_policy_probe_work);
+-		queue_delayed_work(policy->probe_wq, &policy->probe_work, msecs_to_jiffies(1250));
++		queue_delayed_work(policy->probe_wq, &policy->probe_work, msecs_to_jiffies(5000));
+ 		return 0;
+ 	}
+ 
