@@ -53,17 +53,18 @@ class Module:
         table = elf.get_section_by_name(".symtab")
         for i, section in enumerate(elf.iter_sections()):
             if section.name in (".text", ".data", ".bss", ".rodata", ".rodata.str1.1",
-                                ".codetag.alloc_tags", "__tracepoints"):
+                                ".codetag.alloc_tags", "__tracepoints", ".data..percpu"):
                 addr = TEXT + len(bases)*0x10000
                 require(section.data_size < 0x10000, section.name)
                 bases[i] = addr
                 self.u.mem_write(addr, section.data())
+        self.bases = {elf.get_section(i).name: addr for i, addr in bases.items()}
         self.sym = {s.name: bases[s["st_shndx"]] + s["st_value"] for s in table.iter_symbols()
                     if s["st_shndx"] in bases and s.name}
         code = self.sym
         code.pop("get_cpus_qos", None)  # inject synthetic QoS at the call boundary
         ranges = []
-        for label in ("perfmon_counter_dump_show", "cluster_power_down", "clusttimer_cancel"):
+        for label in getattr(self, "targets", ("perfmon_counter_dump_show", "cluster_power_down", "clusttimer_cancel")):
             for target in table.get_symbol_by_name(label) or []:
                 lo = target["st_value"]
                 ranges.append((lo, lo + target["st_size"]))
@@ -77,7 +78,8 @@ class Module:
                     slot = STUB + 256*len(self.stub)
                     self.stub[slot] = s.name
                     code[s.name] = slot
-                    self.u.mem_write(slot, pack("<I", 0xd65f03c0))  # RET
+                    if kind == 283:
+                        self.u.mem_write(slot, pack("<I", 0xd65f03c0))  # RET
                 addr = code[s.name]
             else:
                 require(s["st_shndx"] in bases, (s.name, off, s["st_shndx"]))
@@ -90,8 +92,8 @@ class Module:
             elif kind == 275:  # ADR_PREL_PG_HI21
                 pages = ((addr >> 12) - (pc >> 12)) & 0x1fffff
                 insn |= ((pages & 3) << 29) | ((pages >> 2) << 5)
-            elif kind in (277, 285, 286):  # ADD or scaled 32/64-bit access
-                scale = {277: 0, 285: 2, 286: 3}[kind]
+            elif kind in (277, 278, 284, 285, 286):  # ADD or scaled 32/64-bit access
+                scale = {277: 0, 278: 0, 284: 1, 285: 2, 286: 3}[kind]
                 insn |= ((addr & 4095) >> scale) << 10
             else:
                 raise ValueError(("unknown relocation", kind))

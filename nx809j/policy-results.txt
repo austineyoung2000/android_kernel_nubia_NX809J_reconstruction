@@ -1,0 +1,11 @@
+qcom_lpm.ko lpm_select matched 3072 cases
+memlat.ko memlat_hrtimer_handler matched 384 cases
+bwmon.ko bwmon_jiffies_update_cb matched 768 cases
+bwmon.ko store_max_low_power_cluster_freqs matched 40 cases
+mpam_msc.ko msc_system_mon_alloc_info matched 192 cases
+hwmon.ko hwmon_thermal_set_trips matched 192 cases
+qti_btl.ko btl_set_temp_thresholds matched 384 cases
+qti_ptd_share.ko qptm_share_node_info_cb matched 128 cases
+Stock unowned unlocks 24
+Trial unowned unlocks 0
+qti_amoled_ecm.ko sdam_full_irq_handler matched 360 cases

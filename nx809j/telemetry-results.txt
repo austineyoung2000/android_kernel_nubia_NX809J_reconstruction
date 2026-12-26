@@ -2,6 +2,7 @@ hwmon.ko matching imports 65 exports 11 executable sections 2 of 3
 Matching data relocations 204 resolved .text differences ['hwmon_thermal_set_trips']
 qti_btl.ko matching imports 17 exports 0 executable sections 2 of 3
 Matching data relocations 23 resolved .text differences ['btl_set_temp_thresholds']
+SDAM index failure verified to log and return before unlock
 qti_amoled_ecm.ko matching imports 39 exports 0 executable sections 2 of 3
 Matching data relocations 22 resolved .text differences ['sdam_full_irq_handler']
 qcom_voltage_adj.ko matching imports 24 exports 2 executable sections 3 of 3

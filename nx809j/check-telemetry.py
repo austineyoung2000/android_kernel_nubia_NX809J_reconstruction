@@ -54,19 +54,25 @@ def resolved(path):
 def check_abort(a, b):
     # Both paths reject unsigned mode > 1 before testing the abort bit.
     # For 0 and 1, TBZ bit zero and CMP 1 / B.NE take the same path.
-    if (len(a) != 329 or len(b) != 330 or
+    if (len(a) != 329 or len(b) != 331 or
             [w for w, _ in a[40:46]] != [0xb9402668, 0x7100051f, 0x54001e68,
                                           0x385ec3a9, 0x36100529, 0x36000248] or
             b[45] != (0x7100051f, None) or b[46][1] is not None or
             branch(46*4, b[46][0]) != (0x54000001, 256)):
         raise ValueError("Changed ECM mode check")
+    # Stock branches to the shared error log and unlock at 282..284.
+    # Index read failed before locking. Expect a separate log and direct exit.
+    if (a[259] != (0x14000017, None) or a[284][1] != (283, "mutex_unlock", 0)
+            or b[260] != (0x94000000, (283, "_dev_err", 0))
+            or b[261] != (0x1400001a, None)):
+        raise ValueError("Unexpected SDAM index failure path")
     for i, (word, ref) in enumerate(a):
-        if i == 45:
+        if i in (45, 259):
             continue
-        j = i + (i > 45)
+        j = i + (i > 45) + (i >= 259)
         op, dest = branch(i*4, word)
-        if dest is not None and dest >= 46*4:
-            dest += 4
+        if dest is not None:
+            dest += 4 * (dest >= 46*4) + 4 * (dest >= 259*4)
         if ref != b[j][1] or branch(j*4, b[j][0]) != (op, dest):
             raise ValueError(f"Unexpected ECM instruction at {i*4:#x}")
 
@@ -106,6 +112,7 @@ def main(boot, stage, kernel, objects, io, display, power):
         for k in changed:
             if (name, k) == ("qti_amoled_ecm.ko", "sdam_full_irq_handler"):
                 check_abort(x[2][k], y[2][k])
+                print("SDAM index failure verified to log and return before unlock")
                 continue
             if (name, k) == ("qti_btl.ko", "btl_set_temp_thresholds"):
                 check_threshold(x[2][k], y[2][k])

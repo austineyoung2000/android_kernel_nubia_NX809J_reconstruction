@@ -44,7 +44,31 @@ Both builds reproduced the same [emulation report](idle-emulation.txt).
 - Both senders were also called directly in 40 cases with enabled and disabled states and allocation failures. All 2,008 recorded log formats and arguments agreed.
 - Ten state readbacks matched including return counts and padding. For values such as 100000000, stock formats nine digits and reports ten bytes. Regular sysfs attributes receive a cleared page from sysfs_kf_seq_show in fs/sysfs/file.c. This matters for the trailing zero bytes. The earlier build failed this check by returning nine. Keep the attribute on the regular sysfs path.
 - The SLC counter reader agreed on 50 synthetic snapshots, including busy sequences, sequence changes during a copy, zero timestamps and varying counter counts.
-- Cluster power down agreed on 3,072 combinations of state index, injected CPU latency budget, CPU mask, timer flags, predicted wakeup and remaining time. The test compares the return value, selected state fields and timer operations. CPU idle state selection in lpm_select remains open.
+- Cluster power down agreed on 3,072 combinations of state index, injected CPU latency budget, CPU mask, timer flags, predicted wakeup and remaining time. The test compares the return value, selected state fields and timer operations. CPU idle selection is tested separately below.
+
+## Additional ARM64 comparisons
+
+The [policy runner](qcom/idle/compare-policy.py) compares selected results from nine callbacks in eight modules. Two sets of build directories produced the same [report](policy-results.txt). Each row counts paired synthetic inputs once. The loader checks the stock module hashes in vendor.tsv. The tests model specific ARM64 layouts, kernel services and driver data. They use emulated memory and make no physical device writes.
+
+| Callback | Cases | Compared outputs |
+| --- | ---: | --- |
+| lpm_select | 3072 | Idle index, last state, next wake, bias and timer requests against latency and residency boundaries, disabled states, suspend, CPU off and scheduler veto |
+| memlat_hrtimer_handler | 384 | Sampling timestamps, per-CPU snapshots and queued work with different counter masks, CPU masks and elapsed times |
+| bwmon_jiffies_update_cb | 768 | Boost state, low-power threshold transitions, timestamps and work requests around the update deadline |
+| store_max_low_power_cluster_freqs | 40 | Parsed limits, enable flag, errors and argument cleanup, including partial and zero inputs |
+| msc_system_mon_alloc_info | 192 | Type and capability selection, missing arguments, provider dispatch and return value |
+| hwmon_thermal_set_trips | 192 | Sensor capabilities, low and high writes and provider errors |
+| btl_set_temp_thresholds | 384 | Two battery thermistor tables, validation, simulated write failures, register payloads and cached values |
+| qptm_share_node_info_cb | 128 | Node IDs, optional names, output bytes, cursor advancement and log formats |
+| sdam_full_irq_handler | 360 | IRQ return, sample state and recorded I/O. The [index failure path](TELEMETRY.md#amoled-sample-index-failure) intentionally omits the stock unmatched unlock. |
+
+Use the previous [MPAM](MPAM.md) and corrected [telemetry](TELEMETRY.md) stage directories alongside the idle stage. Run with pyelftools and Unicorn 2.1.4.
+
+```sh
+python3 nx809j/qcom/idle/compare-policy.py "$BOOT_MODULES" "$STAGE" "$MPAM" "$TELEMETRY"
+```
+
+Idle selection starts with empty prediction history. The inputs use synthetic state tables and a single active CPU for that callback. Long-running prediction, concurrent CPU hotplug, real timer deadlines, physical ADC values, interrupt delivery and panel power behavior remain untested. The results do not establish full module equivalence.
 
 ## Other driver comparisons
 

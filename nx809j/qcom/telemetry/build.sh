@@ -24,6 +24,7 @@ git -C "$repo" archive "$rev" \
     drivers/powercap/qcom/{trace.h,qti_power_telemetry.c,qti_power_telemetry.h,qti_ptd_share.c,qti_ptd_share.h} \
     include/linux/ipc_logging.h include/linux/soc/qcom/{qptf,smem,panel_event_notifier}.h \
     include/soc/qcom/qcom_voltage_adj.h | tar -x -C "$dest"
+patch -d "$dest" -p1 --fuzz=0 <"$here/index-error.patch"
 cp "$here/Kbuild" "$dest/Kbuild"
 make -C "$root/kernel_platform/common" O="$out" ARCH=arm64 LLVM=1 KBUILD_GENDWARFKSYMS_STABLE=1 \
     KBUILD_EXTRA_SYMBOLS="$objects/providers/Module.symvers $io/Module.symvers $display/Module.symvers $power/Module.symvers" \

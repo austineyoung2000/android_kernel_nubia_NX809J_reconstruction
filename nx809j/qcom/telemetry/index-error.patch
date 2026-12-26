@@ -1,0 +1,11 @@
+--- a/drivers/hwmon/qti_amoled_ecm.c
++++ b/drivers/hwmon/qti_amoled_ecm.c
+@@ -706,7 +706,7 @@
+ 	rc = get_sdam_index(ecm->sdam[0].nvmem, sdam_num, &sdam_index);
+ 	if (rc < 0) {
+ 		dev_err(ecm->dev, "Failed to read SDAM index, rc=%d\n", rc);
+-		goto irq_exit;
++		return IRQ_HANDLED;
+ 	}
+ 
+ 	dev_dbg(ecm->dev, "sdam_num:%d sdam_index:%#x\n", sdam_num, sdam_index);
