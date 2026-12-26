@@ -67,29 +67,25 @@ def callback_types(path):
         return result
 
 
-def properties(path, stock):
+def properties(path):
     with path.open("rb") as stream:
         elf = ELFFile(stream)
         table = elf.get_section_by_name(".symtab")
         attr, = table.get_symbol_by_name("zte_power_supply_attrs")
         data = elf.get_section(attr["st_shndx"]).data()
-        stride = 88 if stock else 48
+        stride = 88
         if attr["st_size"] != 19 * stride:
             raise ValueError("Unexpected property table layout")
         relocs = {r["r_offset"]: r for r in elf.get_section_by_name(".rela.data").iter_relocations()}
         result = []
         for i in range(19):
             off = attr["st_value"] + i * stride
-            if stock:
-                name = data[off+8:off+40].split(b"\0")[0]
-                result.append((i, name))
-            else:
-                r = relocs[off+16]  # device_attribute.attr.name
-                sym = table.get_symbol(r["r_info_sym"])
-                strings = elf.get_section(sym["st_shndx"]).data()
-                start = sym["st_value"] + r["r_addend"]
-                name = strings[start:].split(b"\0")[0]
-                result.append((int.from_bytes(data[off+8:off+12], "little"), name.upper()))
+            name = data[off+8:off+40].split(b"\0")[0]
+            r = relocs[off]
+            sym = table.get_symbol(r["r_info_sym"])
+            start = sym["st_value"] + r["r_addend"]
+            prop = elf.get_section(sym["st_shndx"]).data()[start:].split(b"\0")[0]
+            result.append((i, name, prop, data[off+80:off+84]))
         return result
 
 
@@ -105,11 +101,16 @@ def policy_data(path, stock):
     import subprocess
     lines = subprocess.check_output(["llvm-objdump", "-dr", "--no-show-raw-insn", str(path)],
                                     text=True).splitlines()
+    # LLVM can branch directly to a shared BL after loading a different delay.
+    calls = {int(line.strip().split(":")[0], 16) for line in lines
+             if "R_AARCH64_CALL26" in line and line.endswith("queue_delayed_work_on")}
     delays = []
     for i, line in enumerate(lines):
         if match := re.match(r"^[0-9a-f]+ <(.+)>:$", line):
             fn = match[1]
-        if "R_AARCH64_CALL26" in line and line.endswith("queue_delayed_work_on"):
+        jump = re.search(r"\bb\s+0x([0-9a-f]+) ", line)
+        if ((jump and int(jump[1], 16) in calls) or
+                ("R_AARCH64_CALL26" in line and line.endswith("queue_delayed_work_on"))):
             moves = re.findall(r"\bmov\s+[wx]3, #(0x[0-9a-f]+|[0-9]+)", "\n".join(lines[i-8:i]))
             if not moves:
                 raise ValueError("Inspect delayed work argument in " + fn)
@@ -155,7 +156,7 @@ for name in ("zte_misc.ko", "zte_power_supply.ko", "zte_charger_policy.ko"):
     else:
         providers.update(trial[1])
     if name == "zte_power_supply.ko":
-        a, b = properties(boot / name, True), properties(stage / name, False)
+        a, b = properties(boot / name), properties(stage / name)
         print("Vendor property names and IDs matching", sum(x == y for x, y in zip(a, b)), "of 19")
         failed |= a != b
     if name == "zte_charger_policy.ko":

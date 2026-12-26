@@ -11,4 +11,5 @@ struct zte_misc_ops {
 };
 
 int zte_misc_register_callback(struct zte_misc_ops *node_ops, void *arg);
+void nx_zte_detach_callbacks(void *owner);
 #endif

@@ -20,7 +20,7 @@ static int notices;
 static void notify(struct zte_power_supply *psy) { notices++; }
 
 struct charger_policy {
-	int status, policy_disabled, demo_sts, expired_sts, running_discharging;
+	int ready, status, policy_disabled, demo_sts, expired_sts, running_discharging;
 };
 struct power_supply { struct charger_policy *policy; };
 enum power_supply_property {
@@ -36,6 +36,11 @@ static int usb, queued;
 #define pr_info(...)
 static struct zte_misc_ops node_ops_list[] = { { .node_name = "policy_enable" } };
 #define NODE_OPS_COUNT 1
+#include "mock-registry.h"
+#define guard(t) (void)
+#define policy_readers node_readers
+#define policy_data power_supply_get_drvdata
+#define smp_load_acquire(p) (*(p))
 #include "policy.h"
 
 static int read_policy(char *buf, const void *arg)
@@ -95,6 +100,9 @@ int main(void)
 	assert(policy_psy_set_property(&psy, POWER_SUPPLY_PROP_ONLINE, &v) == -ENODATA);
 	assert(!queued);
 	psy.policy = &p;
+	assert(policy_psy_set_property(&psy, POWER_SUPPLY_PROP_PRESENT, &v) == -ENODATA);
+	assert(!queued);
+	p.ready = 1;
 	for (int i = 0; i < 54; i++) {
 		usb = i % 2;
 		p.demo_sts = i / 2 % 3;
@@ -122,10 +130,10 @@ int main(void)
 	cb.node_name = "policy_enable";
 	assert(!zte_misc_register_callback(&cb, NULL));
 	assert(node_ops_list[0].free == release_policy);
-	assert(node_ops_list[0].get(buf, node_ops_list[0].arg) == 1 && !strcmp(buf, "0"));
-	assert(node_ops_list[0].set("bad", node_ops_list[0].arg) == -EINVAL);
-	assert(!node_ops_list[0].set("1", node_ops_list[0].arg));
-	assert(node_ops_list[0].get(buf, node_ops_list[0].arg) == 1 && !strcmp(buf, "1"));
+	assert(node_call("policy_enable", NULL, buf) == 1 && !strcmp(buf, "0"));
+	assert(node_call("policy_enable", "bad", NULL) == -EINVAL);
+	assert(!node_call("policy_enable", "1", NULL));
+	assert(node_call("policy_enable", NULL, buf) == 1 && !strcmp(buf, "1"));
 	assert(node_ops_list[0].arg == &p);
 	assert(zte_misc_register_callback(&cb, &psy) == -EFAULT);
 	assert(node_ops_list[0].arg == &p);
