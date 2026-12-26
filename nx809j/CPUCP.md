@@ -30,3 +30,5 @@ python3 nx809j/check-cpucp.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.symvers" 
 ```
 
 GCC tests compile extracted driver functions with undefined behavior sanitization. They exercise pause retry exhaustion and request reversal, SCMI success and failure, both mailbox send formats, FAST CPU filtering, log reassembly and all 256 PMIC event codes. The host uses mocked services and synthetic inputs. No real mailbox, PMIC, thermal or WALT operation was performed. These builds are for offline comparison only.
+
+Continue with [PMIC and restart drivers](PMIC.md).

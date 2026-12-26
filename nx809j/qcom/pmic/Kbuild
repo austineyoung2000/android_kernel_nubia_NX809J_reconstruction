@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(src)/include -DCONFIG_REGMAP_QTI_DEBUGFS_MODULE=1
+obj-m += qcom-i2c-pmic.o qcom-spmi-pmic.o nvmem_qcom-spmi-sdam.o qcom-pmic-ecid.o
+obj-m += reboot-mode.o qcom-pon.o qcom-reboot-reason.o
+qcom-i2c-pmic-y := drivers/mfd/qcom-i2c-pmic.o
+qcom-spmi-pmic-y := drivers/mfd/qcom-spmi-pmic.o
+nvmem_qcom-spmi-sdam-y := drivers/nvmem/qcom-spmi-sdam.o
+qcom-pmic-ecid-y := drivers/soc/qcom/qcom-pmic-ecid.o
+reboot-mode-y := drivers/power/reset/reboot-mode.o
+qcom-pon-y := drivers/power/reset/qcom-pon.o
+qcom-reboot-reason-y := drivers/power/reset/qcom-reboot-reason.o

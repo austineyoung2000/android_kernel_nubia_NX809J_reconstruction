@@ -1,0 +1,15 @@
+qcom-i2c-pmic.ko matching imports 39 exports 0 executable sections 3 resolved .text functions 14 data relocations 18 selected metadata matches
+qcom-spmi-pmic.ko matching imports 19 exports 1 executable sections 3 resolved .text functions 3 data relocations 6 selected metadata matches
+nvmem_qcom-spmi-sdam.ko matching imports 12 exports 0 executable sections 3 resolved .text functions 3 data relocations 3 selected metadata matches
+qcom-pmic-ecid.ko matching imports 22 exports 0 executable sections 3 resolved .text functions 3 data relocations 11 selected metadata matches
+reboot-mode.ko matching imports 16 exports 4 executable sections 1 resolved .text functions 7 data relocations 0 selected metadata matches
+qcom-pon.ko matching imports 11 exports 0 executable sections 3 resolved .text functions 2 data relocations 3 selected metadata matches
+qcom-reboot-reason.ko matching imports 9 exports 0 executable sections 3 resolved .text functions 3 data relocations 12 selected metadata matches
+recovery 0x1
+bootloader 0x2
+rtc 0x3
+dm-verity device corrupted 0x4
+dm-verity enforcing 0x5
+keys clear 0x6
+ftmmode 0x21
+LONGPRESS 0x22
