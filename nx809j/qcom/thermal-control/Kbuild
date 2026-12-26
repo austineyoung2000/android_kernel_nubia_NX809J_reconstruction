@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -I$(srctree) -I$(src)/drivers/thermal/qcom
+ccflags-y += -DCONFIG_QTI_THERMAL_VENDOR_HOOK_MODULE=1
+obj-m += cpu_hotplug.o
+cpu_hotplug-y := drivers/thermal/qcom/cpu_hotplug.o
+obj-m += thermal_config.o
+thermal_config-y := drivers/thermal/qcom/thermal_config.o
+obj-m += qti_thermal_vendor_hooks.o
+qti_thermal_vendor_hooks-y := drivers/thermal/qcom/qti_thermal_vendor_hooks.o
+obj-m += qcom-spmi-temp-alarm.o
+qcom-spmi-temp-alarm-y := drivers/thermal/qcom/qcom-spmi-temp-alarm.o
+obj-m += lmh_stats.o
+lmh_stats-y := drivers/thermal/qcom/lmh_stats.o

@@ -1,0 +1,24 @@
+cpu_hotplug.ko matching imports 28 exports 0 selected metadata matches
+Matching named objects 5 data relocations 11
+Matching executable sections 3 of 3
+Resolved .text differences []
+lmh_stats.ko matching imports 34 exports 0 selected metadata matches
+Matching named objects 14 data relocations 24
+Matching executable sections 3 of 3
+Resolved .text differences []
+qcom-spmi-temp-alarm.ko qpnp_tm_update_critical_trip_temp regmap_write direct calls stock/trial 1 1
+qcom-spmi-temp-alarm.ko matching imports 27 exports 0 selected metadata matches
+Matching named objects 9 data relocations 14
+Matching executable sections 2 of 3
+Resolved .text differences ['qpnp_tm_update_critical_trip_temp']
+qti_thermal_vendor_hooks.ko matching imports 5 exports 0 selected metadata matches
+Matching named objects 0 data relocations 0
+Matching executable sections 3 of 3
+Resolved .text differences []
+thermal_config.ko init_module _printk direct calls stock/trial 2 1
+thermal_config.ko thermal_dbgfs_config_read __fortify_panic direct calls stock/trial 8 6
+thermal_config.ko thermal_dbgfs_config_read _printk direct calls stock/trial 2 2
+thermal_config.ko matching imports 23 exports 0 selected metadata matches
+Matching named objects 1 data relocations 2
+Matching executable sections 0 of 1
+Resolved .text differences ['init_module', 'thermal_dbgfs_config_read']

@@ -27,3 +27,5 @@ python3 nx809j/check-qmi-thermal.py "$BOOT_MODULES" "$STAGE" "$NX_OUT/Module.sym
 The host tests compile extracted callbacks with GCC and undefined behavior sanitization. They cover userspace state bounds and duplicates, disconnected mitigation, transaction initialization, send cancellation, timeout, remote rejection, sensor ID matching, invalid reports, threshold equality and notification gating. Transport and thermal services are mocked.
 
 A failed mitigation request still updates the cached state. An identical next request can return success without a new transmission. On hardware, compare the remote applied level with the cached value after an error or reconnect. The host tests cannot verify modem behavior, real temperature readings or cooling effectiveness. No policy, security or installation settings changed. These builds are for offline comparison only.
+
+Continue with [thermal control and reporting](THERMAL-CONTROL.md).
