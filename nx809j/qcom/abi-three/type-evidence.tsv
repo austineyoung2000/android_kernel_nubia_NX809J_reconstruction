@@ -1,0 +1,7 @@
+module	symbol	stock_crc	actual_candidate_crc	stock_kcfi_word_le	candidate_kcfi_word_le	opaque_probe_crc	minimal_probe_crc	full_probe_crc	common_context_probe_crc	nonstable_diagnostic_crc
+pci_msm_drv	msm_msi_config	0e685510	74a9f020	933712f7	933712f7	aaa0eeaf	bb6e57af	0b8f60a3	372b9af9	f8d8785e
+pci_msm_drv	msm_msi_config_access	1245811a	420235f1	195345dc	195345dc	0f6d644e	994aaf2f	8321e720	2aa46aba	729da293
+pci_msm_drv	msm_msi_init	ab6a35de	47411fba	0b3c702a	0b3c702a	5656774d	61b28b52	d7deb9d6	796f1d56	bc8b08ce
+zte_tpd	tpd_touch_press	7f055298	daa01fe4	6d65b373	6d65b373	bc4cd0d7	-	aed37317	c988a3cd	34b4122b
+zte_tpd	tpd_touch_release	3c3943d1	b1e6628c	b05f72db	b05f72db	6c8074bd	-	be7ce378	c3eb5272	550e8063
+zte_ramdisk_reboot	zte_ramdisk_reboot_write	202c6005	478f535b	d1c9cfb0	d1c9cfb0	-	-	-	-	478f535b

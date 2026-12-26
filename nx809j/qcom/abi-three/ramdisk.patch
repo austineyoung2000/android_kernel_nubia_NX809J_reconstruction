@@ -1,0 +1,350 @@
+--- a/zte_ramdisk_reboot.c
++++ b/zte_ramdisk_reboot.c
+@@ -26,21 +26,27 @@
+ #include <linux/of.h>
+ #include <linux/of_reserved_mem.h>
+ #include <linux/io.h>
++#include <linux/mutex.h>
++#include <linux/preempt.h>
++#include <linux/interrupt.h>
+ #endif
+ 
+ #define DRIVER_NAME "zte-ramdisk-reboot"
+ 
+-/* Custom data structure matching binary offsets (136 bytes) */
++/* Private reconstructed state; no exported layout contract. */
+ struct zte_ramdisk_reboot_data {
+-	struct device *dev;               // 0
+-	struct kobject kobj;             // 8
+-	struct nvmem_cell *cell;         // 104
+-	phys_addr_t base;                // 112
+-	size_t size;                     // 120
+-	void __iomem *vaddr;             // 128
+-};
+-
+-static struct zte_ramdisk_reboot_data *ramdisk_rb = NULL;
++	struct device *dev;
++	struct kobject *kobj;
++	struct nvmem_cell *cell;
++	phys_addr_t base;
++	size_t size;
++	void __iomem *vaddr;
++};
++
++static struct zte_ramdisk_reboot_data *ramdisk_rb;
++static DEFINE_MUTEX(ramdisk_lock);
++static DEFINE_MUTEX(ramdisk_info_lock);
++static DEFINE_MUTEX(ramdisk_lifecycle_lock);
+ static char saved_ramdisk_buf = 0;
+ static char read_ramdisk_buf = 0;
+ static char extract_buffer[128] = {0};
+@@ -58,12 +64,12 @@
+ 	size_t v12;
+ 	size_t v13;
+ 
+-	v8 = strstr(haystack, "OCP Occured: ");
+-	v9 = strstr(haystack, "Status: ");
+ 	if (!haystack) {
+ 		dev_err(data->dev, "ztedbg null input ocp line\n");
+ 		return -1;
+ 	}
++	v8 = strstr(haystack, "OCP Occured: ");
++	v9 = strstr(haystack, "Status: ");
+ 	if (v8 && v9) {
+ 		v10 = v8 + 13;
+ 		if (v9 >= v10) {
+@@ -94,11 +100,11 @@
+ 	size_t value_offset;
+ 	size_t value_len;
+ 
+-	v8 = strstr(haystack, " = ");
+ 	if (!haystack) {
+ 		dev_err(data->dev, "ztedbg null input sn line\n");
+ 		return -1;
+ 	}
++	v8 = strstr(haystack, " = ");
+ 	line_len = strlen(haystack);
+ 	if (v8) {
+ 		value_offset = (v8 - haystack) + 3;
+@@ -121,13 +127,14 @@
+ }
+ 
+ static __used noinline int zte_check_xbl_log_lines(struct zte_ramdisk_reboot_data *data,
++				   char *snapshot, size_t snapshot_len,
+ 				   const char **search_patterns,
+ 				   size_t num_patterns,
+ 				   int *search_limits,
+ 				   char output_buffers[][128])
+ {
+-	char *v5 = (char *)data->vaddr;
+-	size_t v6 = 12288;
++	char *v5 = snapshot;
++	size_t v6 = snapshot_len;
+ 	size_t v21;
+ 	char *v7;
+ 	size_t v11;
+@@ -140,8 +147,6 @@
+ 	size_t v18;
+ 	int v19;
+ 
+-	if (data->size < 0x3000)
+-		v6 = data->size;
+ 	v21 = v6;
+ 	v7 = &v5[v6];
+ 
+@@ -195,7 +200,7 @@
+ 				goto LABEL_19;
+ 		}
+ 
+-		v7 = (char *)(data->vaddr + v21);
++		v7 = snapshot + v21;
+ 		if (v5 >= v7)
+ 			return 0;
+ 	}
+@@ -222,6 +227,7 @@
+ 	}
+ 
+ 	rmem = of_reserved_mem_lookup(args.np);
++	of_node_put(args.np);
+ 	if (!rmem) {
+ 		dev_err(data->dev, "ztedbg unable to resolve xbl log memory-region\n");
+ 		return -EINVAL;
+@@ -245,22 +251,35 @@
+ 
+ int zte_ramdisk_reboot_write(unsigned char *val, int len)
+ {
+-	struct zte_ramdisk_reboot_data *data = ramdisk_rb;
+-
+-	if (len == 1 && val && data) {
+-		saved_ramdisk_buf = *val;
+-		if (!IS_ERR(data->cell)) {
+-			pr_info("ztedbg write vendor_ramdisk_zlog: %x\n",
+-				saved_ramdisk_buf);
+-			nvmem_cell_write(data->cell, &saved_ramdisk_buf, 1);
+-		} else {
+-			pr_err("ztedbg invalid vendor_ramdisk_zlog cell %d\n",
+-				(int)PTR_ERR(data->cell));
+-		}
+-		return 0;
+-	}
+-
+-	return -1;
++	struct zte_ramdisk_reboot_data *data;
++	int ret = -ENODEV;
++
++	if (len != 1 || !val)
++		return -EINVAL;
++	/* A sleepable NVMEM provider must never be called from watchdog bark,
++	 * IRQ or atomic context. No crash/watchdog hook is installed here.
++	 */
++	if (in_interrupt() || irqs_disabled() || in_atomic())
++		return -EWOULDBLOCK;
++
++	mutex_lock(&ramdisk_lock);
++	data = ramdisk_rb;
++	if (!data)
++		goto out;
++	if (IS_ERR_OR_NULL(data->cell)) {
++		ret = data->cell ? PTR_ERR(data->cell) : -ENODEV;
++		goto out;
++	}
++	saved_ramdisk_buf = *val;
++	ret = nvmem_cell_write(data->cell, &saved_ramdisk_buf, 1);
++	/* nvmem_cell_write may report a successful byte count. */
++	if (ret == 1)
++		ret = 0;
++	else if (ret >= 0)
++		ret = -EIO;
++out:
++	mutex_unlock(&ramdisk_lock);
++	return ret;
+ }
+ EXPORT_SYMBOL_GPL(zte_ramdisk_reboot_write);
+ 
+@@ -275,16 +294,21 @@
+ 			 const char *buf, size_t count);
+ };
+ 
+-static ssize_t ramdisk_nvmem_show(struct kobject *kobj, struct attribute *attr,
+-				  char *buf)
+-{
+-	return scnprintf(buf, PAGE_SIZE, "%s\n", extract_buffer);
+-}
+-
+-static ssize_t ramdisk_nvmem_store(struct kobject *kobj, struct attribute *attr,
++static ssize_t ramdisk_nvmem_show(struct kobject *kobj,
++				  struct attribute *attr, char *buf)
++{
++	ssize_t n;
++
++	mutex_lock(&ramdisk_info_lock);
++	n = scnprintf(buf, PAGE_SIZE, "%s\n", extract_buffer);
++	mutex_unlock(&ramdisk_info_lock);
++	return n;
++}
++
++static ssize_t ramdisk_nvmem_store(struct kobject *kobj,
++				   struct attribute *attr,
+ 				   const char *buf, size_t count)
+ {
+-	pr_err("ztedeg not support ramdisk nvmem set\n");
+ 	return -EINVAL;
+ }
+ 
+@@ -296,18 +320,17 @@
+ 
+ static ssize_t attr_show(struct kobject *kobj, struct attribute *attr, char *buf)
+ {
+-	struct ramdisk_reboot_attribute *rattr = container_of(attr, struct ramdisk_reboot_attribute, attr);
+-	if (!rattr->show)
+-		return -EIO;
+-	return rattr->show(kobj, attr, buf);
+-}
+-
+-static ssize_t attr_store(struct kobject *kobj, struct attribute *attr, const char *buf, size_t count)
+-{
+-	struct ramdisk_reboot_attribute *rattr = container_of(attr, struct ramdisk_reboot_attribute, attr);
+-	if (!rattr->store)
+-		return -EIO;
+-	return rattr->store(kobj, attr, buf, count);
++	struct ramdisk_reboot_attribute *rattr = container_of(attr,
++			struct ramdisk_reboot_attribute, attr);
++	return rattr->show ? rattr->show(kobj, attr, buf) : -EIO;
++}
++
++static ssize_t attr_store(struct kobject *kobj, struct attribute *attr,
++			  const char *buf, size_t count)
++{
++	struct ramdisk_reboot_attribute *rattr = container_of(attr,
++			struct ramdisk_reboot_attribute, attr);
++	return rattr->store ? rattr->store(kobj, attr, buf, count) : -EIO;
+ }
+ 
+ static const struct sysfs_ops ramdisk_reboot_sysfs_ops = {
+@@ -315,8 +338,14 @@
+ 	.store = attr_store,
+ };
+ 
++static void ramdisk_kobj_release(struct kobject *kobj)
++{
++	kfree(kobj);
++}
++
+ static struct kobj_type ramdisk_reboot_ktype = {
+ 	.sysfs_ops = &ramdisk_reboot_sysfs_ops,
++	.release = ramdisk_kobj_release,
+ };
+ 
+ static struct attribute *ramdisk_reboot_attrs[] = {
+@@ -336,6 +365,8 @@
+ {
+ 	struct zte_ramdisk_reboot_data *data;
+ 	unsigned char *ramdisk_buf;
++	char *snapshot;
++	size_t snapshot_len;
+ 	size_t ramdisk_len = 0;
+ 	int ret;
+ 	const char *search_patterns[] = {
+@@ -350,20 +381,14 @@
+ 		return -ENOMEM;
+ 
+ 	data->dev = &pdev->dev;
+-	ret = kobject_init_and_add(&data->kobj, &ramdisk_reboot_ktype, kernel_kobj, "ramdiskboot");
+-	if (ret) {
+-		pr_err("%s: Error in creation kobject_add\n", __func__);
+-		kobject_put(&data->kobj);
+-		return ret;
+-	}
+-
+-	ret = sysfs_create_group(&data->kobj, &ramdisk_reboot_attr_group);
+-	if (ret) {
+-		pr_err("%s: Error in creation sysfs_create_group\n", __func__);
+-		kobject_del(&data->kobj);
+-		return ret;
+-	}
+-
++	mutex_lock(&ramdisk_lifecycle_lock);
++	mutex_lock(&ramdisk_lock);
++	if (ramdisk_rb) {
++		ret = -EBUSY;
++		goto unlock;
++	}
++	mutex_lock(&ramdisk_info_lock);
++	extract_buffer[0] = 0;
+ 	data->cell = nvmem_cell_get(data->dev, "vendor_ramdisk_zlog");
+ 	if (!IS_ERR(data->cell)) {
+ 		ramdisk_buf = nvmem_cell_read(data->cell, &ramdisk_len);
+@@ -388,9 +413,15 @@
+ 
+ 	ret = zte_get_xbl_log_memory_region(data);
+ 	if (!ret) {
+-		zte_check_xbl_log_lines(data, search_patterns,
+-					ARRAY_SIZE(search_patterns), search_limits,
+-					matched_lines);
++		snapshot_len = min_t(size_t, data->size, 0x3000);
++		snapshot = kmalloc(snapshot_len, GFP_KERNEL);
++		if (snapshot && snapshot_len) {
++			memcpy_fromio(snapshot, data->vaddr, snapshot_len);
++			zte_check_xbl_log_lines(data, snapshot, snapshot_len,
++						search_patterns, ARRAY_SIZE(search_patterns),
++						search_limits, matched_lines);
++		}
++		kfree(snapshot);
+ 		if (search_limits[0] < 1) {
+ 			ret = extract_ocp_info(data, matched_lines[0],
+ 					       extract_buffer, sizeof(extract_buffer));
+@@ -413,13 +444,54 @@
+ 		pr_info("ztedbg unmap xbl log region\n");
+ 	}
+ 
++	mutex_unlock(&ramdisk_info_lock);
++	data->kobj = kzalloc(sizeof(*data->kobj), GFP_KERNEL);
++	if (!data->kobj) {
++		ret = -ENOMEM;
++		goto release_cell;
++	}
++	ret = kobject_init_and_add(data->kobj, &ramdisk_reboot_ktype,
++				  kernel_kobj, "ramdiskboot");
++	if (ret) {
++		kobject_put(data->kobj);
++		goto release_cell;
++	}
++	ret = sysfs_create_group(data->kobj, &ramdisk_reboot_attr_group);
++	if (ret) {
++		kobject_del(data->kobj);
++		kobject_put(data->kobj);
++		goto release_cell;
++	}
+ 	platform_set_drvdata(pdev, data);
+ 	ramdisk_rb = data;
++	mutex_unlock(&ramdisk_lock);
++	mutex_unlock(&ramdisk_lifecycle_lock);
+ 	return 0;
++
++release_cell:
++	if (!IS_ERR_OR_NULL(data->cell))
++		nvmem_cell_put(data->cell);
++unlock:
++	mutex_unlock(&ramdisk_lock);
++	mutex_unlock(&ramdisk_lifecycle_lock);
++	return ret;
+ }
+ 
+ static void zte_ramdisk_reboot_remove(struct platform_device *pdev)
+ {
++	struct zte_ramdisk_reboot_data *data = platform_get_drvdata(pdev);
++
++	mutex_lock(&ramdisk_lifecycle_lock);
++	mutex_lock(&ramdisk_lock);
++	ramdisk_rb = NULL;
++	mutex_unlock(&ramdisk_lock);
++	/* Never wait for an active sysfs callback with ramdisk_lock held. */
++	sysfs_remove_group(data->kobj, &ramdisk_reboot_attr_group);
++	kobject_del(data->kobj);
++	kobject_put(data->kobj);
++	if (!IS_ERR_OR_NULL(data->cell))
++		nvmem_cell_put(data->cell);
++	mutex_unlock(&ramdisk_lifecycle_lock);
+ }
+ 
+ static const struct of_device_id zte_ramdisk_reboot_match[] = {

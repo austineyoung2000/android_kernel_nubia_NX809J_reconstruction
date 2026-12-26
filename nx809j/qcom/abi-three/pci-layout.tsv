@@ -1,0 +1,15 @@
+structure	field	stock_instruction_offset_in_text	observed_stock_byte_offset_or_stride	candidate_DWARF_byte_offset_or_stride
+irq_domain	parent	0x14	144	144
+irq_domain	host_data	0x1c	32	32
+device	of_node	0x1b4	744	744
+msm_msi	cfg_lock	0x20	144	144
+msm_msi	cfg_access	0x30	148	148
+msm_msi	type	0x84	140	140
+msm_msi	pcie_cfg	0x8c	152	152
+msm_msi	msi_addr	0x90	128	128
+msm_msi	nr_grps	0xac	40	40
+msm_msi	grps	0xc0	48	48
+msm_msi_grp	mask	0xc8	24	24
+msm_msi_grp	int_mask_reg	0xcc	8	8
+msm_msi_grp	int_en_reg	0xd4	0	0
+msm_msi_grp	array_stride	0xe8	1056	1056
