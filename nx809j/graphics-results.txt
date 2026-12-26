@@ -29,9 +29,7 @@ qcom-dcvs.ko 68 required, 27 exported
 dcvs_fp.ko 14 required, 1 exported
 qcom_rpmh.ko 93 required, 12 exported
 altmode-glink.ko 42 required, 5 exported
-required missing [] added [] different CRC ['pmic_glink_register_client']
 qti_pmic_glink.ko 61 required, 3 exported
-exported missing [] added [] different CRC ['pmic_glink_register_client']
 pdr_interface.ko 46 required, 4 exported
 qcom_pdr_msg.ko 2 required, 12 exported
 qmi_helpers.ko 38 required, 13 exported

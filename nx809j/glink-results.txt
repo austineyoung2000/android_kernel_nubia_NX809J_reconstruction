@@ -1,0 +1,10 @@
+qti_pmic_glink.ko imports 61 of 61 exports 3 of 3 metadata True executable True text relocations 362 match True
+altmode-glink.ko imports 42 of 42 exports 5 of 5 metadata True executable True text relocations 276 match True
+ucsi_qti_glink.ko imports 39 of 39 exports 0 of 0 metadata True executable True text relocations 253 match True
+qti-glink-adc.ko imports 22 of 22 exports 0 of 0 metadata True executable True text relocations 68 match True
+pmic-glink-debug.ko imports 28 of 28 exports 0 of 0 metadata True executable True text relocations 122 match True
+qti_battery_debug.ko imports 32 of 32 exports 0 of 0 metadata True executable True text relocations 322 match True
+charger-ulog-glink.ko imports 34 of 34 exports 0 of 0 metadata True executable False text relocations 210 match False
+qti_battery_charger.ko imports 66 of 81 exports 3 of 3 metadata False executable False text relocations 691 match False
+imports missing ['cancel_delayed_work', 'cancel_delayed_work_sync', 'charger_100W', 'charger_80W', 'delayed_work_timer_fn', 'get_random_bytes', 'init_timer_key', 'kobject_uevent_env', 'ktime_get_with_offset', 'ns_to_timespec64', 'queue_delayed_work_on', 'snprintf', 'zte_devm_power_supply_register', 'zte_misc_register_callback', 'zte_power_supply_get_drvdata'] extra ['__of_parse_phandle_with_args', 'kernel_power_off', 'of_count_phandle_with_args', 'of_device_is_compatible', 'of_drm_find_panel', 'panel_event_notifier_register'] changed []
+Three PMIC API versions verified for seven clients

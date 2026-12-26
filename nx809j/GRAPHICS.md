@@ -1,6 +1,6 @@
 # NX809J display, scheduling and firmware
 
-The source build now links ZTE's msm_drm.ko and msm_kgsl.ko. The 36 earlier external candidates, 14 display helpers, six performance modules, six power modules, 16 transport and secure service modules and two graphics drivers total 80. This counts builds only. **Do not load or flash these outputs.** No hardware, signing trust, runtime security or boot test has passed yet.
+The source build now links ZTE's msm_drm.ko and msm_kgsl.ko. The 36 earlier external candidates, 14 display helpers, six performance modules, six power modules, 16 transport and secure service modules, two graphics drivers and six additional [PMIC clients](GLINK.md) total 86 when the comparison stage runs. This counts builds only. **Do not load or flash these outputs.** No hardware, signing trust, runtime security or boot test has passed yet.
 
 ## Display
 
@@ -17,9 +17,8 @@ Both device copies of msm_drm.ko have different executable bytes but agree on al
 
 The standalone Kbuild follows ZTE's display_modules.bzl, BUILD.bazel and targets/canoe.bzl with the seven ZTE sources and two display flags shared by zteqwbarley and zteqwjujube. Neither SKU is assumed. The separate rotator block requires CONFIG_MSM_SDE_ROTATOR, absent on Canoe. Nubia DP, CRM v2, lazy DMA mapping, IPC logging, memory permission queries and secure display calls are enabled. The staged copy selects platform LLCC and SCM declarations and expands the 64-bit DMA mask to its constant value. HDCP uses ZTE's securemsm sources. No forced CRCs or authentication shortcuts are used.
 
-11 of 16 transport modules match both pinned version tables. Keep the following five blocked.
+13 of 16 transport modules match both pinned version tables. The PMIC GLINK provider and alternate-mode client now agree with the phone on all versions, executable bytes and normalized text relocations. The build uses the provider's remoteproc header as described in [GLINK.md](GLINK.md). Three transport candidates remain blocked.
 
-- qti_pmic_glink and altmode-glink agree internally on pmic_glink_register_client at 0xe4412139. The stock pair uses 0xb0110b62. The raw .text bytes match for each module (5,056 and 4,376 bytes respectively). The relocation records differ. Do not mix these binaries or replace version values.
 - pinctrl-msm matches all 15 export versions and 106 of 113 required versions. The build adds nine dependencies for synchronization and cleanup. Seven stock imports remain absent.
 - dwc3-msm matches all 210 required and ten exported versions. Two additional imports handle teardown.
 - qti-regmap-debugfs keeps data read-only in the normal build. All four export versions match. The four missing imports belong to the stock debug write path.
@@ -65,7 +64,7 @@ python3 nx809j/check-display.py "$DEVICE_DIR/msm_drm.ko" "$BOOT_MODULES/msm_drm.
     "$DISPLAY/Module.symvers" "$PERF/Module.symvers" "$POWER/Module.symvers" "$TRANSPORT/Module.symvers"
 python3 nx809j/check-device.py "$DEVICE_DIR" "$NX_REFERENCES" "$NX_OUT/Module.symvers" "$OBJECTS" \
     "$DISPLAY/Module.symvers" "$POWER/Module.symvers" "$PERF/Module.symvers" "$GPU/Module.symvers" "$TRANSPORT/Module.symvers"
-# This full comparison currently exits 1 for WALT and five transport modules.
+# This full comparison currently exits 1 for WALT and three transport modules.
 python3 nx809j/check-graphics.py "$NX_REFERENCES" "$DISPLAY" --perf "$PERF" --power "$POWER" \
     --transport "$TRANSPORT" --gpu "$GPU" --device-kgsl "$NX_DEVICE_KGSL"
 ```
